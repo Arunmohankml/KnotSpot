@@ -39,7 +39,7 @@
 }
 
 html {
-  font-size: 17px;
+  font-size: 18px;
   overflow-x: clip;
   -webkit-tap-highlight-color: transparent;
   background-color: #f7f9f2;
@@ -185,7 +185,7 @@ a, button, label, summary, select, textarea, [role="button"], [role="tab"] {
 .app-shell-container {
   width: 100%;
   max-width: var(--shell-width);
-  padding: 4px 0 84px;
+  padding: 6px 0 96px;
   margin: 0 auto;
   min-height: 100vh;
   position: relative;
@@ -225,7 +225,7 @@ a, button, label, summary, select, textarea, [role="button"], [role="tab"] {
   bottom: 0;
   z-index: 1000;
   width: 100%;
-  padding: 6px 4px calc(8px + env(safe-area-inset-bottom, 0px));
+  padding: 8px 6px calc(10px + env(safe-area-inset-bottom, 0px));
   background-color: #ffffff;
   border-top: 1px solid rgba(19, 21, 18, 0.1);
 }
