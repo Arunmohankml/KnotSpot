@@ -334,7 +334,22 @@ export default function HomePage() {
             </Link>
           </div>
 
-          {!homeData?.upcoming_events?.length ? (
+          {!homeData ? (
+            <div className="flex gap-2.5 overflow-x-auto pb-1">
+              {[1, 2, 3].map((i) => (
+                <div
+                  key={i}
+                  className="w-[155px] shrink-0 rounded-[14px] bg-white border border-[rgba(19,21,18,0.08)] overflow-hidden"
+                >
+                  <div className="w-full aspect-[16/10] ks-shimmer" />
+                  <div className="p-2.5 space-y-2">
+                    <div className="h-3.5 w-4/5 rounded-full ks-shimmer" />
+                    <div className="h-2.5 w-3/5 rounded-full ks-shimmer" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : !homeData.upcoming_events?.length ? (
             <div className="py-4 text-[13px] text-[#555d4e]">
               No upcoming events right now.{" "}
               <Link href="/events" className="text-[#131512] font-bold underline">

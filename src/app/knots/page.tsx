@@ -327,12 +327,29 @@ export default function KnotsFeedPage() {
 
         {/* Posts Stream / Desktop 2-col grid */}
         {loading ? (
-          <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 lg:gap-4">
+          <div className="divide-y divide-[rgba(19,21,18,0.08)] border-y border-x-0 bg-white lg:border-0 lg:bg-transparent lg:divide-y-0 lg:grid lg:grid-cols-2 lg:gap-4">
             {[1, 2, 3, 4].map((i) => (
               <div
                 key={i}
-                className="h-48 animate-pulse rounded-[20px] border border-[rgba(19,21,18,0.08)] bg-white"
-              />
+                className="bg-white p-4 lg:rounded-[20px] lg:border lg:border-[rgba(19,21,18,0.09)] space-y-3"
+              >
+                <div className="flex items-center gap-2.5">
+                  <div className="h-9 w-9 rounded-full ks-shimmer shrink-0" />
+                  <div className="space-y-1.5 flex-1">
+                    <div className="h-3.5 w-28 rounded-full ks-shimmer" />
+                    <div className="h-2.5 w-20 rounded-full ks-shimmer" />
+                  </div>
+                </div>
+                <div className="h-4 w-3/4 rounded-full ks-shimmer" />
+                <div className="space-y-1.5">
+                  <div className="h-3 w-full rounded-full ks-shimmer" />
+                  <div className="h-3 w-5/6 rounded-full ks-shimmer" />
+                </div>
+                <div className="flex gap-2 pt-1">
+                  <div className="h-7 w-16 rounded-full ks-shimmer" />
+                  <div className="h-7 w-16 rounded-full ks-shimmer" />
+                </div>
+              </div>
             ))}
           </div>
         ) : posts.length === 0 ? (

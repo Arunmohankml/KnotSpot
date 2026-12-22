@@ -275,6 +275,15 @@ a, button, label, summary, select, textarea, [role="button"], [role="tab"] {
   from { opacity: 0; transform: translateY(-14px); }
   to { opacity: 1; transform: translateY(0); }
 }
+@keyframes ksShimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+.ks-shimmer {
+  background: linear-gradient(90deg, #eff4e4 25%, #e4edd2 50%, #eff4e4 75%);
+  background-size: 200% 100%;
+  animation: ksShimmer 1.35s ease-in-out infinite;
+}
 @keyframes pulseRing {
   0% { box-shadow: 0 0 0 0 rgba(197, 235, 82, 0.45); }
   70% { box-shadow: 0 0 0 12px rgba(197, 235, 82, 0); }
