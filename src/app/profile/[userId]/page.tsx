@@ -248,21 +248,16 @@ export default function UserProfileViewPage() {
               value: `${data.profile.course}${data.profile.clg_year ? ` · Yr ${data.profile.clg_year}` : ""}`,
             }
           : null,
-        data.profile.mother_tongues_list.length > 0
-          ? {
-              icon: "record_voice_over",
-              label: "Mother tongue",
-              value: data.profile.mother_tongues_list.join(", "),
-            }
-          : null,
-        data.profile.languages_list.length > 0
-          ? {
-              icon: "translate",
-              label: "Speaks",
-              value: data.profile.languages_list.join(", "),
-            }
-          : null,
       ].filter((x): x is { icon: string; label: string; value: string } => Boolean(x))
+    : [];
+
+  const allProfileLanguages = data
+    ? Array.from(
+        new Set([
+          ...data.profile.mother_tongues_list,
+          ...data.profile.languages_list,
+        ])
+      )
     : [];
 
   return (
@@ -611,7 +606,9 @@ export default function UserProfileViewPage() {
               )}
 
               {/* Quick Info & Interests */}
-              {(infoFacts.length > 0 || data.profile.interest_tags_list.length > 0) && (
+              {(infoFacts.length > 0 ||
+                allProfileLanguages.length > 0 ||
+                data.profile.interest_tags_list.length > 0) && (
                 <section className="border-y border-x-0 sm:border border-[rgba(19,21,18,0.11)] sm:rounded-[24px] bg-white px-4 py-4 sm:p-6 space-y-4">
                   {infoFacts.length > 0 && (
                     <div>
@@ -638,6 +635,30 @@ export default function UserProfileViewPage() {
                               </p>
                             </div>
                           </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {allProfileLanguages.length > 0 && (
+                    <div
+                      className={
+                        infoFacts.length > 0
+                          ? "border-t border-[rgba(19,21,18,0.08)] pt-4"
+                          : undefined
+                      }
+                    >
+                      <h2 className="mb-2.5 text-[11px] font-extrabold uppercase tracking-[0.08em] text-[#466109]">
+                        Languages
+                      </h2>
+                      <div className="flex flex-wrap gap-2">
+                        {allProfileLanguages.map((lang) => (
+                          <span
+                            key={lang}
+                            className="rounded-full bg-[#e8f0d6] px-3.5 py-1.5 text-xs font-extrabold text-[#131512]"
+                          >
+                            {lang}
+                          </span>
                         ))}
                       </div>
                     </div>

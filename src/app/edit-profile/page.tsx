@@ -385,31 +385,21 @@ function VisualLanguagePicker({
       <div className={`flex flex-wrap gap-1.5 ${locked ? "opacity-75" : ""}`}>
         {allLangs.map((lang) => {
           const active = tags.some((t) => t.toLowerCase() === lang.toLowerCase());
-          const code = LANG_CODES[lang] || lang.slice(0, 2).toUpperCase();
           return (
             <button
               key={lang}
               type="button"
               disabled={locked}
               onClick={() => toggle(lang)}
-              className={`inline-flex items-center gap-1.5 rounded-2xl border px-2.5 py-1.5 text-xs font-extrabold transition active:scale-95 ${
+              className={`rounded-full border px-3.5 py-1.5 text-xs font-extrabold transition active:scale-95 ${
                 locked ? "cursor-not-allowed" : "cursor-pointer"
               } ${
                 active
-                  ? "border-[#131512] bg-[#131512] text-[#c5eb52]"
+                  ? "border-[#9dc236] bg-[#c5eb52] text-[#131512]"
                   : "border-[rgba(19,21,18,0.1)] bg-[#f7f9f2] text-[#131512] hover:bg-[#e8f0d6]"
               }`}
             >
-              <span
-                className={`rounded-md px-1.5 py-0.5 text-[9px] font-black tracking-wider ${
-                  active
-                    ? "bg-[#c5eb52] text-[#131512]"
-                    : "bg-[#e8f0d6] text-[#466109]"
-                }`}
-              >
-                {code}
-              </span>
-              <span className={active ? "text-white" : ""}>{lang}</span>
+              {lang}
             </button>
           );
         })}
