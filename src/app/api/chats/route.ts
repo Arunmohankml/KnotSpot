@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser, getDisplayName, getProfilePicThumbUrl } from "@/lib/auth";
 import { db } from "@/lib/db";
 import {
@@ -12,11 +12,16 @@ import {
 } from "@/lib/db/schema";
 import { and, desc, eq, inArray, or } from "drizzle-orm";
 
-export async function GET() {
+export async function GET(req: NextRequest) {
   const user = await getCurrentUser();
   if (!user) {
     return NextResponse.json({ success: false, error: "Login required" }, { status: 403 });
   }
+
+  const limitParam = Number(req.nextUrl.searchParams.get("limit"));
+  const offsetParam = Number(req.nextUrl.searchParams.get("offset"));
+  const limit = Number.isFinite(limitParam) && limitParam > 0 ? Math.min(50, limitParam) : 10;
+  const offset = Number.isFinite(offsetParam) && offsetParam >= 0 ? offsetParam : 0;
 
   const [blockedRows, acceptedReqs, convRows] = await Promise.all([
     db
@@ -55,14 +60,33 @@ export async function GET() {
 
   const partnerIds = Array.from(partnerIdSet);
   if (partnerIds.length === 0) {
-    return NextResponse.json({ success: true, chats: [] });
+    return NextResponse.json({ success: true, chats: [], total: 0, has_more: false, total_unread: 0 });
   }
 
   const [users, profiles, messages, streaks] = await Promise.all([
-    db.select().from(authUser).where(inArray(authUser.id, partnerIds)),
-    db.select().from(homeProfile).where(inArray(homeProfile.userId, partnerIds)),
     db
-      .select()
+      .select({ id: authUser.id, email: authUser.email })
+      .from(authUser)
+      .where(inArray(authUser.id, partnerIds)),
+    db
+      .select({
+        userId: homeProfile.userId,
+        name: homeProfile.name,
+        profilePic: homeProfile.profilePic,
+        isFaceVerified: homeProfile.isFaceVerified,
+      })
+      .from(homeProfile)
+      .where(inArray(homeProfile.userId, partnerIds)),
+    db
+      .select({
+        id: homeMessage.id,
+        senderId: homeMessage.senderId,
+        receiverId: homeMessage.receiverId,
+        text: homeMessage.text,
+        image: homeMessage.image,
+        isRead: homeMessage.isRead,
+        timestamp: homeMessage.timestamp,
+      })
       .from(homeMessage)
       .where(
         or(
@@ -72,7 +96,11 @@ export async function GET() {
       )
       .orderBy(desc(homeMessage.timestamp)),
     db
-      .select()
+      .select({
+        user1Id: homeSparkStreak.user1Id,
+        user2Id: homeSparkStreak.user2Id,
+        streak: homeSparkStreak.streak,
+      })
       .from(homeSparkStreak)
       .where(or(eq(homeSparkStreak.user1Id, user.id), eq(homeSparkStreak.user2Id, user.id))),
   ]);
@@ -85,7 +113,7 @@ export async function GET() {
     streakMap.set(pid, s.streak);
   }
 
-  const lastMsgMap = new Map<number, typeof homeMessage.$inferSelect>();
+  const lastMsgMap = new Map<number, (typeof messages)[number]>();
   const unreadMap = new Map<number, number>();
 
   for (const m of messages) {
@@ -122,5 +150,13 @@ export async function GET() {
   });
 
   chats.sort((a, b) => b.sort_ts - a.sort_ts);
-  return NextResponse.json({ success: true, chats });
+  const totalUnread = chats.reduce((acc, c) => acc + c.unread_count, 0);
+  const sliced = chats.slice(offset, offset + limit);
+  return NextResponse.json({
+    success: true,
+    chats: sliced,
+    total: chats.length,
+    has_more: offset + sliced.length < chats.length,
+    total_unread: totalUnread,
+  });
 }

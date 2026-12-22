@@ -7,7 +7,7 @@ import {
   homeCommunityMessage,
   homeCommunityReadStatus,
 } from "@/lib/db/schema";
-import { and, asc, eq, inArray, ne, sql } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, ne, sql } from "drizzle-orm";
 import { applyCloudinaryTransform } from "@/lib/cloudinary";
 
 const SEED_COMMUNITIES = [
@@ -18,7 +18,10 @@ const SEED_COMMUNITIES = [
   { slug: "anonymous", name: "Anonymous", description: "Speak freely and anonymously", isAnonymous: true },
 ];
 
+let seededOnce = false;
+
 export async function ensureSeedCommunities() {
+  if (seededOnce) return;
   const existing = await db.select({ slug: homeCommunity.slug }).from(homeCommunity);
   const existingSlugs = new Set(existing.map((e) => e.slug));
   const now = new Date();
@@ -35,6 +38,7 @@ export async function ensureSeedCommunities() {
       });
     }
   }
+  seededOnce = true;
 }
 
 export function getCommunityImageUrl(image?: string | null, name?: string): string {
@@ -79,30 +83,26 @@ export async function GET() {
   const joinedIds = Array.from(joinedSet);
   const unreadByCommunity = new Map<number, number>();
   if (joinedIds.length > 0) {
-    const recentMsgs = await db
-      .select({
-        communityId: homeCommunityMessage.communityId,
-        timestamp: homeCommunityMessage.timestamp,
-        senderId: homeCommunityMessage.senderId,
-        kind: homeCommunityMessage.kind,
-      })
-      .from(homeCommunityMessage)
-      .where(
-        and(
-          inArray(homeCommunityMessage.communityId, joinedIds),
+    const unreadRows = await Promise.all(
+      joinedIds.map(async (cid) => {
+        const lastRead = readMap.get(cid);
+        const conds = [
+          eq(homeCommunityMessage.communityId, cid),
           eq(homeCommunityMessage.kind, "message"),
-          ne(homeCommunityMessage.senderId, user.id)
-        )
-      );
-
-    for (const msg of recentMsgs) {
-      const lastRead = readMap.get(msg.communityId);
-      if (!lastRead || msg.timestamp > lastRead) {
-        unreadByCommunity.set(
-          msg.communityId,
-          (unreadByCommunity.get(msg.communityId) || 0) + 1
-        );
-      }
+          ne(homeCommunityMessage.senderId, user.id),
+        ];
+        if (lastRead) {
+          conds.push(gt(homeCommunityMessage.timestamp, lastRead));
+        }
+        const [row] = await db
+          .select({ count: sql<number>`count(*)::int` })
+          .from(homeCommunityMessage)
+          .where(and(...conds));
+        return [cid, row?.count ?? 0] as const;
+      })
+    );
+    for (const [cid, count] of unreadRows) {
+      if (count > 0) unreadByCommunity.set(cid, count);
     }
   }
 

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { Suspense, useCallback, useEffect, useState } from "react";
+import React, { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AppShell } from "@/components/layout/AppShell";
@@ -54,26 +54,47 @@ function ChatListInner() {
   const initialTab = searchParams.get("tab") === "communities" ? "communities" : "chats";
   const [tab, setTab] = useState<"chats" | "communities">(initialTab);
   const [chats, setChats] = useState<ChatSummary[]>([]);
+  const [totalChats, setTotalChats] = useState(0);
+  const [hasMoreChats, setHasMoreChats] = useState(false);
+  const [pcPage, setPcPage] = useState(1);
+  const [loadingMoreChats, setLoadingMoreChats] = useState(false);
   const [communities, setCommunities] = useState<CommunitySummary[]>([]);
   const [commUnread, setCommUnread] = useState(0);
   const [loadingChats, setLoadingChats] = useState(true);
   const [loadingComms, setLoadingComms] = useState(false);
   const [joiningSlug, setJoiningSlug] = useState<string | null>(null);
+  const sentinelRef = useRef<HTMLDivElement | null>(null);
 
-  const loadChats = useCallback(async () => {
-    setLoadingChats(true);
-    try {
-      const res = await fetch("/api/chats");
-      const data = await res.json();
-      if (data.success) {
-        const list: ChatSummary[] = data.chats || [];
-        setChats(list);
-        setUnreadCount(list.reduce((acc, c) => acc + c.unread_count, 0));
+  const loadChatsPage = useCallback(
+    async (opts: { offset: number; append: boolean }) => {
+      if (opts.append) {
+        setLoadingMoreChats(true);
+      } else {
+        setLoadingChats(true);
       }
-    } finally {
-      setLoadingChats(false);
-    }
-  }, [setUnreadCount]);
+      try {
+        const res = await fetch(`/api/chats?limit=10&offset=${opts.offset}`);
+        const data = await res.json();
+        if (data.success) {
+          const list: ChatSummary[] = data.chats || [];
+          setChats((prev) => {
+            if (!opts.append) return list;
+            const seen = new Set(prev.map((x) => x.partner_id));
+            return [...prev, ...list.filter((x) => !seen.has(x.partner_id))];
+          });
+          setTotalChats(data.total ?? list.length);
+          setHasMoreChats(Boolean(data.has_more));
+          if (typeof data.total_unread === "number") {
+            setUnreadCount(data.total_unread);
+          }
+        }
+      } finally {
+        setLoadingChats(false);
+        setLoadingMoreChats(false);
+      }
+    },
+    [setUnreadCount]
+  );
 
   const loadCommunities = useCallback(async () => {
     setLoadingComms(true);
@@ -90,9 +111,35 @@ function ChatListInner() {
   }, []);
 
   useEffect(() => {
-    loadChats();
-    loadCommunities();
-  }, [loadChats, loadCommunities]);
+    if (tab === "chats") {
+      const isDesktop = typeof window !== "undefined" && window.innerWidth >= 1024;
+      void loadChatsPage({ offset: isDesktop ? (pcPage - 1) * 10 : 0, append: false });
+    }
+  }, [tab, pcPage, loadChatsPage]);
+
+  useEffect(() => {
+    if (tab === "communities" && communities.length === 0) {
+      void loadCommunities();
+    }
+  }, [tab, communities.length, loadCommunities]);
+
+  // Mobile dynamic 10-by-10 infinite scroll
+  useEffect(() => {
+    if (tab !== "chats" || !hasMoreChats || loadingChats || loadingMoreChats) return;
+    if (typeof window !== "undefined" && window.innerWidth >= 1024) return;
+    const node = sentinelRef.current;
+    if (!node) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          void loadChatsPage({ offset: chats.length, append: true });
+        }
+      },
+      { rootMargin: "120px" }
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [tab, hasMoreChats, loadingChats, loadingMoreChats, chats.length, loadChatsPage]);
 
   const handleDeleteChat = async (partnerId: number, name: string) => {
     const ok = await showConfirm(
@@ -106,7 +153,8 @@ function ChatListInner() {
     const data = await res.json();
     if (data.success) {
       showToast("Chat deleted");
-      loadChats();
+      void loadChatsPage({ offset: 0, append: false });
+      setPcPage(1);
     } else {
       showAlert(data.error || "Could not delete chat.");
     }
@@ -135,7 +183,7 @@ function ChatListInner() {
           title="Chats"
           rightSlot={
             <span className="px-2.5 py-1 rounded-full bg-[#eff4e4] text-[11px] font-bold text-[#2b2e29]">
-              {chats.length}
+              {totalChats || chats.length}
             </span>
           }
         />
@@ -150,7 +198,7 @@ function ChatListInner() {
             </h1>
           </div>
           <span className="px-3 py-1 rounded-full bg-[#eff4e4] text-[12px] font-bold text-[#2b2e29]">
-            {chats.length} conversations
+            {totalChats || chats.length} conversations
           </span>
         </header>
 
@@ -177,8 +225,19 @@ function ChatListInner() {
 
         {tab === "chats" ? (
           loadingChats ? (
-            <div className="py-12 text-center">
-              <div className="w-9 h-9 rounded-full border-3 border-[#e8f0d6] border-t-[#131512] animate-spin mx-auto" />
+            <div className="divide-y divide-[rgba(19,21,18,0.08)] bg-white border-y border-x-0 lg:border-0 lg:bg-transparent lg:divide-y-0 lg:grid lg:grid-cols-2 lg:gap-3.5">
+              {[1, 2, 3, 4, 5, 6].map((i) => (
+                <div
+                  key={i}
+                  className="px-4 py-4 lg:ks-card lg:p-4 flex items-center gap-3 bg-white"
+                >
+                  <div className="h-[52px] w-[52px] rounded-full ks-shimmer shrink-0" />
+                  <div className="flex-1 space-y-2">
+                    <div className="h-3.5 w-32 rounded-full ks-shimmer" />
+                    <div className="h-3 w-48 rounded-full ks-shimmer" />
+                  </div>
+                </div>
+              ))}
             </div>
           ) : chats.length === 0 ? (
             <div className="ks-card p-10 text-center space-y-3">
@@ -197,12 +256,13 @@ function ChatListInner() {
               </Link>
             </div>
           ) : (
+            <>
             <div className="divide-y divide-[rgba(19,21,18,0.08)] bg-white border-y border-x-0 sm:border border-[rgba(19,21,18,0.1)] sm:rounded-[18px] lg:border-0 lg:bg-transparent lg:divide-y-0 lg:grid lg:grid-cols-2 lg:gap-3.5">
               {chats.map((c) => (
                 <div
                   key={c.partner_id}
                   onClick={() => router.push(`/chat/${c.partner_id}?from=chats`)}
-                  className="px-3.5 py-3 lg:ks-card lg:p-4 flex items-center justify-between gap-3 cursor-pointer hover:bg-[#f7f9f2] lg:hover:bg-white transition-colors"
+                  className="px-4 py-4 lg:ks-card lg:p-4 flex items-center justify-between gap-3 cursor-pointer hover:bg-[#f7f9f2] lg:hover:bg-white transition-colors"
                 >
                   <div className="flex items-center gap-3 min-w-0 flex-1">
                     <div className="relative shrink-0">
@@ -278,10 +338,60 @@ function ChatListInner() {
                 </div>
               ))}
             </div>
+            {/* Mobile Infinite Scroll Sentinel & Loader */}
+            {hasMoreChats && (
+              <div ref={sentinelRef} className="py-4 text-center lg:hidden">
+                {loadingMoreChats ? (
+                  <div className="inline-flex items-center gap-2 text-xs font-bold text-[#555d4e]">
+                    <div className="h-5 w-5 animate-spin rounded-full border-2 border-[#e8f0d6] border-t-[#131512]" />
+                    Loading more chats...
+                  </div>
+                ) : (
+                  <span className="text-[11px] font-semibold text-[#7a8272]">Scroll for more</span>
+                )}
+              </div>
+            )}
+
+            {/* PC Pagination */}
+            {totalChats > 10 && (
+              <div className="hidden lg:flex items-center justify-center gap-3 pt-2">
+                <button
+                  type="button"
+                  disabled={pcPage <= 1}
+                  onClick={() => setPcPage((p) => Math.max(1, p - 1))}
+                  className="rounded-xl border border-[rgba(19,21,18,0.14)] bg-white px-4 py-2 text-xs font-extrabold text-[#131512] disabled:opacity-40 cursor-pointer"
+                >
+                  Previous
+                </button>
+                <span className="text-xs font-bold text-[#555d4e]">
+                  Page {pcPage} of {Math.ceil(totalChats / 10)}
+                </span>
+                <button
+                  type="button"
+                  disabled={pcPage >= Math.ceil(totalChats / 10)}
+                  onClick={() => setPcPage((p) => p + 1)}
+                  className="rounded-xl border border-[rgba(19,21,18,0.14)] bg-white px-4 py-2 text-xs font-extrabold text-[#131512] disabled:opacity-40 cursor-pointer"
+                >
+                  Next
+                </button>
+              </div>
+            )}
+            </>
           )
         ) : loadingComms ? (
-          <div className="py-12 text-center">
-            <div className="w-9 h-9 rounded-full border-3 border-[#e8f0d6] border-t-[#131512] animate-spin mx-auto" />
+          <div className="divide-y divide-[rgba(19,21,18,0.08)] bg-white border-y border-x-0 lg:border-0 lg:bg-transparent lg:divide-y-0 lg:grid lg:grid-cols-2 lg:gap-3.5">
+            {[1, 2, 3, 4].map((i) => (
+              <div
+                key={i}
+                className="px-4 py-4 lg:ks-card lg:p-4 flex items-center gap-3 bg-white"
+              >
+                <div className="h-12 w-12 rounded-full ks-shimmer shrink-0" />
+                <div className="flex-1 space-y-2">
+                  <div className="h-3.5 w-28 rounded-full ks-shimmer" />
+                  <div className="h-3 w-44 rounded-full ks-shimmer" />
+                </div>
+              </div>
+            ))}
           </div>
         ) : (
           <div className="divide-y divide-[rgba(19,21,18,0.08)] bg-white border-y border-x-0 sm:border border-[rgba(19,21,18,0.1)] sm:rounded-[18px] lg:border-0 lg:bg-transparent lg:divide-y-0 lg:grid lg:grid-cols-2 lg:gap-3.5">
