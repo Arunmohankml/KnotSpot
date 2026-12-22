@@ -1,0 +1,373 @@
+@import "tailwindcss";
+
+:root {
+  /* Light Obsidian + Cream + Acid Lime + Olive Palette */
+  --bg: #f7f9f2;
+  --bg-color: #f7f9f2;
+  --surface: #ffffff;
+  --surface-soft: #e8f0d6;
+  --surface-muted: #eff4e4;
+  --ink: #131512;
+  --text-main: #131512;
+  --charcoal: #2b2e29;
+  --muted: #555d4e;
+  --text-muted: #555d4e;
+  --lime: #c5eb52;
+  --lime-hover: #b8e33b;
+  --olive: #9dc236;
+  --olive-ink: #466109;
+  --primary: #131512;
+  --primary-strong: #2b2e29;
+  --primary-soft: #e8f0d6;
+  --accent: #d9383a;
+  --glass-bg: #ffffff;
+  --glass-border: rgba(19, 21, 18, 0.09);
+  --border: rgba(19, 21, 18, 0.11);
+  --border-strong: rgba(19, 21, 18, 0.22);
+  --shadow-sm: 0 2px 10px rgba(19, 21, 18, 0.04);
+  --shadow-md: 0 8px 24px rgba(19, 21, 18, 0.06);
+  --shadow-lg: 0 20px 44px rgba(19, 21, 18, 0.1);
+  --radius-md: 16px;
+  --radius-lg: 22px;
+  --shell-width: 600px;
+  --pc-sidebar-w: 248px;
+  color-scheme: light;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  overflow-x: clip;
+  -webkit-tap-highlight-color: transparent;
+  background-color: #f7f9f2;
+  color: #131512;
+}
+
+body {
+  font-family: var(--font-jakarta), 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background-color: #f7f9f2;
+  color: #131512;
+  margin: 0;
+  padding: 0;
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+
+input, textarea, [contenteditable] {
+  user-select: auto;
+  color: #131512;
+}
+
+a, button, label, summary, select, textarea, [role="button"], [role="tab"] {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.material-symbols-rounded {
+  font-family: 'Material Symbols Rounded';
+  font-weight: normal;
+  font-style: normal;
+  line-height: 1;
+  letter-spacing: normal;
+  text-transform: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  word-wrap: normal;
+  direction: ltr;
+  -webkit-font-smoothing: antialiased;
+  font-variation-settings: 'FILL' 1, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+  user-select: none;
+  vertical-align: middle;
+}
+
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+
+/* Primary Flat Lime CTA Pill Button */
+.ks-btn-primary {
+  background-color: #c5eb52;
+  color: #131512;
+  font-weight: 800;
+  border: 1px solid rgba(19, 21, 18, 0.12);
+  border-radius: 999px;
+  white-space: nowrap;
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.16s ease, opacity 0.16s ease;
+  cursor: pointer;
+}
+.ks-btn-primary:hover {
+  background-color: #b8e33b;
+  transform: translateY(-1px);
+}
+.ks-btn-primary:active {
+  transform: scale(0.97);
+}
+.ks-btn-primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* Crisp Clean White Surface Card (Edge-to-edge on mobile, rounded card on sm+/desktop) */
+.ks-card {
+  background-color: #ffffff;
+  border-top: 1px solid rgba(19, 21, 18, 0.09);
+  border-bottom: 1px solid rgba(19, 21, 18, 0.09);
+  border-left: none;
+  border-right: none;
+  border-radius: 0;
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.18s ease, background-color 0.18s ease;
+}
+.ks-card:hover {
+  border-color: rgba(19, 21, 18, 0.18);
+}
+@media (min-width: 640px) {
+  .ks-card {
+    border: 1px solid rgba(19, 21, 18, 0.09);
+    border-radius: 20px;
+  }
+}
+
+/* Mobile-flat section utility: removes redundant card boxes on mobile */
+@media (max-width: 1023px) {
+  .ks-mobile-flat {
+    background-color: transparent !important;
+    border: none !important;
+    border-radius: 0 !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+    box-shadow: none !important;
+  }
+}
+
+/* Global smooth tap feedback */
+.ks-tap {
+  transition: transform 0.15s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.ks-tap:active {
+  transform: scale(0.97);
+}
+
+@keyframes ksPageEnter {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.ks-page-enter {
+  animation: ksPageEnter 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Shell Layout: Zero horizontal gap on mobile so content uses full screen width; centered container on tablet/PC */
+.app-shell-container {
+  width: 100%;
+  max-width: var(--shell-width);
+  padding: 4px 0 84px;
+  margin: 0 auto;
+  min-height: 100vh;
+  position: relative;
+}
+
+@media (min-width: 640px) and (max-width: 1023px) {
+  .app-shell-container {
+    padding: 20px 20px 108px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .has-pc-sidebar-layout {
+    padding-left: var(--pc-sidebar-w);
+  }
+  .has-pc-sidebar-layout .app-shell-container {
+    width: 100%;
+    max-width: 1220px;
+    padding: 28px 36px 56px;
+    background: transparent;
+    border: none;
+  }
+  .no-sidebar-layout .app-shell-container {
+    width: 100%;
+    max-width: 1140px;
+    padding: 28px 32px 64px;
+    background: transparent;
+    border: none;
+  }
+}
+
+/* Mobile Bottom Nav — Flat Crisp White with Solid Top Border (zero side gap) */
+.mobile-bottom-nav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1000;
+  width: 100%;
+  padding: 6px 4px calc(8px + env(safe-area-inset-bottom, 0px));
+  background-color: #ffffff;
+  border-top: 1px solid rgba(19, 21, 18, 0.1);
+}
+
+@media (min-width: 1024px) {
+  .mobile-bottom-nav {
+    display: none !important;
+  }
+}
+
+/* PC Fixed Left Sidebar — Flat Crisp White */
+.pc-sidebar {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .pc-sidebar {
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: var(--pc-sidebar-w);
+    padding: 20px 14px 18px;
+    background-color: #ffffff;
+    border-right: 1px solid rgba(19, 21, 18, 0.09);
+    z-index: 1100;
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes popIn {
+  from { opacity: 0; transform: scale(0.95); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes toastIn {
+  from { opacity: 0; transform: translateY(-14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes pulseRing {
+  0% { box-shadow: 0 0 0 0 rgba(197, 235, 82, 0.45); }
+  70% { box-shadow: 0 0 0 12px rgba(197, 235, 82, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(197, 235, 82, 0); }
+}
+@keyframes sparkRewardScale {
+  from { opacity: 0; transform: scale(0.8); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+.animate-fade-in { animation: fadeIn 0.18s ease both; }
+.animate-pop-in { animation: popIn 0.2s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.animate-slide-up { animation: slideUp 0.2s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.animate-toast-in { animation: toastIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+/* Dual-thumb range slider inputs */
+.dual-range-input {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  pointer-events: none;
+}
+.dual-range-input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  pointer-events: auto;
+  height: 22px;
+  width: 22px;
+  border-radius: 9999px;
+  background: #c5eb52;
+  border: 2.5px solid #131512;
+  cursor: grab;
+  box-shadow: 0 2px 6px rgba(19, 21, 18, 0.22);
+  transition: transform 0.12s ease;
+}
+.dual-range-input::-webkit-slider-thumb:active {
+  cursor: grabbing;
+  transform: scale(1.12);
+}
+.dual-range-input::-moz-range-thumb {
+  pointer-events: auto;
+  height: 22px;
+  width: 22px;
+  border-radius: 9999px;
+  background: #c5eb52;
+  border: 2.5px solid #131512;
+  cursor: grab;
+  box-shadow: 0 2px 6px rgba(19, 21, 18, 0.22);
+  transition: transform 0.12s ease;
+}
+.dual-range-input::-moz-range-thumb:active {
+  cursor: grabbing;
+  transform: scale(1.12);
+}
+
+/* Hide scrollbars everywhere on mobile screens */
+@media (max-width: 1023px) {
+  html,
+  body,
+  * {
+    scrollbar-width: none !important;
+    -ms-overflow-style: none !important;
+  }
+  html::-webkit-scrollbar,
+  body::-webkit-scrollbar,
+  *::-webkit-scrollbar {
+    display: none !important;
+    width: 0 !important;
+    height: 0 !important;
+  }
+}
+
+/* Knots Rich Content styling */
+.knot-rich-content p {
+  margin: 0 0 10px;
+}
+.knot-rich-content p:last-child {
+  margin-bottom: 0;
+}
+.knot-rich-content h2,
+.knot-rich-content .knot-inline-heading {
+  font-size: 16px;
+  font-weight: 800;
+  color: #131512;
+  margin: 12px 0 6px;
+  display: block;
+}
+.knot-rich-content ul,
+.knot-rich-content ol {
+  padding-left: 20px;
+  margin: 8px 0;
+}
+.knot-rich-content a {
+  color: #466109;
+  font-weight: 700;
+  text-decoration: underline;
+  word-break: break-all;
+}
+.knot-rich-content img {
+  max-width: 100%;
+  border-radius: 14px;
+  margin: 8px 0;
+}

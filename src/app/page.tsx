@@ -1,0 +1,621 @@
+"use client";
+
+import React, { useEffect, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useApp } from "@/components/providers/AppProvider";
+import { AppShell } from "@/components/layout/AppShell";
+import { FilledIcon } from "@/components/ui/FilledIcon";
+import { QotdWidget, type QotdData } from "@/components/home/QotdWidget";
+import { VoiceLounge, type VoiceRoomSummary } from "@/components/home/VoiceLounge";
+import { SpotlightFormModal } from "@/components/spotlights/SpotlightFormModal";
+import { CONTENT_TYPES } from "@/lib/campus-config";
+import LoginPage from "@/app/login/page";
+
+interface HomePayload {
+  spark_reward_earned: boolean;
+  total_users: number;
+  qotd: QotdData | null;
+  voice: {
+    rooms: VoiceRoomSummary[];
+    friend_ids: number[];
+    pending_sent_ids: number[];
+    pending_received_ids: number[];
+    me: { id: number; name: string; profile_pic: string; is_admin: boolean };
+  };
+  upcoming_events: Array<{
+    id: number;
+    slug: string;
+    title: string;
+    poster: string;
+    campus_display: string;
+    event_date: string;
+    fee_type: string;
+    fee_amount: string | null;
+    is_past: boolean;
+  }>;
+  giveaway: {
+    is_active: boolean;
+    count: number;
+    show_timer: boolean;
+    timer_end_time: string | null;
+  };
+  spotlights: Array<{
+    id: number;
+    user_id: number;
+    name: string;
+    profile_pic: string;
+    instagram_handle: string;
+    content_type: string;
+    note: string;
+    cover_image: string;
+  }>;
+  latest_confession: {
+    id: number;
+    content: string;
+    likes_count: number;
+    comments_count: number;
+    campus_display: string;
+    created_at: string;
+  } | null;
+  latest_announcement: {
+    id: number;
+    text: string;
+    created_at: string;
+  } | null;
+}
+
+function getContentBadgeColor(type: string): string {
+  const hit = CONTENT_TYPES.find((c) => c.value === type);
+  return hit?.color || "#64748b";
+}
+
+export default function HomePage() {
+  const router = useRouter();
+  const {
+    authenticated,
+    basicComplete,
+    skippedVerification,
+    user,
+    loading,
+    triggerDailySparkReward,
+  } = useApp();
+
+  const [homeData, setHomeData] = useState<HomePayload | null>(null);
+  const [spotIdx, setSpotIdx] = useState(0);
+  const [spotModalOpen, setSpotModalOpen] = useState(false);
+  const [countdownText, setCountdownText] = useState("");
+
+  useEffect(() => {
+    if (loading || !authenticated) return;
+    if (!basicComplete) {
+      router.replace("/complete-profile");
+      return;
+    }
+    if (user?.profile && !user.profile.is_face_verified && !skippedVerification) {
+      router.replace("/verify");
+      return;
+    }
+
+    fetch("/api/home")
+      .then((r) => r.json())
+      .then((d) => {
+        if (d.total_users !== undefined) {
+          setHomeData(d);
+          if (d.spark_reward_earned) {
+            triggerDailySparkReward();
+          }
+        }
+      })
+      .catch(() => {});
+  }, [
+    loading,
+    authenticated,
+    basicComplete,
+    skippedVerification,
+    user?.profile,
+    router,
+    triggerDailySparkReward,
+  ]);
+
+  // Spotlight auto-rotate (4.5s)
+  useEffect(() => {
+    const len = homeData?.spotlights?.length || 0;
+    if (len <= 1) return;
+    const t = setInterval(() => {
+      setSpotIdx((prev) => (prev + 1) % len);
+    }, 4500);
+    return () => clearInterval(t);
+  }, [homeData?.spotlights?.length]);
+
+  // Giveaway countdown
+  useEffect(() => {
+    const endIso = homeData?.giveaway?.timer_end_time;
+    if (!homeData?.giveaway?.show_timer || !endIso) {
+      setCountdownText("");
+      return;
+    }
+    const tick = () => {
+      const diff = Math.max(0, Math.floor((new Date(endIso).getTime() - Date.now()) / 1000));
+      const m = Math.floor(diff / 60);
+      const s = diff % 60;
+      setCountdownText(diff > 0 ? `${m}m ${s.toString().padStart(2, "0")}s` : "Drawing soon");
+    };
+    tick();
+    const id = setInterval(tick, 1000);
+    return () => clearInterval(id);
+  }, [homeData?.giveaway?.show_timer, homeData?.giveaway?.timer_end_time]);
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#f7f9f2]">
+        <div className="w-9 h-9 rounded-full border-3 border-[#e8f0d6] border-t-[#131512] animate-spin" />
+      </div>
+    );
+  }
+
+  if (!authenticated) {
+    return <LoginPage />;
+  }
+
+  const spotlights = homeData?.spotlights || [];
+
+  return (
+    <AppShell>
+      <div className="flex flex-col gap-3.5 lg:grid lg:grid-cols-[1.3fr_0.95fr] lg:gap-5 lg:items-start">
+        {/* Mobile Home App Bar */}
+        <header className="sticky top-0 z-30 -mt-1 flex h-13 items-center justify-between gap-2 border-b border-[rgba(19,21,18,0.09)] bg-white/95 px-3 backdrop-blur-md lg:hidden">
+          <div className="flex items-center gap-2">
+            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#c5eb52] text-[#131512] font-heading text-base font-black">
+              K
+            </span>
+            <span className="font-heading text-[18px] font-extrabold tracking-tight text-[#131512]">
+              KnotSpot
+            </span>
+          </div>
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#eff4e4] border border-[rgba(19,21,18,0.08)] px-3 py-1 text-[11.5px] font-extrabold text-[#131512]">
+            <FilledIcon name="group" size={14} className="text-[#466109]" />
+            {homeData?.total_users ?? 273} students
+          </span>
+        </header>
+
+        {/* Row 1: Topbar QOTD / User Count */}
+        <div
+          className={`${
+            homeData?.qotd ? "flex" : "hidden lg:flex"
+          } lg:col-span-2 items-start justify-between px-2.5 lg:px-0`}
+        >
+          <QotdWidget
+            qotd={homeData?.qotd ?? null}
+            totalUsers={homeData?.total_users ?? 273}
+          />
+        </div>
+
+        {/* Row 2 Left: Match + Roomie 2-Col Hero Grid */}
+        <div className="grid grid-cols-2 gap-2 px-2.5 lg:px-0 sm:gap-3.5 items-stretch">
+          {/* Match Card (Highlighted Sage-Lime) */}
+          <Link
+            href="/match"
+            className="ks-tap flex flex-col items-center text-center px-3.5 py-5 rounded-[18px] bg-[#e8f0d6] border border-[#c5eb52] no-underline hover:bg-[#e1ecc8] hover:-translate-y-0.5 transition-all"
+          >
+            <div className="w-11 h-11 rounded-[12px] mb-2.5 flex items-center justify-center bg-[#c5eb52] text-[#131512]">
+              <FilledIcon name="handshake" size={23} />
+            </div>
+            <h3 className="text-[19px] font-extrabold tracking-tight text-[#131512] mb-0.5">
+              Match
+            </h3>
+            <p className="text-[12px] leading-[1.35] text-[#2b2e29] max-w-[155px] mx-auto mb-2.5">
+              Quiz-matched campus connections
+            </p>
+            <div className="mt-auto inline-flex items-center gap-1 text-[13px] font-extrabold text-[#131512]">
+              <span>Enter Match</span>
+              <FilledIcon name="arrow_forward" size={15} />
+            </div>
+          </Link>
+
+          {/* Roomie Card */}
+          <Link
+            href="/roomfinder"
+            className="ks-tap flex flex-col items-center text-center px-3.5 py-5 rounded-[18px] bg-white border border-[rgba(19,21,18,0.1)] no-underline hover:border-[rgba(19,21,18,0.25)] hover:-translate-y-0.5 transition-all"
+          >
+            <div className="w-11 h-11 rounded-[12px] mb-2.5 flex items-center justify-center bg-[#eff4e4] text-[#131512]">
+              <FilledIcon name="bed" size={23} />
+            </div>
+            <h3 className="text-[19px] font-extrabold tracking-tight text-[#131512] mb-0.5">
+              Roomie
+            </h3>
+            <p className="text-[12px] leading-[1.35] text-[#555d4e] max-w-[155px] mx-auto mb-2.5">
+              Flats, PGs &amp; verified roommates
+            </p>
+            <div className="mt-auto inline-flex items-center gap-1 text-[13px] font-extrabold text-[#131512]">
+              <span>Find Rooms</span>
+              <FilledIcon name="arrow_forward" size={15} />
+            </div>
+          </Link>
+        </div>
+
+        {/* Row 2 Right: Community Panel (flat on mobile, card on desktop) */}
+        <section className="px-3 pt-3.5 border-t border-[rgba(19,21,18,0.09)] lg:border-t-0 lg:ks-card lg:p-5 flex flex-col justify-between h-full">
+          <div className="flex items-center justify-between gap-2.5 mb-3">
+            <h2 className="inline-flex items-center gap-2 text-[17px] font-extrabold tracking-tight text-[#131512]">
+              <FilledIcon name="groups" size={20} className="text-[#466109]" />
+              Communities
+            </h2>
+            <Link
+              href="/community"
+              aria-label="Explore communities"
+              className="flex h-8 w-8 items-center justify-center rounded-full bg-[#eff4e4] text-[#131512] transition hover:bg-[#c5eb52] no-underline"
+            >
+              <FilledIcon name="chevron_right" size={19} />
+            </Link>
+          </div>
+
+          <div className="flex gap-2.5 overflow-x-auto pb-1 snap-x snap-mandatory scrollbar-hide">
+            {[
+              { name: "SRM", tag: "Campus Chat", icon: "school", dark: false },
+              { name: "VIT", tag: "Campus Chat", icon: "school", dark: false },
+              { name: "Amrita", tag: "Campus Chat", icon: "school", dark: false },
+              { name: "KnotSpot", tag: "All Campuses", icon: "hub", dark: false },
+              { name: "Anonymous", tag: "Secret Room", icon: "visibility_off", dark: true },
+            ].map((cm) => (
+              <Link
+                key={cm.name}
+                href="/community"
+                className={`w-[118px] shrink-0 snap-start rounded-[16px] border p-3 no-underline transition hover:-translate-y-0.5 ${
+                  cm.dark
+                    ? "border-[#131512] bg-[#131512] text-white"
+                    : "border-[rgba(19,21,18,0.1)] bg-white text-[#131512]"
+                }`}
+              >
+                <div
+                  className={`mb-2.5 flex h-10 w-10 items-center justify-center rounded-xl ${
+                    cm.dark
+                      ? "bg-[#2b2e29] text-[#c5eb52]"
+                      : "bg-[#e8f0d6] text-[#466109]"
+                  }`}
+                >
+                  <FilledIcon name={cm.icon} size={20} />
+                </div>
+                <p className="truncate text-[13px] font-extrabold">{cm.name}</p>
+                <p
+                  className={`mt-0.5 truncate text-[10.5px] font-semibold ${
+                    cm.dark ? "text-[#b5beaa]" : "text-[#555d4e]"
+                  }`}
+                >
+                  {cm.tag}
+                </p>
+              </Link>
+            ))}
+          </div>
+        </section>
+
+        {/* Row 3 Left: Upcoming Events */}
+        <section className="px-3 pt-3.5 border-t border-[rgba(19,21,18,0.09)] lg:border-t-0 lg:ks-card lg:p-5">
+          <div className="flex items-center justify-between gap-2.5 mb-3">
+            <h2 className="inline-flex items-center gap-2 text-[17px] font-extrabold tracking-tight text-[#131512]">
+              <FilledIcon name="event" size={20} className="text-[#466109]" />
+              Upcoming Events
+            </h2>
+            <Link
+              href="/events"
+              aria-label="View all events"
+              className="flex h-8 w-8 items-center justify-center rounded-full bg-[#eff4e4] text-[#131512] transition hover:bg-[#c5eb52] no-underline"
+            >
+              <FilledIcon name="chevron_right" size={19} />
+            </Link>
+          </div>
+
+          {!homeData?.upcoming_events?.length ? (
+            <div className="py-4 text-[13px] text-[#555d4e]">
+              No upcoming events right now.{" "}
+              <Link href="/events" className="text-[#131512] font-bold underline">
+                Explore events →
+              </Link>
+            </div>
+          ) : (
+            <div className="flex gap-2.5 overflow-x-auto scrollbar-hide pb-1">
+              {homeData.upcoming_events.map((ev) => (
+                <Link
+                  key={ev.id}
+                  href={`/events/${ev.slug}`}
+                  className={`w-[155px] shrink-0 rounded-[14px] bg-white border border-[rgba(19,21,18,0.1)] overflow-hidden no-underline transition-transform hover:-translate-y-0.5 ${
+                    ev.is_past ? "opacity-55 grayscale-[0.7]" : ""
+                  }`}
+                >
+                  <div className="w-full aspect-[16/10] bg-[#eff4e4] relative flex items-center justify-center overflow-hidden">
+                    {ev.poster ? (
+                      <img
+                        src={ev.poster}
+                        alt={ev.title}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <FilledIcon name="event" size={26} className="text-[#466109]" />
+                    )}
+                    <span
+                      className={`absolute top-1.5 right-1.5 px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
+                        ev.fee_type === "free"
+                          ? "bg-[#c5eb52] text-[#131512]"
+                          : "bg-[#131512] text-[#e8f0d6]"
+                      }`}
+                    >
+                      {ev.fee_type === "free" ? "Free" : `₹${ev.fee_amount || "Paid"}`}
+                    </span>
+                  </div>
+                  <div className="p-2.5">
+                    <div className="text-[13px] font-extrabold text-[#131512] truncate">
+                      {ev.title}
+                    </div>
+                    <div className="mt-1 flex items-center gap-1 text-[11px] font-semibold text-[#555d4e]">
+                      <FilledIcon name="calendar_month" size={12} className="text-[#466109]" />
+                      <span>{ev.event_date}</span>
+                    </div>
+                    {ev.campus_display && (
+                      <div className="mt-0.5 flex items-center gap-1 text-[11px] font-semibold text-[#555d4e] truncate">
+                        <FilledIcon name="location_on" size={12} className="text-[#466109]" />
+                        <span className="truncate">{ev.campus_display}</span>
+                      </div>
+                    )}
+                  </div>
+                </Link>
+              ))}
+            </div>
+          )}
+        </section>
+
+        {/* Row 3 Right: Voice Lounge */}
+        {homeData?.voice ? (
+          <VoiceLounge
+            initialRooms={homeData.voice.rooms}
+            initialFriendIds={homeData.voice.friend_ids}
+            initialPendingSentIds={homeData.voice.pending_sent_ids}
+            initialPendingReceivedIds={homeData.voice.pending_received_ids}
+            me={homeData.voice.me}
+          />
+        ) : (
+          <div className="h-[120px] rounded-[18px] bg-white border border-[rgba(19,21,18,0.08)] animate-pulse" />
+        )}
+
+        {/* Row 4 Left: Giveaway Card (if active) */}
+        {homeData?.giveaway?.is_active && (
+          <section className="px-3 pt-3.5 border-t border-[rgba(19,21,18,0.09)] lg:border-t-0 lg:ks-card lg:p-5 flex flex-col justify-between">
+            <div className="flex items-start justify-between gap-3 mb-3.5">
+              <div className="flex items-center gap-3">
+                <div className="w-11 h-11 rounded-[12px] bg-[#e8f0d6] text-[#131512] flex items-center justify-center shrink-0">
+                  <FilledIcon name="celebration" size={24} />
+                </div>
+                <div>
+                  <h3 className="text-[17px] font-extrabold text-[#131512]">
+                    KnotSpot Giveaway
+                  </h3>
+                  <p className="text-[12.5px] font-semibold text-[#555d4e]">
+                    {homeData.giveaway.count} students joined
+                  </p>
+                </div>
+              </div>
+              {countdownText && (
+                <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#131512] text-[#c5eb52] text-[11.5px] font-extrabold">
+                  <FilledIcon name="schedule" size={13} />
+                  {countdownText}
+                </span>
+              )}
+            </div>
+            <Link
+              href="/giveaway"
+              className="ks-btn-primary w-full py-3 text-[13.5px] flex items-center justify-center gap-2 no-underline"
+            >
+              <span>Go to Giveaway</span>
+              <FilledIcon name="arrow_forward" size={17} />
+            </Link>
+          </section>
+        )}
+
+        {/* Row 4 Right: Spotlights Panel */}
+        <section
+          className={`px-3 pt-3.5 border-t border-[rgba(19,21,18,0.09)] lg:border-t-0 lg:ks-card lg:p-5 ${
+            homeData?.giveaway?.is_active ? "" : "lg:col-span-2"
+          }`}
+        >
+          <div className="flex items-center justify-between gap-2.5 mb-3">
+            <h2 className="inline-flex items-center gap-2 text-[17px] font-extrabold tracking-tight text-[#131512]">
+              <FilledIcon name="stars" size={20} className="text-[#466109]" />
+              Campus Spotlights
+            </h2>
+            <Link
+              href="/spotlights"
+              aria-label="View all spotlights"
+              className="flex h-8 w-8 items-center justify-center rounded-full bg-[#eff4e4] text-[#131512] transition hover:bg-[#c5eb52] no-underline"
+            >
+              <FilledIcon name="chevron_right" size={19} />
+            </Link>
+          </div>
+
+          {spotlights.length > 0 ? (
+            <div className="relative w-full h-[256px] overflow-hidden">
+              {spotlights.slice(0, 5).map((sp, i) => {
+                const len = Math.min(spotlights.length, 5);
+                const rel = (i - (spotIdx % len) + len) % len;
+                let posClass =
+                  "left-[55%] scale-75 opacity-0 pointer-events-none z-[1]";
+                if (rel === 0) {
+                  posClass =
+                    "left-[6%] sm:left-[22%] w-[88%] sm:w-[56%] scale-100 opacity-100 z-[3]";
+                } else if (rel === 1 && len > 1) {
+                  posClass =
+                    "left-[58%] w-[52%] scale-[0.82] opacity-55 z-[2]";
+                } else if (rel === len - 1 && len > 2) {
+                  posClass =
+                    "-left-[6%] w-[52%] scale-[0.82] opacity-55 z-[2]";
+                }
+
+                const href = sp.instagram_handle.startsWith("http")
+                  ? sp.instagram_handle
+                  : `https://instagram.com/${sp.instagram_handle.replace(/^@/, "")}`;
+
+                return (
+                  <a
+                    key={sp.id}
+                    href={href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={`absolute top-0 h-full rounded-[16px] overflow-hidden bg-white border border-[rgba(19,21,18,0.12)] no-underline transition-all duration-500 flex flex-col ${posClass}`}
+                  >
+                    <div className="h-[164px] bg-[#eff4e4] relative overflow-hidden">
+                      {sp.cover_image ? (
+                        <img
+                          src={sp.cover_image}
+                          alt={sp.name}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center bg-[#e8f0d6] text-[#131512]">
+                          <FilledIcon name="stars" size={32} />
+                        </div>
+                      )}
+                      <span
+                        className="absolute top-2 left-2 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold text-white uppercase"
+                        style={{ backgroundColor: getContentBadgeColor(sp.content_type) }}
+                      >
+                        {sp.content_type}
+                      </span>
+                    </div>
+                    <div className="p-3 flex items-center gap-2.5">
+                      <img
+                        src={sp.profile_pic}
+                        alt={sp.name}
+                        className="w-9 h-9 rounded-full object-cover shrink-0 border border-[rgba(19,21,18,0.12)]"
+                      />
+                      <div className="min-w-0">
+                        <div className="text-[13px] font-extrabold text-[#131512] truncate">
+                          {sp.name}
+                        </div>
+                        <div className="text-[11px] font-bold text-[#466109] truncate">
+                          @{sp.instagram_handle.replace(/^@/, "")}
+                        </div>
+                        {sp.note && (
+                          <p className="text-[11px] text-[#555d4e] truncate mt-0.5">
+                            {sp.note}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  </a>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="py-4">
+              <p className="text-[13px] text-[#555d4e] mb-3">
+                Feature your Instagram page, art, photography, or club.
+              </p>
+              <button
+                type="button"
+                onClick={() => setSpotModalOpen(true)}
+                className="ks-btn-primary px-5 py-2.5 text-[13px]"
+              >
+                Showcase your skill
+              </button>
+            </div>
+          )}
+        </section>
+
+        {/* Row 5 Left: Latest Confession */}
+        <section className="px-3 pt-3.5 border-t border-[rgba(19,21,18,0.09)] lg:border-t-0 lg:ks-card lg:p-5">
+          <div className="flex items-center justify-between gap-2.5 mb-3">
+            <h2 className="inline-flex items-center gap-2 text-[17px] font-extrabold tracking-tight text-[#131512]">
+              <FilledIcon name="record_voice_over" size={20} className="text-[#466109]" />
+              Latest Confession
+            </h2>
+            <Link
+              href="/confessions"
+              aria-label="Open confessions feed"
+              className="flex h-8 w-8 items-center justify-center rounded-full bg-[#eff4e4] text-[#131512] transition hover:bg-[#c5eb52] no-underline"
+            >
+              <FilledIcon name="chevron_right" size={19} />
+            </Link>
+          </div>
+
+          {homeData?.latest_confession ? (
+            <Link
+              href={`/confessions/${homeData.latest_confession.id}`}
+              className="block no-underline rounded-[16px] p-4 bg-white border border-[rgba(19,21,18,0.1)] hover:border-[#131512]/40 transition-colors"
+            >
+              <p className="text-[14px] leading-relaxed text-[#131512] italic line-clamp-3">
+                “{homeData.latest_confession.content}”
+              </p>
+              <div className="flex items-center justify-between text-[12px] font-bold text-[#555d4e] pt-3 mt-2 border-t border-[rgba(19,21,18,0.07)]">
+                <div className="flex items-center gap-3">
+                  <span className="inline-flex items-center gap-1 text-[#d9383a]">
+                    <FilledIcon name="favorite" size={15} />
+                    {homeData.latest_confession.likes_count}
+                  </span>
+                  <span className="inline-flex items-center gap-1 text-[#131512]">
+                    <FilledIcon name="chat_bubble" size={15} />
+                    {homeData.latest_confession.comments_count}
+                  </span>
+                </div>
+                {homeData.latest_confession.campus_display && (
+                  <span className="px-2.5 py-0.5 rounded-full bg-[#e8f0d6] text-[#131512] text-[11px] font-extrabold">
+                    {homeData.latest_confession.campus_display}
+                  </span>
+                )}
+              </div>
+            </Link>
+          ) : (
+            <p className="text-[13px] text-[#555d4e] py-3">
+              No confessions yet.
+            </p>
+          )}
+        </section>
+
+        {/* Row 5 Right: Updates / Announcements */}
+        <section className="px-3 pt-3.5 border-t border-[rgba(19,21,18,0.09)] lg:border-t-0 lg:ks-card lg:p-5">
+          <div className="flex items-center justify-between gap-2.5 mb-3">
+            <h2 className="inline-flex items-center gap-2 text-[17px] font-extrabold tracking-tight text-[#131512]">
+              <FilledIcon name="campaign" size={20} className="text-[#466109]" />
+              Updates
+            </h2>
+            <Link
+              href="/announcements"
+              aria-label="All announcements"
+              className="flex h-8 w-8 items-center justify-center rounded-full bg-[#eff4e4] text-[#131512] transition hover:bg-[#c5eb52] no-underline"
+            >
+              <FilledIcon name="chevron_right" size={19} />
+            </Link>
+          </div>
+
+          <Link
+            href="/announcements"
+            className="flex items-start gap-3 p-3.5 rounded-[16px] bg-white border border-[rgba(19,21,18,0.1)] no-underline hover:border-[#131512]/40 transition-colors"
+          >
+            <div className="w-9 h-9 rounded-full bg-[#e8f0d6] text-[#131512] flex items-center justify-center shrink-0">
+              <FilledIcon name="done_all" size={18} />
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="text-[13.5px] font-semibold text-[#131512] leading-snug line-clamp-3">
+                {homeData?.latest_announcement?.text ||
+                  "Welcome to KnotSpot! Check announcements for new campus updates."}
+              </p>
+              {homeData?.latest_announcement?.created_at && (
+                <span className="block text-[11px] font-bold text-[#555d4e] mt-1">
+                  {new Date(homeData.latest_announcement.created_at).toLocaleDateString()}
+                </span>
+              )}
+            </div>
+          </Link>
+        </section>
+      </div>
+
+      <SpotlightFormModal
+        open={spotModalOpen}
+        onClose={() => setSpotModalOpen(false)}
+        onSuccess={() => {
+          fetch("/api/home")
+            .then((r) => r.json())
+            .then((d) => d.total_users !== undefined && setHomeData(d))
+            .catch(() => {});
+        }}
+      />
+    </AppShell>
+  );
+}

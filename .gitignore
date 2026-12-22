@@ -1,14 +1,23 @@
+# Dependencies
+node_modules/
 venv/
 *.pyc
 __pycache__/
-db.sqlite3
-serviceAccountKey.json
+
+# Next.js
+.next/
+out/
+next-env.d.ts
+
+# Local env & secrets
 .env
+.env*.local
+serviceAccountKey.json
+
+# Vercel & Misc
 .vercel/
 media/
 staticfiles/
- 
-# Cloudinary/Supabase keys usually in .env - do not commit .env
-.env
 *.log
-DS_Store
+.DS_Store
+Thumbs.db

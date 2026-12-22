@@ -1,0 +1,1482 @@
+"use client";
+
+import React, { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { AppShell } from "@/components/layout/AppShell";
+import { useApp } from "@/components/providers/AppProvider";
+import { FilledIcon } from "@/components/ui/FilledIcon";
+import { SegmentedTabs } from "@/components/ui/SegmentedTabs";
+import { CustomSelect } from "@/components/ui/CustomSelect";
+import {
+  CAMPUS_CHOICES,
+  COURSE_CHOICES,
+  INTEREST_OPTIONS,
+  LANGUAGE_OPTIONS,
+  LOCATION_CHOICES,
+  LOOKING_FOR_CHOICES,
+  PREF_GENDER_CHOICES,
+  getOrgGroups,
+} from "@/lib/campus-config";
+
+type TabId = "basic" | "gallery" | "academy" | "prefs";
+
+interface MovieItem {
+  id: number;
+  title: string;
+  poster_url: string | null;
+  release_year: string;
+}
+
+interface SongItem {
+  id: string;
+  title: string;
+  artist: string;
+  album: string;
+  artwork_url: string | null;
+}
+
+const INTEREST_ICONS: Record<string, string> = {
+  Music: "music_note",
+  Movies: "movie",
+  Gaming: "sports_esports",
+  Coding: "code",
+  Photography: "photo_camera",
+  Travel: "flight",
+  Fitness: "fitness_center",
+  Gym: "exercise",
+  Anime: "tv",
+  Reading: "menu_book",
+  Art: "palette",
+  Cooking: "skillet",
+  Dance: "music_video",
+  Football: "sports_soccer",
+  Cricket: "sports_cricket",
+  Basketball: "sports_basketball",
+  Badminton: "sports_tennis",
+  F1: "speed",
+  Startups: "rocket_launch",
+  "AI & Tech": "smart_toy",
+  Design: "brush",
+  Fashion: "checkroom",
+  Coffee: "coffee",
+  "Night Walks": "nights_stay",
+  Concerts: "confirmation_number",
+  Podcasts: "podcasts",
+  Writing: "edit_note",
+  "Standup Comedy": "theater_comedy",
+  "Board Games": "casino",
+  Cycling: "directions_bike",
+};
+
+const LANG_CODES: Record<string, string> = {
+  English: "EN",
+  Hindi: "HI",
+  Tamil: "TA",
+  Malayalam: "ML",
+  Telugu: "TE",
+  Kannada: "KN",
+  Bengali: "BN",
+  Marathi: "MR",
+  Gujarati: "GU",
+  Punjabi: "PA",
+  Odia: "OR",
+  Urdu: "UR",
+  Assamese: "AS",
+  Konkani: "KOK",
+  Tulu: "TCY",
+  Spanish: "ES",
+  French: "FR",
+  German: "DE",
+  Japanese: "JA",
+  Korean: "KO",
+};
+
+function getCourseIcon(c: string): string {
+  const low = c.toLowerCase();
+  if (low.includes("cse") || low.includes("ai") || low.includes("data") || low.includes("it") || low.includes("bca") || low.includes("mca")) return "computer";
+  if (low.includes("ece") || low.includes("eee")) return "memory";
+  if (low.includes("mech")) return "precision_manufacturing";
+  if (low.includes("civil") || low.includes("arch")) return "architecture";
+  if (low.includes("bio")) return "biotech";
+  if (low.includes("bba") || low.includes("mba") || low.includes("com")) return "business_center";
+  if (low.includes("des")) return "palette";
+  if (low.includes("mbbs")) return "medical_services";
+  if (low.includes("llb")) return "gavel";
+  if (low.includes("sc")) return "science";
+  return "school";
+}
+
+function VisualInterestPicker({
+  tags,
+  onChange,
+  maxTags = 10,
+}: {
+  tags: string[];
+  onChange: (next: string[]) => void;
+  maxTags?: number;
+}) {
+  const [filter, setFilter] = useState("");
+  const allItems = Array.from(new Set([...tags, ...INTEREST_OPTIONS]));
+  const visible = filter.trim()
+    ? allItems.filter((i) => i.toLowerCase().includes(filter.trim().toLowerCase()))
+    : allItems;
+
+  const toggle = (item: string) => {
+    const exists = tags.some((t) => t.toLowerCase() === item.toLowerCase());
+    if (exists) {
+      onChange(tags.filter((t) => t.toLowerCase() !== item.toLowerCase()));
+    } else if (tags.length < maxTags) {
+      onChange([...tags, item]);
+    }
+  };
+
+  return (
+    <div>
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <label className="text-xs font-extrabold uppercase tracking-wider text-[var(--muted)]">
+          Interests &amp; Vibes ({tags.length}/{maxTags})
+        </label>
+        <input
+          value={filter}
+          onChange={(e) => setFilter(e.target.value)}
+          placeholder="Filter..."
+          className="h-7 w-28 rounded-full border border-[var(--border)] bg-[var(--bg)] px-3 text-[11px] font-semibold outline-none focus:border-[#131512]"
+        />
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {visible.map((item) => {
+          const active = tags.some((t) => t.toLowerCase() === item.toLowerCase());
+          return (
+            <button
+              key={item}
+              type="button"
+              onClick={() => toggle(item)}
+              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-extrabold transition active:scale-95 cursor-pointer ${
+                active
+                  ? "border-[#9dc236] bg-[#c5eb52] text-[#131512]"
+                  : "border-[rgba(19,21,18,0.1)] bg-[#f7f9f2] text-[#131512] hover:bg-[#e8f0d6]"
+              }`}
+            >
+              <FilledIcon
+                name={INTEREST_ICONS[item] || "star"}
+                size={15}
+                className={active ? "text-[#131512]" : "text-[#466109]"}
+              />
+              {item}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function VisualLanguagePicker({
+  label,
+  tags,
+  onChange,
+  locked,
+  maxTags = 10,
+}: {
+  label: string;
+  tags: string[];
+  onChange: (next: string[]) => void;
+  locked?: boolean;
+  maxTags?: number;
+}) {
+  const allLangs = Array.from(new Set([...tags, ...LANGUAGE_OPTIONS]));
+
+  const toggle = (lang: string) => {
+    if (locked) return;
+    const exists = tags.some((t) => t.toLowerCase() === lang.toLowerCase());
+    if (exists) {
+      onChange(tags.filter((t) => t.toLowerCase() !== lang.toLowerCase()));
+    } else if (tags.length < maxTags) {
+      onChange([...tags, lang]);
+    }
+  };
+
+  return (
+    <div>
+      <div className="mb-2 flex items-center justify-between">
+        <label className="text-xs font-extrabold uppercase tracking-wider text-[var(--muted)]">
+          {label} ({tags.length})
+        </label>
+        {locked && (
+          <span className="inline-flex items-center gap-1 text-[10px] font-extrabold text-amber-700">
+            <FilledIcon name="lock" size={12} />
+            Locked
+          </span>
+        )}
+      </div>
+      <div className={`flex flex-wrap gap-1.5 ${locked ? "opacity-75" : ""}`}>
+        {allLangs.map((lang) => {
+          const active = tags.some((t) => t.toLowerCase() === lang.toLowerCase());
+          const code = LANG_CODES[lang] || lang.slice(0, 2).toUpperCase();
+          return (
+            <button
+              key={lang}
+              type="button"
+              disabled={locked}
+              onClick={() => toggle(lang)}
+              className={`inline-flex items-center gap-1.5 rounded-2xl border px-2.5 py-1.5 text-xs font-extrabold transition active:scale-95 ${
+                locked ? "cursor-not-allowed" : "cursor-pointer"
+              } ${
+                active
+                  ? "border-[#131512] bg-[#131512] text-[#c5eb52]"
+                  : "border-[rgba(19,21,18,0.1)] bg-[#f7f9f2] text-[#131512] hover:bg-[#e8f0d6]"
+              }`}
+            >
+              <span
+                className={`rounded-md px-1.5 py-0.5 text-[9px] font-black tracking-wider ${
+                  active
+                    ? "bg-[#c5eb52] text-[#131512]"
+                    : "bg-[#e8f0d6] text-[#466109]"
+                }`}
+              >
+                {code}
+              </span>
+              <span className={active ? "text-white" : ""}>{lang}</span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function AgeRangeSlider({
+  minAge,
+  maxAge,
+  onChange,
+  minBound = 18,
+  maxBound = 50,
+}: {
+  minAge: number;
+  maxAge: number;
+  onChange: (nextMin: number, nextMax: number) => void;
+  minBound?: number;
+  maxBound?: number;
+}) {
+  const safeMin = Math.max(minBound, Math.min(maxBound, minAge));
+  const safeMax = Math.max(safeMin, Math.min(maxBound, maxAge));
+  const span = maxBound - minBound;
+  const leftPct = ((safeMin - minBound) / span) * 100;
+  const rightPct = ((safeMax - minBound) / span) * 100;
+
+  return (
+    <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg)] px-4 py-3.5">
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <span className="text-xs font-extrabold uppercase tracking-wider text-[var(--muted)]">
+          Age Preference
+        </span>
+        <span className="rounded-full bg-[#e8f0d6] px-3 py-1 text-xs font-extrabold text-[#131512]">
+          {safeMin} – {safeMax} yrs
+        </span>
+      </div>
+
+      <div className="relative flex h-7 items-center">
+        <div className="h-2 w-full rounded-full bg-[#e8f0d6]" />
+        <div
+          className="absolute h-2 rounded-full bg-[#131512]"
+          style={{
+            left: `${leftPct}%`,
+            width: `${Math.max(0, rightPct - leftPct)}%`,
+          }}
+        />
+        <input
+          type="range"
+          min={minBound}
+          max={maxBound}
+          value={safeMin}
+          aria-label="Minimum preferred age"
+          onChange={(e) => {
+            const val = Math.min(Number(e.target.value), safeMax);
+            onChange(val, safeMax);
+          }}
+          style={{ zIndex: safeMin > maxBound - 4 ? 5 : 3 }}
+          className="dual-range-input absolute inset-0 h-full w-full"
+        />
+        <input
+          type="range"
+          min={minBound}
+          max={maxBound}
+          value={safeMax}
+          aria-label="Maximum preferred age"
+          onChange={(e) => {
+            const val = Math.max(Number(e.target.value), safeMin);
+            onChange(safeMin, val);
+          }}
+          style={{ zIndex: 4 }}
+          className="dual-range-input absolute inset-0 h-full w-full"
+        />
+      </div>
+
+      <div className="mt-1 flex justify-between text-[10px] font-bold text-[var(--muted)]">
+        <span>{minBound}</span>
+        <span>25</span>
+        <span>35</span>
+        <span>{maxBound}</span>
+      </div>
+    </div>
+  );
+}
+
+function MediaThumb({
+  src,
+  alt,
+  kind,
+  className = "h-10 w-10 shrink-0 rounded-xl",
+}: {
+  src: string | null | undefined;
+  alt: string;
+  kind: "movie" | "song";
+  className?: string;
+}) {
+  const [failed, setFailed] = useState(false);
+  const resolved = (() => {
+    const raw = (src || "").trim();
+    if (!raw) return null;
+    if (
+      kind === "movie" &&
+      raw.startsWith("/") &&
+      !raw.startsWith("//") &&
+      !raw.startsWith("/media/")
+    ) {
+      return `https://image.tmdb.org/t/p/w300${raw}`;
+    }
+    return raw;
+  })();
+
+  if (!resolved || failed) {
+    return (
+      <div
+        className={`flex items-center justify-center bg-[#e8f0d6] text-[#466109] ${className}`}
+      >
+        <FilledIcon name={kind === "movie" ? "movie" : "music_note"} size={22} />
+      </div>
+    );
+  }
+
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={resolved}
+      alt={alt}
+      onError={() => setFailed(true)}
+      className={`border border-[rgba(19,21,18,0.08)] object-cover ${className}`}
+    />
+  );
+}
+
+function TagChipInput({
+  label,
+  tags,
+  onChange,
+  suggestions,
+  placeholder,
+  locked,
+  maxTags = 10,
+}: {
+  label: string;
+  tags: string[];
+  onChange: (next: string[]) => void;
+  suggestions: readonly string[];
+  placeholder: string;
+  locked?: boolean;
+  maxTags?: number;
+}) {
+  const [input, setInput] = useState("");
+  const [open, setOpen] = useState(false);
+
+  const filtered = suggestions
+    .filter(
+      (s) =>
+        !tags.some((t) => t.toLowerCase() === s.toLowerCase()) &&
+        (!input.trim() || s.toLowerCase().includes(input.trim().toLowerCase()))
+    )
+    .slice(0, 8);
+
+  const addTag = (val: string) => {
+    if (locked) return;
+    const clean = val.trim();
+    if (!clean || tags.length >= maxTags) return;
+    if (!tags.some((t) => t.toLowerCase() === clean.toLowerCase())) {
+      onChange([...tags, clean]);
+    }
+    setInput("");
+    setOpen(false);
+  };
+
+  return (
+    <div className="relative">
+      <div className="mb-1.5 flex items-center justify-between">
+        <label className="text-xs font-extrabold uppercase tracking-wider text-[var(--muted)]">
+          {label}
+        </label>
+        {locked && (
+          <span className="inline-flex items-center gap-1 text-[10px] font-extrabold text-amber-700">
+            <FilledIcon name="lock" size={12} />
+            Locked after initial set
+          </span>
+        )}
+      </div>
+
+      <div
+        className={`flex min-h-[46px] flex-wrap items-center gap-1.5 rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-2 ${
+          locked ? "opacity-75" : ""
+        }`}
+      >
+        {tags.map((t) => (
+          <span
+            key={t}
+            className="inline-flex items-center gap-1 rounded-full bg-white px-3 py-1 text-xs font-extrabold text-[var(--ink)] shadow-sm"
+          >
+            {t}
+            {!locked && (
+              <button
+                type="button"
+                onClick={() => onChange(tags.filter((x) => x !== t))}
+                className="text-[var(--muted)] hover:text-rose-600"
+              >
+                <FilledIcon name="close" size={14} />
+              </button>
+            )}
+          </span>
+        ))}
+        {!locked && tags.length < maxTags && (
+          <input
+            value={input}
+            onFocus={() => setOpen(true)}
+            onBlur={() => setTimeout(() => setOpen(false), 160)}
+            onChange={(e) => {
+              setInput(e.target.value);
+              setOpen(true);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === ",") {
+                e.preventDefault();
+                if (input.trim()) addTag(input);
+              }
+            }}
+            placeholder={tags.length === 0 ? placeholder : "Add more..."}
+            className="min-w-[120px] flex-1 bg-transparent px-1.5 py-1 text-xs font-semibold outline-none"
+          />
+        )}
+      </div>
+
+      {open && !locked && filtered.length > 0 && (
+        <div className="absolute left-0 right-0 z-30 mt-1 max-h-48 overflow-y-auto rounded-2xl border border-[var(--border)] bg-white p-1.5 shadow-xl">
+          {filtered.map((s) => (
+            <button
+              key={s}
+              type="button"
+              onMouseDown={(e) => {
+                e.preventDefault();
+                addTag(s);
+              }}
+              className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-xs font-bold text-[#131512] hover:bg-[#eff4e4]"
+            >
+              <span>{s}</span>
+              <FilledIcon name="add" size={15} className="text-[#466109]" />
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+async function compressImageToDataUrl(file: File, maxDim = 1080): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      let { width, height } = img;
+      if (width > maxDim || height > maxDim) {
+        if (width >= height) {
+          height = Math.round((height * maxDim) / width);
+          width = maxDim;
+        } else {
+          width = Math.round((width * maxDim) / height);
+          height = maxDim;
+        }
+      }
+      const canvas = document.createElement("canvas");
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return reject(new Error("Canvas unavailable"));
+      ctx.drawImage(img, 0, 0, width, height);
+      resolve(canvas.toDataURL("image/jpeg", 0.85));
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error("Invalid image"));
+    };
+    img.src = url;
+  });
+}
+
+export default function EditProfilePage() {
+  const router = useRouter();
+  const { user, loading, refreshMe, showToast, showAlert, showConfirm } = useApp();
+  const [tab, setTab] = useState<TabId>("basic");
+
+  // Basic
+  const [age, setAge] = useState("19");
+  const [bio, setBio] = useState("");
+  const [livingPlace, setLivingPlace] = useState("");
+  const [nativePlace, setNativePlace] = useState("");
+  const [interests, setInterests] = useState<string[]>([]);
+  const [languages, setLanguages] = useState<string[]>([]);
+  const [motherTongues, setMotherTongues] = useState<string[]>([]);
+
+  // Academy
+  const [course, setCourse] = useState("");
+  const [clgYear, setClgYear] = useState("1");
+  const [lookingFor, setLookingFor] = useState("");
+  const [collegePref, setCollegePref] = useState("");
+
+  // Prefs
+  const [prefGender, setPrefGender] = useState("opposite");
+  const [prefAgeMin, setPrefAgeMin] = useState("18");
+  const [prefAgeMax, setPrefAgeMax] = useState("25");
+  const [prefCampus, setPrefCampus] = useState("");
+  const [prefLanguages, setPrefLanguages] = useState<string[]>([]);
+
+  // Favorites
+  const [movies, setMovies] = useState<MovieItem[]>([]);
+  const [movieQuery, setMovieQuery] = useState("");
+  const [movieResults, setMovieResults] = useState<MovieItem[]>([]);
+  const [songs, setSongs] = useState<SongItem[]>([]);
+  const [songQuery, setSongQuery] = useState("");
+  const [songResults, setSongResults] = useState<SongItem[]>([]);
+
+  // Gallery / PFP
+  const [pfpPreview, setPfpPreview] = useState("");
+  const [gallery, setGallery] = useState<Array<{ id: number; get_image_url: string }>>([]);
+  const [discoverable, setDiscoverable] = useState(false);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+
+  const [dirty, setDirty] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [missingModal, setMissingModal] = useState<{
+    error: string;
+    missing: string[];
+    errorCode: string;
+  } | null>(null);
+
+  const hydratedRef = useRef(false);
+
+  useEffect(() => {
+    if (!user?.profile || hydratedRef.current) return;
+    hydratedRef.current = true;
+    const p = user.profile;
+    setAge(p.age ? String(p.age) : "19");
+    setBio(p.bio || "");
+    setLivingPlace(p.living_place || "");
+    setNativePlace(p.native_place || "");
+    setInterests(p.interest_tags_list || []);
+    setLanguages(p.languages_list || []);
+    setMotherTongues(p.mother_tongues_list || []);
+    setCourse(p.course || "");
+    setClgYear(p.clg_year ? String(p.clg_year) : "1");
+    setLookingFor(p.looking_for || "");
+    setPrefGender(p.pref_gender || "opposite");
+    setPrefAgeMin(String(p.pref_age_min || 18));
+    setPrefAgeMax(String(p.pref_age_max || 25));
+    setPrefCampus(p.pref_campus || "");
+    setPrefLanguages(p.pref_languages_list || []);
+    setPfpPreview(p.profile_pic_url || "");
+    setGallery(p.images || []);
+    setDiscoverable(Boolean(p.is_discoverable));
+    setMovies(user.favorite_movies || []);
+    setSongs(user.favorite_songs || []);
+  }, [user]);
+
+  // TMDb movie search
+  useEffect(() => {
+    if (!movieQuery.trim()) {
+      setMovieResults([]);
+      return;
+    }
+    const t = setTimeout(async () => {
+      try {
+        const res = await fetch(`/api/movies/search?q=${encodeURIComponent(movieQuery.trim())}`);
+        const data = await res.json();
+        setMovieResults(data.results || []);
+      } catch {
+        setMovieResults([]);
+      }
+    }, 350);
+    return () => clearTimeout(t);
+  }, [movieQuery]);
+
+  // iTunes song search
+  useEffect(() => {
+    if (!songQuery.trim()) {
+      setSongResults([]);
+      return;
+    }
+    const t = setTimeout(async () => {
+      try {
+        const res = await fetch(
+          `https://itunes.apple.com/search?term=${encodeURIComponent(
+            songQuery.trim()
+          )}&media=music&entity=song&limit=8`
+        );
+        const data = await res.json();
+        setSongResults(
+          (data.results || []).map((r: Record<string, unknown>) => ({
+            id: String(r.trackId || ""),
+            title: String(r.trackName || ""),
+            artist: String(r.artistName || ""),
+            album: String(r.collectionName || ""),
+            artwork_url: r.artworkUrl100 ? String(r.artworkUrl100) : null,
+          }))
+        );
+      } catch {
+        setSongResults([]);
+      }
+    }, 350);
+    return () => clearTimeout(t);
+  }, [songQuery]);
+
+  const handleSaveAll = async () => {
+    setSaving(true);
+    try {
+      const [profRes, favRes] = await Promise.all([
+        fetch("/api/profile/update", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            age: Number(age) || 19,
+            bio: bio.trim(),
+            living_place: livingPlace,
+            native_place: nativePlace.trim(),
+            mother_tongues: motherTongues.join(", "),
+            languages: languages.join(", "),
+            interest_tags: interests.join(", "),
+            course: course.trim(),
+            clg_year: Number(clgYear) || 1,
+            looking_for: lookingFor,
+            pref_gender: prefGender,
+            pref_age_min: Number(prefAgeMin) || 18,
+            pref_age_max: Number(prefAgeMax) || 25,
+            pref_languages: prefLanguages.join(", "),
+            pref_campus: prefCampus,
+          }),
+        }),
+        fetch("/api/favorites/save", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ movies, songs }),
+        }),
+      ]);
+
+      const profData = await profRes.json();
+      const favData = await favRes.json();
+      if (profData.success && favData.success) {
+        setDirty(false);
+        setDiscoverable(Boolean(profData.is_discoverable));
+        await refreshMe();
+        showToast("Profile updated cleanly!");
+      } else {
+        showAlert(profData.error || favData.error || "Could not save profile.");
+      }
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleToggleDiscoverable = async () => {
+    if (dirty) {
+      await handleSaveAll();
+    }
+    const res = await fetch("/api/profile/update", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "toggle_discoverable" }),
+    });
+    const data = await res.json();
+    if (data.success) {
+      setDiscoverable(Boolean(data.is_discoverable));
+      await refreshMe();
+      showToast(
+        data.is_discoverable
+          ? "Your profile is now live in Match Discovery!"
+          : "Profile paused from Match Discovery."
+      );
+    } else {
+      setMissingModal({
+        error: data.error || "Complete your profile first.",
+        missing: data.missing || [],
+        errorCode: data.error_code || "need_profile",
+      });
+    }
+  };
+
+  const handlePhotoUpload = async (
+    file: File | undefined,
+    action: "update_pfp_base64" | "add_image_base64"
+  ) => {
+    if (!file) return;
+    if (/screen[\s._-]*(?:shot|capture)|screen[\s._-]*cap|memes?/i.test(file.name)) {
+      showAlert(
+        "Screenshots and memes are not allowed. Please upload a real photo.",
+        "Photo Rejected"
+      );
+      return;
+    }
+    setUploadingPhoto(true);
+    try {
+      const dataUrl = await compressImageToDataUrl(file);
+      const res = await fetch("/api/profile/update", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action, image: dataUrl, filename: file.name }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        if (action === "update_pfp_base64") {
+          setPfpPreview(data.profile_pic);
+          showToast("Profile picture updated!");
+        } else if (data.image) {
+          setGallery((prev) => [...prev, data.image]);
+          showToast("Gallery photo added!");
+        }
+        await refreshMe();
+      } else {
+        showAlert(data.error || "Upload failed.");
+      }
+    } finally {
+      setUploadingPhoto(false);
+    }
+  };
+
+  const handleDeleteGalleryImg = async (imgId: number) => {
+    const ok = await showConfirm("Remove this photo from your gallery?", "Remove Photo", "Remove");
+    if (!ok) return;
+    const res = await fetch(`/api/profile/image/${imgId}`, { method: "DELETE" });
+    const data = await res.json();
+    if (data.success) {
+      setGallery((prev) => prev.filter((g) => g.id !== imgId));
+      await refreshMe();
+      showToast("Photo removed.");
+    } else {
+      showAlert(data.error || "Could not remove photo.");
+    }
+  };
+
+  const handleCollegePrefChange = async (val: string) => {
+    setCollegePref(val);
+    await fetch("/api/profile/update", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "college_pref", college_preference: val }),
+    });
+    showToast("Feed college scope updated.");
+  };
+
+  const motherTongueLocked = Boolean(
+    user?.profile?.mother_tongues?.trim() && !user?.is_admin
+  );
+
+  return (
+    <AppShell requireAuth>
+      <div className="mx-auto w-full max-w-[980px] pb-28 pt-0 sm:pt-1">
+        {/* Top Profile Header */}
+        <div className="mb-3 sm:mb-5 flex flex-wrap items-center justify-between gap-4 border-y border-x-0 sm:border border-[rgba(19,21,18,0.11)] sm:rounded-[24px] bg-white px-3 py-4 sm:p-5">
+          <div className="flex items-center gap-4">
+            <label className="group relative cursor-pointer">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={pfpPreview || user?.profile?.profile_pic_url || "/favicon.png"}
+                alt="Profile"
+                className="h-16 w-16 rounded-full border-2 border-[#c5eb52] object-cover sm:h-20 sm:w-20"
+              />
+              <span className="absolute -bottom-1 -right-1 flex h-7 w-7 items-center justify-center rounded-full bg-[#131512] text-[#c5eb52] shadow-md">
+                <FilledIcon name="photo_camera" size={15} />
+              </span>
+              <input
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={(e) => handlePhotoUpload(e.target.files?.[0], "update_pfp_base64")}
+              />
+            </label>
+
+            <div>
+              <div className="flex items-center gap-1.5">
+                <h1 className="font-heading text-xl font-extrabold text-[#131512] sm:text-2xl">
+                  {user?.profile?.display_name || "Your Profile"}
+                </h1>
+                {user?.profile?.is_face_verified && (
+                  <FilledIcon name="verified" size={20} className="text-[#466109]" />
+                )}
+              </div>
+              <p className="text-xs font-bold text-[#555d4e]">
+                {user?.profile?.campus_display} • {user?.profile?.sparks ?? 0} Sparks
+              </p>
+              <div className="mt-1.5 flex flex-wrap gap-3">
+                {user && (
+                  <Link
+                    href={`/profile/${user.id}`}
+                    className="inline-flex items-center gap-1 text-xs font-extrabold text-[#466109] hover:underline no-underline"
+                  >
+                    <FilledIcon name="visibility" size={14} />
+                    Preview Profile
+                  </Link>
+                )}
+                {!user?.profile?.is_face_verified && (
+                  <Link
+                    href="/verify"
+                    className="inline-flex items-center gap-1 text-xs font-extrabold text-[#131512] hover:underline no-underline"
+                  >
+                    <FilledIcon name="face" size={14} className="text-[#466109]" />
+                    Verify Face
+                  </Link>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleToggleDiscoverable}
+            className={`inline-flex items-center gap-2 rounded-2xl px-4 py-2.5 text-xs font-extrabold transition cursor-pointer ${
+              discoverable
+                ? "bg-[#c5eb52] text-[#131512]"
+                : "border border-[rgba(19,21,18,0.14)] bg-[#eff4e4] text-[#131512]"
+            }`}
+          >
+            <FilledIcon name={discoverable ? "visibility" : "visibility_off"} size={17} />
+            {discoverable ? "Discoverable: ON" : "Discoverable: OFF"}
+          </button>
+        </div>
+
+        {/* Sliding 4-Tab Bar */}
+        <div className="px-2.5 sm:px-0 mb-3 sm:mb-5">
+          <SegmentedTabs
+            activeId={tab}
+            onChange={setTab}
+            rounded="2xl"
+            items={[
+              { id: "basic", label: "Basic", icon: "person", hideLabelOnMobile: true },
+              { id: "gallery", label: "Gallery & Media", icon: "photo_library", hideLabelOnMobile: true },
+              { id: "academy", label: "Academy", icon: "school", hideLabelOnMobile: true },
+              { id: "prefs", label: "Preferences", icon: "tune", hideLabelOnMobile: true },
+            ]}
+          />
+        </div>
+
+        {loading ? (
+          <div className="h-80 animate-pulse border-y border-x-0 sm:border sm:rounded-[24px] border-[rgba(19,21,18,0.08)] bg-white" />
+        ) : (
+          <div className="border-y border-x-0 sm:border sm:rounded-[24px] border-[rgba(19,21,18,0.11)] bg-white px-3 py-4 sm:p-6">
+            {tab === "basic" && (
+              <div className="space-y-5">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-1.5 block text-xs font-extrabold uppercase tracking-wider text-[var(--muted)]">
+                      Age (18-50)
+                    </label>
+                    <input
+                      type="number"
+                      min={18}
+                      max={50}
+                      value={age}
+                      onChange={(e) => {
+                        setAge(e.target.value);
+                        setDirty(true);
+                      }}
+                      className="h-11 w-full rounded-2xl border border-[var(--border)] bg-[var(--bg)] px-4 text-sm font-bold outline-none focus:border-[var(--primary)]"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1.5 block text-xs font-extrabold uppercase tracking-wider text-[var(--muted)]">
+                      Currently Living In
+                    </label>
+                    <CustomSelect
+                      value={livingPlace}
+                      onChange={(v) => {
+                        setLivingPlace(v);
+                        setDirty(true);
+                      }}
+                      options={LOCATION_CHOICES.map((loc) => ({ value: loc, label: loc }))}
+                      placeholder="Select Hostels / PG / Day Scholar"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="mb-1.5 block text-xs font-extrabold uppercase tracking-wider text-[var(--muted)]">
+                    Native Place / Hometown
+                  </label>
+                  <CustomSelect
+                    value={nativePlace}
+                    onChange={(v) => {
+                      setNativePlace(v);
+                      setDirty(true);
+                    }}
+                    options={[
+                      ...(nativePlace && !LOCATION_CHOICES.includes(nativePlace as (typeof LOCATION_CHOICES)[number])
+                        ? [{ value: nativePlace, label: nativePlace }]
+                        : []),
+                      ...LOCATION_CHOICES.map((loc) => ({ value: loc, label: loc })),
+                    ]}
+                    placeholder="Select Native Place / Hometown"
+                  />
+                </div>
+
+                <div>
+                  <label className="mb-1.5 block text-xs font-extrabold uppercase tracking-wider text-[var(--muted)]">
+                    Bio
+                  </label>
+                  <textarea
+                    rows={4}
+                    maxLength={500}
+                    value={bio}
+                    onChange={(e) => {
+                      setBio(e.target.value);
+                      setDirty(true);
+                    }}
+                    placeholder="Tell campus what makes you fun to hang out with..."
+                    className="w-full rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-4 text-sm font-medium outline-none focus:border-[var(--primary)]"
+                  />
+                </div>
+
+                <VisualInterestPicker
+                  tags={interests}
+                  onChange={(next) => {
+                    setInterests(next);
+                    setDirty(true);
+                  }}
+                />
+
+                <div className="space-y-4 border-t border-[var(--border)] pt-4">
+                  <VisualLanguagePicker
+                    label="Languages Spoken"
+                    tags={languages}
+                    onChange={(next) => {
+                      setLanguages(next);
+                      setDirty(true);
+                    }}
+                  />
+                  <VisualLanguagePicker
+                    label="Mother Tongue"
+                    tags={motherTongues}
+                    onChange={(next) => {
+                      setMotherTongues(next);
+                      setDirty(true);
+                    }}
+                    locked={motherTongueLocked}
+                    maxTags={3}
+                  />
+                </div>
+              </div>
+            )}
+
+            {tab === "gallery" && (
+              <div className="space-y-7">
+                <div>
+                  <div className="mb-3 flex items-center justify-between">
+                    <div>
+                      <h2 className="font-heading text-base font-extrabold text-[var(--ink)]">
+                        Gallery Photos ({gallery.length}/5)
+                      </h2>
+                      <p className="text-xs font-medium text-[var(--muted)]">
+                        Upload 2 to 5 real photos to unlock Match Discovery.
+                      </p>
+                    </div>
+                    {gallery.length < 5 && (
+                      <label
+                        title={uploadingPhoto ? "Uploading..." : "Add Photo"}
+                        aria-label={uploadingPhoto ? "Uploading..." : "Add Photo"}
+                        className="ks-btn-primary inline-flex h-10 shrink-0 cursor-pointer items-center justify-center gap-1.5 px-2.5 text-xs font-extrabold sm:h-auto sm:px-4 sm:py-2"
+                      >
+                        <FilledIcon name="add_photo_alternate" size={19} />
+                        <span className="hidden sm:inline">
+                          {uploadingPhoto ? "Uploading..." : "Add Photo"}
+                        </span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          disabled={uploadingPhoto}
+                          onChange={(e) => handlePhotoUpload(e.target.files?.[0], "add_image_base64")}
+                          className="hidden"
+                        />
+                      </label>
+                    )}
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-5">
+                    {gallery.map((img) => (
+                      <div
+                        key={img.id}
+                        className="group relative aspect-[3/4] overflow-hidden rounded-2xl border border-[var(--border)] bg-slate-100"
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={img.get_image_url}
+                          alt="Gallery"
+                          className="h-full w-full object-cover"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteGalleryImg(img.id)}
+                          className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full bg-black/75 text-white"
+                        >
+                          <FilledIcon name="delete" size={16} />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Favorite Movies */}
+                <div className="border-t border-[var(--border)] pt-5">
+                  <h2 className="mb-2 font-heading text-base font-extrabold text-[var(--ink)]">
+                    Favorite Movies ({movies.length}/3)
+                  </h2>
+                  <div className="relative">
+                    <input
+                      value={movieQuery}
+                      onChange={(e) => setMovieQuery(e.target.value)}
+                      placeholder="Search TMDb movies..."
+                      className="h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3.5 text-xs font-semibold outline-none"
+                    />
+                    {movieResults.length > 0 && (
+                      <div className="absolute left-0 right-0 z-30 mt-1 max-h-56 overflow-y-auto rounded-2xl border border-[var(--border)] bg-white p-1.5 shadow-xl">
+                        {movieResults.map((m) => (
+                          <button
+                            key={m.id}
+                            type="button"
+                            onClick={() => {
+                              if (movies.length >= 3) {
+                                showToast("Max 3 favorite movies.");
+                                return;
+                              }
+                              if (!movies.some((x) => x.id === m.id)) {
+                                setMovies([...movies, m]);
+                                setDirty(true);
+                              }
+                              setMovieQuery("");
+                              setMovieResults([]);
+                            }}
+                            className="flex w-full items-center gap-2.5 rounded-xl p-2 text-left text-xs font-bold hover:bg-[var(--bg)] cursor-pointer"
+                          >
+                            <MediaThumb src={m.poster_url} alt={m.title} kind="movie" />
+                            <span className="min-w-0 truncate">
+                              {m.title} {m.release_year ? `(${m.release_year})` : ""}
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                  {movies.length > 0 && (
+                    <div className="mt-3 grid grid-cols-3 gap-2.5">
+                      {movies.map((m) => (
+                        <div
+                          key={m.id}
+                          className="relative rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-2"
+                        >
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setMovies(movies.filter((x) => x.id !== m.id));
+                              setDirty(true);
+                            }}
+                            className="absolute right-3 top-3 z-10 flex h-6 w-6 items-center justify-center rounded-full bg-[#131512]/80 text-white hover:bg-[#dc2626] cursor-pointer"
+                            aria-label={`Remove ${m.title}`}
+                          >
+                            <FilledIcon name="close" size={14} />
+                          </button>
+                          <MediaThumb
+                            src={m.poster_url}
+                            alt={m.title}
+                            kind="movie"
+                            className="aspect-square w-full rounded-xl"
+                          />
+                          <p className="mt-1.5 truncate text-xs font-extrabold text-[var(--ink)]">
+                            {m.title}
+                          </p>
+                          {m.release_year && (
+                            <p className="truncate text-[10px] font-bold text-[var(--muted)]">
+                              {m.release_year}
+                            </p>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {/* Favorite Songs */}
+                <div className="border-t border-[var(--border)] pt-5">
+                  <h2 className="mb-2 font-heading text-base font-extrabold text-[var(--ink)]">
+                    Favorite Songs ({songs.length}/3)
+                  </h2>
+                  <div className="relative">
+                    <input
+                      value={songQuery}
+                      onChange={(e) => setSongQuery(e.target.value)}
+                      placeholder="Search songs via iTunes..."
+                      className="h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3.5 text-xs font-semibold outline-none"
+                    />
+                    {songResults.length > 0 && (
+                      <div className="absolute left-0 right-0 z-30 mt-1 max-h-56 overflow-y-auto rounded-2xl border border-[var(--border)] bg-white p-1.5 shadow-xl">
+                        {songResults.map((s) => (
+                          <button
+                            key={s.id}
+                            type="button"
+                            onClick={() => {
+                              if (songs.length >= 3) {
+                                showToast("Max 3 favorite songs.");
+                                return;
+                              }
+                              if (!songs.some((x) => x.id === s.id)) {
+                                setSongs([...songs, s]);
+                                setDirty(true);
+                              }
+                              setSongQuery("");
+                              setSongResults([]);
+                            }}
+                            className="flex w-full items-center gap-2.5 rounded-xl p-2 text-left text-xs font-bold hover:bg-[var(--bg)] cursor-pointer"
+                          >
+                            <MediaThumb src={s.artwork_url} alt={s.title} kind="song" />
+                            <span className="min-w-0 truncate">
+                              {s.title} — {s.artist}
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                  {songs.length > 0 && (
+                    <div className="mt-3 grid grid-cols-3 gap-2.5">
+                      {songs.map((s) => (
+                        <div
+                          key={s.id}
+                          className="relative rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-2"
+                        >
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSongs(songs.filter((x) => x.id !== s.id));
+                              setDirty(true);
+                            }}
+                            className="absolute right-3 top-3 z-10 flex h-6 w-6 items-center justify-center rounded-full bg-[#131512]/80 text-white hover:bg-[#dc2626] cursor-pointer"
+                            aria-label={`Remove ${s.title}`}
+                          >
+                            <FilledIcon name="close" size={14} />
+                          </button>
+                          <MediaThumb
+                            src={s.artwork_url}
+                            alt={s.title}
+                            kind="song"
+                            className="aspect-square w-full rounded-xl"
+                          />
+                          <p className="mt-1.5 truncate text-xs font-extrabold text-[var(--ink)]">
+                            {s.title}
+                          </p>
+                          {s.artist && (
+                            <p className="truncate text-[10px] font-bold text-[var(--muted)]">
+                              {s.artist}
+                            </p>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {tab === "academy" && (
+              <div className="space-y-5">
+                <div>
+                  <label className="mb-2 block text-xs font-extrabold uppercase tracking-wider text-[var(--muted)]">
+                    Course / Branch
+                  </label>
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                    {Array.from(new Set([...(course ? [course] : []), ...COURSE_CHOICES])).map((c) => {
+                      const active = course === c;
+                      return (
+                        <button
+                          key={c}
+                          type="button"
+                          onClick={() => {
+                            setCourse(c);
+                            setDirty(true);
+                          }}
+                          className={`flex items-center gap-2 rounded-2xl border px-3 py-2.5 text-left text-xs font-extrabold transition active:scale-95 cursor-pointer ${
+                            active
+                              ? "border-[#131512] bg-[#131512] text-white"
+                              : "border-[rgba(19,21,18,0.1)] bg-[#f7f9f2] text-[#131512] hover:bg-[#e8f0d6]"
+                          }`}
+                        >
+                          <FilledIcon
+                            name={getCourseIcon(c)}
+                            size={17}
+                            className={active ? "shrink-0 text-[#c5eb52]" : "shrink-0 text-[#466109]"}
+                          />
+                          <span className="truncate">{c}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div>
+                  <label className="mb-2 block text-xs font-extrabold uppercase tracking-wider text-[var(--muted)]">
+                    Year of Study
+                  </label>
+                  <div className="grid grid-cols-5 gap-2">
+                    {[
+                      { value: "1", num: "1st", sub: "Year" },
+                      { value: "2", num: "2nd", sub: "Year" },
+                      { value: "3", num: "3rd", sub: "Year" },
+                      { value: "4", num: "4th", sub: "Year" },
+                      { value: "5", num: "5th", sub: "PG" },
+                    ].map((yr) => {
+                      const active = clgYear === yr.value;
+                      return (
+                        <button
+                          key={yr.value}
+                          type="button"
+                          onClick={() => {
+                            setClgYear(yr.value);
+                            setDirty(true);
+                          }}
+                          className={`flex flex-col items-center justify-center rounded-2xl border py-2.5 transition active:scale-95 cursor-pointer ${
+                            active
+                              ? "border-[#9dc236] bg-[#c5eb52] text-[#131512]"
+                              : "border-[rgba(19,21,18,0.1)] bg-[#f7f9f2] text-[#131512] hover:bg-[#e8f0d6]"
+                          }`}
+                        >
+                          <span className="text-sm font-black">{yr.num}</span>
+                          <span className="text-[10px] font-bold opacity-75">{yr.sub}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div>
+                  <label className="mb-2 block text-xs font-extrabold uppercase tracking-wider text-[var(--muted)]">
+                    Looking For
+                  </label>
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                    {[
+                      { value: "friendship", label: "Friendship", sub: "Campus crew & buddies", icon: "group" },
+                      { value: "serious", label: "Relationship", sub: "Something genuine", icon: "favorite" },
+                      { value: "vibe", label: "Just vibing", sub: "Go with the flow", icon: "bolt" },
+                    ].map((item) => {
+                      const active = lookingFor === item.value;
+                      return (
+                        <button
+                          key={item.value}
+                          type="button"
+                          onClick={() => {
+                            setLookingFor(item.value);
+                            setDirty(true);
+                          }}
+                          className={`flex items-center gap-3 rounded-2xl border p-3 text-left transition active:scale-[0.98] cursor-pointer ${
+                            active
+                              ? "border-[#9dc236] bg-[#c5eb52] text-[#131512]"
+                              : "border-[rgba(19,21,18,0.1)] bg-[#f7f9f2] text-[#131512] hover:bg-[#e8f0d6]"
+                          }`}
+                        >
+                          <div
+                            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
+                              active ? "bg-[#131512] text-[#c5eb52]" : "bg-[#e8f0d6] text-[#466109]"
+                            }`}
+                          >
+                            <FilledIcon name={item.icon} size={19} />
+                          </div>
+                          <div className="min-w-0">
+                            <p className="text-xs font-extrabold">{item.label}</p>
+                            <p className="truncate text-[10px] font-semibold opacity-75">{item.sub}</p>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="border-t border-[var(--border)] pt-4">
+                  <label className="mb-1.5 block text-xs font-extrabold uppercase tracking-wider text-[var(--muted)]">
+                    Feed / Discovery College Scope
+                  </label>
+                  <CustomSelect
+                    value={collegePref}
+                    onChange={handleCollegePrefChange}
+                    options={[
+                      { value: "", label: "All Campuses" },
+                      ...Object.keys(getOrgGroups()).map((code) => ({ value: code, label: code })),
+                    ]}
+                    placeholder="All Campuses"
+                  />
+                </div>
+              </div>
+            )}
+
+            {tab === "prefs" && (
+              <div className="space-y-5">
+                <div>
+                  <label className="mb-2 block text-xs font-extrabold uppercase tracking-wider text-[var(--muted)]">
+                    Show Me
+                  </label>
+                  <div className="grid grid-cols-3 gap-2.5">
+                    {[
+                      { value: "male", label: "Male", icon: "male" },
+                      { value: "female", label: "Female", icon: "female" },
+                      { value: "any", label: "Everyone", icon: "groups" },
+                    ].map((g) => {
+                      const active = prefGender === g.value;
+                      return (
+                        <button
+                          key={g.value}
+                          type="button"
+                          onClick={() => {
+                            setPrefGender(g.value);
+                            setDirty(true);
+                          }}
+                          className={`flex flex-col items-center justify-center gap-1 rounded-2xl border py-3 transition active:scale-95 cursor-pointer ${
+                            active
+                              ? "border-[#9dc236] bg-[#c5eb52] text-[#131512]"
+                              : "border-[rgba(19,21,18,0.1)] bg-[#f7f9f2] text-[#131512] hover:bg-[#e8f0d6]"
+                          }`}
+                        >
+                          <FilledIcon
+                            name={g.icon}
+                            size={22}
+                            className={active ? "text-[#131512]" : "text-[#466109]"}
+                          />
+                          <span className="text-xs font-extrabold">{g.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div>
+                  <label className="mb-1.5 block text-xs font-extrabold uppercase tracking-wider text-[var(--muted)]">
+                    Preferred Campus
+                  </label>
+                  <CustomSelect
+                    value={prefCampus}
+                    onChange={(v) => {
+                      setPrefCampus(v);
+                      setDirty(true);
+                    }}
+                    options={[
+                      { value: "", label: "Any Campus" },
+                      ...CAMPUS_CHOICES.map((c) => ({ value: c, label: c })),
+                    ]}
+                  />
+                </div>
+
+                <AgeRangeSlider
+                  minAge={Number(prefAgeMin) || 18}
+                  maxAge={Number(prefAgeMax) || 25}
+                  onChange={(nextMin, nextMax) => {
+                    setPrefAgeMin(String(nextMin));
+                    setPrefAgeMax(String(nextMax));
+                    setDirty(true);
+                  }}
+                />
+
+                <VisualLanguagePicker
+                  label="Preferred Languages"
+                  tags={prefLanguages}
+                  onChange={(next) => {
+                    setPrefLanguages(next);
+                    setDirty(true);
+                  }}
+                />
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Floating Unsaved Changes FAB */}
+      {dirty && (
+        <div className="fixed bottom-[78px] right-4 z-40 lg:bottom-8 lg:right-8">
+          <button
+            type="button"
+            disabled={saving}
+            onClick={handleSaveAll}
+            title="Save Profile Changes"
+            aria-label="Save Profile Changes"
+            className="flex h-13 w-13 items-center justify-center rounded-full border border-[#9dc236] bg-[#c5eb52] text-[#131512] shadow-lg transition hover:scale-105 active:scale-95 disabled:opacity-60 cursor-pointer"
+          >
+            {saving ? (
+              <div className="h-5 w-5 animate-spin rounded-full border-2 border-[#131512] border-t-transparent" />
+            ) : (
+              <FilledIcon name="save" size={24} />
+            )}
+          </button>
+        </div>
+      )}
+
+      {/* Missing Checklist Modal */}
+      {missingModal && (
+        <div
+          className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/55 p-4"
+          onClick={() => setMissingModal(null)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md rounded-[26px] bg-white p-6 shadow-2xl"
+          >
+            <div className="mb-3 flex items-center gap-2.5 text-amber-700">
+              <FilledIcon name="checklist" size={24} />
+              <h3 className="font-heading text-lg font-extrabold text-[var(--ink)]">
+                Almost Ready for Discovery!
+              </h3>
+            </div>
+            <p className="text-xs font-medium text-[var(--muted)]">{missingModal.error}</p>
+            {missingModal.missing.length > 0 && (
+              <ul className="mt-3 space-y-1.5 rounded-2xl bg-[var(--bg)] p-3.5 text-xs font-bold text-[var(--ink)]">
+                {missingModal.missing.map((m) => (
+                  <li key={m} className="flex items-center gap-2">
+                    <FilledIcon name="radio_button_unchecked" size={15} className="text-rose-500" />
+                    {m}
+                  </li>
+                ))}
+              </ul>
+            )}
+            <div className="mt-4 flex gap-2">
+              <button
+                type="button"
+                onClick={() => setMissingModal(null)}
+                className="flex-1 rounded-xl border border-[var(--border)] py-2.5 text-xs font-extrabold"
+              >
+                Got It
+              </button>
+              {missingModal.errorCode !== "need_profile" && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMissingModal(null);
+                    router.push("/verify");
+                  }}
+                  className="ks-btn-primary flex-1 py-2.5 text-xs font-extrabold"
+                >
+                  Verify Face
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </AppShell>
+  );
+}

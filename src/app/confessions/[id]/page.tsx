@@ -1,0 +1,557 @@
+"use client";
+
+import React, { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { useParams, useRouter } from "next/navigation";
+import { AppShell } from "@/components/layout/AppShell";
+import { useApp, getFingerprint } from "@/components/providers/AppProvider";
+import { FilledIcon } from "@/components/ui/FilledIcon";
+import { CONFESSION_REPORT_REASONS } from "@/lib/campus-config";
+
+interface ConfessionDetail {
+  id: number;
+  content: string;
+  image: string | null;
+  campus: string;
+  campus_display: string;
+  is_anonymous: boolean;
+  display_name: string;
+  display_pic: string;
+  likes_count: number;
+  is_liked: boolean;
+  moderation_status: string;
+  created_at: string;
+  author_email?: string;
+  is_owner: boolean;
+  can_delete: boolean;
+  can_story: boolean;
+}
+
+interface ConfessionComment {
+  id: number;
+  content: string;
+  is_anonymous: boolean;
+  display_name: string;
+  display_pic: string;
+  created_at: string;
+  can_delete: boolean;
+}
+
+export default function ConfessionDetailPage() {
+  const params = useParams<{ id: string }>();
+  const router = useRouter();
+  const { authenticated, showToast, showConfirm } = useApp();
+  const id = params.id;
+
+  const [confession, setConfession] = useState<ConfessionDetail | null>(null);
+  const [comments, setComments] = useState<ConfessionComment[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const [commentText, setCommentText] = useState("");
+  const [commentAnon, setCommentAnon] = useState(true);
+  const [postingComment, setPostingComment] = useState(false);
+
+  const [reportOpen, setReportOpen] = useState(false);
+  const [reportReasons, setReportReasons] = useState<string[]>([]);
+  const [reportOther, setReportOther] = useState("");
+  const [reporting, setReporting] = useState(false);
+  const [lightbox, setLightbox] = useState(false);
+
+  const loadDetail = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await fetch(`/api/confessions/${id}`, { cache: "no-store" });
+      const data = await res.json();
+      if (data.success) {
+        setConfession(data.confession);
+        setComments(data.comments || []);
+      } else {
+        setConfession(null);
+      }
+    } finally {
+      setLoading(false);
+    }
+  }, [id]);
+
+  useEffect(() => {
+    void loadDetail();
+  }, [loadDetail]);
+
+  const handleLike = async () => {
+    if (!confession) return;
+    if (confession.is_liked) {
+      showToast("Already liked.", "info");
+      return;
+    }
+    const res = await fetch(`/api/confessions/${confession.id}/like`, { method: "POST" });
+    const data = await res.json();
+    if (data.success) {
+      setConfession({ ...confession, likes_count: data.likes_count, is_liked: true });
+    } else {
+      showToast(data.error || "Already liked", "info");
+      setConfession({ ...confession, is_liked: true });
+    }
+  };
+
+  const handleDeleteConfession = async () => {
+    if (!confession) return;
+    const ok = await showConfirm(
+      "This confession will be permanently deleted.",
+      "Delete Confession?",
+      "Delete"
+    );
+    if (!ok) return;
+    const res = await fetch(`/api/confessions/${confession.id}`, { method: "DELETE" });
+    const data = await res.json();
+    if (data.success) {
+      showToast("Confession deleted.");
+      router.push("/confessions");
+    } else {
+      showToast(data.error || "Failed to delete");
+    }
+  };
+
+  const handleCommentSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!commentText.trim() || !confession) return;
+    setPostingComment(true);
+    try {
+      const fp = await getFingerprint();
+      const res = await fetch(`/api/confessions/${confession.id}/comment`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          content: commentText.trim(),
+          is_anonymous: commentAnon,
+          fingerprint: fp,
+        }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setCommentText("");
+        showToast("Reply posted!", "success");
+        void loadDetail();
+      } else {
+        showToast(data.error || "Could not post reply", "error");
+      }
+    } finally {
+      setPostingComment(false);
+    }
+  };
+
+  const handleDeleteComment = async (commentId: number) => {
+    const res = await fetch(`/api/confessions/comments/${commentId}`, { method: "DELETE" });
+    const data = await res.json();
+    if (data.success) {
+      setComments((prev) => prev.filter((c) => c.id !== commentId));
+      showToast("Comment removed.", "success");
+    } else {
+      showToast(data.error || "Failed to remove comment", "error");
+    }
+  };
+
+  const handleReportSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!confession) return;
+    if (reportReasons.length === 0 && !reportOther.trim()) {
+      showToast("Select at least one reason.", "error");
+      return;
+    }
+    setReporting(true);
+    try {
+      const fp = await getFingerprint();
+      const res = await fetch(`/api/confessions/${confession.id}/report`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          reasons: reportReasons,
+          other_reason: reportOther.trim(),
+          fingerprint: fp,
+        }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        showToast("Report submitted. Thank you for keeping campus safe.", "success");
+        setReportOpen(false);
+        setReportReasons([]);
+        setReportOther("");
+      } else {
+        showToast(data.error || "Report failed", "error");
+      }
+    } finally {
+      setReporting(false);
+    }
+  };
+
+  const handleShare = async () => {
+    const url = window.location.href;
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: "KnotSpot Confession", url });
+        return;
+      } catch {
+        // ignore cancel
+      }
+    }
+    await navigator.clipboard.writeText(url);
+    showToast("Link copied!", "success");
+  };
+
+  return (
+    <AppShell>
+      <div className="mx-auto w-full max-w-[760px] pb-28 pt-0 sm:pt-1">
+        <div className="mb-3 px-2.5 sm:px-0 flex items-center justify-between">
+          <Link
+            href="/confessions"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[rgba(19,21,18,0.14)] bg-white px-3.5 py-2 text-xs font-extrabold text-[#131512] hover:bg-[#eff4e4] no-underline"
+          >
+            <FilledIcon name="arrow_back" size={17} />
+            Back to Confessions
+          </Link>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handleShare}
+              className="flex h-9 w-9 items-center justify-center rounded-xl border border-[rgba(19,21,18,0.14)] bg-white text-[#131512] cursor-pointer"
+              title="Share"
+            >
+              <FilledIcon name="share" size={18} />
+            </button>
+            <button
+              type="button"
+              onClick={() => setReportOpen(true)}
+              className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#fecaca] bg-[#fef2f2] text-[#dc2626] cursor-pointer"
+              title="Report"
+            >
+              <FilledIcon name="flag" size={18} />
+            </button>
+          </div>
+        </div>
+
+        {loading ? (
+          <div className="h-60 animate-pulse rounded-[20px] border border-[rgba(19,21,18,0.08)] bg-white" />
+        ) : !confession ? (
+          <div className="ks-card p-10 text-center">
+            <h2 className="font-heading text-xl font-extrabold text-[#131512]">
+              Confession not found
+            </h2>
+            <p className="mt-1 text-sm text-[#555d4e]">
+              It may have been deleted or is awaiting moderation.
+            </p>
+            <Link
+              href="/confessions"
+              className="ks-btn-primary mt-4 inline-flex items-center gap-1.5 px-4 py-2 text-xs font-extrabold no-underline"
+            >
+              Browse Confessions
+            </Link>
+          </div>
+        ) : (
+          <>
+            <article className="border-y border-x-0 sm:border border-[rgba(19,21,18,0.11)] sm:rounded-[24px] bg-white px-3 py-4 sm:p-6">
+              <div className="mb-4 flex items-start justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={confession.display_pic}
+                    alt={confession.display_name}
+                    className="h-11 w-11 rounded-full border border-[rgba(19,21,18,0.14)] object-cover"
+                  />
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-base font-extrabold text-[#131512]">
+                        {confession.display_name}
+                      </span>
+                      {confession.campus_display && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-[#eff4e4] px-2.5 py-0.5 text-xs font-bold text-[#466109]">
+                          <FilledIcon name="location_on" size={13} className="text-[#466109]" />
+                          {confession.campus_display}
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-xs font-semibold text-[#555d4e]">
+                      {new Date(confession.created_at).toLocaleString("en-IN", {
+                        day: "numeric",
+                        month: "short",
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })}
+                      {confession.author_email ? ` • ${confession.author_email}` : ""}
+                    </p>
+                  </div>
+                </div>
+
+                {confession.moderation_status !== "approved" && (
+                  <span className="rounded-full bg-[#fef3c7] px-3 py-1 text-[11px] font-extrabold text-[#92400e]">
+                    {confession.moderation_status.replace("_", " ")}
+                  </span>
+                )}
+              </div>
+
+              <p className="whitespace-pre-wrap text-base font-medium leading-relaxed text-[#131512]">
+                {confession.content}
+              </p>
+
+              {confession.image && (
+                <button
+                  type="button"
+                  onClick={() => setLightbox(true)}
+                  className="mt-4 block w-full overflow-hidden rounded-2xl border border-[rgba(19,21,18,0.1)]"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={confession.image}
+                    alt="Confession attachment"
+                    className="max-h-[480px] w-full object-cover"
+                  />
+                </button>
+              )}
+
+              <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-[rgba(19,21,18,0.08)] pt-4">
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleLike}
+                    className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-extrabold transition cursor-pointer ${
+                      confession.is_liked
+                        ? "bg-[#c5eb52] text-[#131512]"
+                        : "bg-[#eff4e4] text-[#131512] hover:bg-[#e8f0d6]"
+                    }`}
+                  >
+                    <FilledIcon name="favorite" size={17} />
+                    {confession.likes_count} Likes
+                  </button>
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#eff4e4] px-4 py-2 text-xs font-extrabold text-[#555d4e]">
+                    <FilledIcon name="chat_bubble" size={16} />
+                    {comments.length} Replies
+                  </span>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <Link
+                    href={`/confessions/${confession.id}/story`}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#e8f0d6] px-3.5 py-2 text-xs font-extrabold text-[#131512] hover:bg-[#c5eb52] no-underline"
+                  >
+                    <FilledIcon name="auto_awesome" size={16} />
+                    Story Card
+                  </Link>
+                  {confession.is_owner && (
+                    <Link
+                      href={`/confessions/${confession.id}/edit`}
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-[#eff4e4] px-3.5 py-2 text-xs font-extrabold text-[#131512] hover:bg-[#e8f0d6] no-underline"
+                    >
+                      <FilledIcon name="edit" size={16} />
+                      Edit
+                    </Link>
+                  )}
+                  {confession.can_delete && (
+                    <button
+                      type="button"
+                      onClick={handleDeleteConfession}
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-[#fef2f2] px-3.5 py-2 text-xs font-extrabold text-[#dc2626] hover:bg-[#fee2e2] cursor-pointer"
+                    >
+                      <FilledIcon name="delete" size={16} />
+                      Delete
+                    </button>
+                  )}
+                </div>
+              </div>
+            </article>
+
+            {/* Comments List */}
+            <section className="mt-4">
+              <h2 className="mb-2.5 px-2.5 sm:px-0 font-heading text-base font-extrabold text-[#131512]">
+                Replies ({comments.length})
+              </h2>
+              {comments.length === 0 ? (
+                <div className="rounded-2xl border border-[rgba(19,21,18,0.1)] bg-white p-6 text-center text-sm text-[#555d4e]">
+                  No replies yet. Start the conversation below!
+                </div>
+              ) : (
+                <div className="divide-y divide-[rgba(19,21,18,0.08)] border-y border-x-0 sm:border border-[rgba(19,21,18,0.1)] bg-white sm:bg-transparent sm:border-0 sm:divide-y-0 sm:space-y-3">
+                  {comments.map((cm) => (
+                    <div
+                      key={cm.id}
+                      className="flex items-start gap-3 bg-white p-3.5 sm:p-4 sm:rounded-2xl sm:border sm:border-[rgba(19,21,18,0.1)]"
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={cm.display_pic}
+                        alt={cm.display_name}
+                        className="h-9 w-9 rounded-full border border-[rgba(19,21,18,0.14)] object-cover shrink-0"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-extrabold text-[#131512]">
+                            {cm.display_name}
+                          </span>
+                          <div className="flex items-center gap-2">
+                            <span className="text-[11px] font-medium text-[#555d4e]">
+                              {new Date(cm.created_at).toLocaleDateString("en-IN", {
+                                day: "numeric",
+                                month: "short",
+                              })}
+                            </span>
+                            {cm.can_delete && (
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteComment(cm.id)}
+                                className="text-[#dc2626] hover:text-[#b91c1c] cursor-pointer"
+                                title="Delete reply"
+                              >
+                                <FilledIcon name="delete" size={16} />
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                        <p className="mt-1 whitespace-pre-wrap text-sm font-medium text-[#131512]">
+                          {cm.content}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+
+            {/* Sticky Comment Input Bar */}
+            <form
+              onSubmit={handleCommentSubmit}
+              className="sticky bottom-20 z-20 mt-4 border-y border-x-0 sm:border sm:rounded-[20px] border-[rgba(19,21,18,0.12)] bg-white/95 p-2.5 sm:p-3 backdrop-blur-md lg:bottom-4"
+            >
+              <div className="flex items-center gap-2">
+                {authenticated && (
+                  <button
+                    type="button"
+                    onClick={() => setCommentAnon((v) => !v)}
+                    className={`flex h-10 shrink-0 items-center gap-1 rounded-xl px-3 text-xs font-extrabold cursor-pointer ${
+                      commentAnon
+                        ? "bg-[#131512] text-[#c5eb52]"
+                        : "border border-[rgba(19,21,18,0.14)] bg-[#f7f9f2] text-[#131512]"
+                    }`}
+                    title="Toggle anonymity"
+                  >
+                    <FilledIcon name={commentAnon ? "visibility_off" : "person"} size={16} />
+                    <span className="hidden sm:inline">{commentAnon ? "Anon" : "Named"}</span>
+                  </button>
+                )}
+                <input
+                  value={commentText}
+                  onChange={(e) => setCommentText(e.target.value)}
+                  placeholder="Write an anonymous reply..."
+                  className="h-10 min-w-0 flex-1 rounded-xl border border-[rgba(19,21,18,0.14)] bg-[#f7f9f2] px-3.5 text-sm font-medium text-[#131512] placeholder-[#7a8272] outline-none focus:border-[#131512] focus:bg-white"
+                />
+                <button
+                  type="submit"
+                  disabled={postingComment || !commentText.trim()}
+                  className="ks-btn-primary inline-flex h-10 shrink-0 items-center gap-1 px-4 text-xs font-extrabold disabled:opacity-50"
+                >
+                  <FilledIcon name="send" size={16} />
+                  Reply
+                </button>
+              </div>
+            </form>
+          </>
+        )}
+      </div>
+
+      {/* Report Modal */}
+      {reportOpen && (
+        <div
+          className="fixed inset-0 z-[10000] flex items-end justify-center bg-black/50 backdrop-blur-sm sm:items-center sm:p-4"
+          onClick={() => setReportOpen(false)}
+        >
+          <form
+            onSubmit={handleReportSubmit}
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md rounded-t-[24px] bg-white border border-[rgba(19,21,18,0.12)] p-6 sm:rounded-[24px]"
+          >
+            <div className="mb-4 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <FilledIcon name="flag" size={22} className="text-[#dc2626]" />
+                <h3 className="font-heading text-lg font-extrabold text-[#131512]">
+                  Report Confession
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setReportOpen(false)}
+                className="flex h-8 w-8 items-center justify-center rounded-full bg-[#eff4e4] text-[#131512] cursor-pointer"
+              >
+                <FilledIcon name="close" size={18} />
+              </button>
+            </div>
+
+            <div className="max-h-60 space-y-2 overflow-y-auto pr-1">
+              {CONFESSION_REPORT_REASONS.map((reason) => {
+                const checked = reportReasons.includes(reason);
+                return (
+                  <label
+                    key={reason}
+                    className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 text-xs font-bold transition ${
+                      checked
+                        ? "border-[#dc2626] bg-[#fef2f2] text-[#991b1b]"
+                        : "border-[rgba(19,21,18,0.12)] bg-[#f7f9f2] text-[#131512]"
+                    }`}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={(e) =>
+                        setReportReasons((prev) =>
+                          e.target.checked
+                            ? [...prev, reason]
+                            : prev.filter((r) => r !== reason)
+                        )
+                      }
+                      className="h-4 w-4 accent-[#dc2626]"
+                    />
+                    {reason}
+                  </label>
+                );
+              })}
+            </div>
+
+            <textarea
+              value={reportOther}
+              onChange={(e) => setReportOther(e.target.value)}
+              placeholder="Additional details (optional)..."
+              rows={2}
+              className="mt-3 w-full rounded-xl border border-[rgba(19,21,18,0.14)] bg-[#f7f9f2] p-3 text-xs font-medium text-[#131512] outline-none focus:border-[#131512]"
+            />
+
+            <div className="mt-4 flex gap-2.5">
+              <button
+                type="button"
+                onClick={() => setReportOpen(false)}
+                className="flex-1 rounded-xl bg-[#eff4e4] py-2.5 text-xs font-extrabold text-[#131512] cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={reporting}
+                className="flex-1 rounded-xl bg-[#dc2626] py-2.5 text-xs font-extrabold text-white disabled:opacity-50 cursor-pointer"
+              >
+                {reporting ? "Submitting..." : "Submit Report"}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {lightbox && confession?.image && (
+        <div
+          className="fixed inset-0 z-[10050] flex items-center justify-center bg-black/85 p-4"
+          onClick={() => setLightbox(false)}
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={confession.image}
+            alt="Confession preview"
+            className="max-h-[90vh] max-w-full rounded-2xl object-contain"
+          />
+        </div>
+      )}
+    </AppShell>
+  );
+}
