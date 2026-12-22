@@ -123,10 +123,16 @@ function VisualInterestPicker({
   maxTags?: number;
 }) {
   const [filter, setFilter] = useState("");
+  const [showAll, setShowAll] = useState(false);
   const allItems = Array.from(new Set([...tags, ...INTEREST_OPTIONS]));
-  const visible = filter.trim()
-    ? allItems.filter((i) => i.toLowerCase().includes(filter.trim().toLowerCase()))
-    : allItems;
+  const query = filter.trim().toLowerCase();
+  const visible = query
+    ? allItems.filter((i) => i.toLowerCase().includes(query))
+    : showAll
+    ? allItems
+    : tags.length > 0
+    ? tags
+    : INTEREST_OPTIONS.slice(0, 6);
 
   const toggle = (item: string) => {
     const exists = tags.some((t) => t.toLowerCase() === item.toLowerCase());
@@ -134,6 +140,7 @@ function VisualInterestPicker({
       onChange(tags.filter((t) => t.toLowerCase() !== item.toLowerCase()));
     } else if (tags.length < maxTags) {
       onChange([...tags, item]);
+      if (query) setFilter("");
     }
   };
 
@@ -143,13 +150,29 @@ function VisualInterestPicker({
         <label className="text-xs font-extrabold uppercase tracking-wider text-[var(--muted)]">
           Interests &amp; Vibes ({tags.length}/{maxTags})
         </label>
+        <button
+          type="button"
+          onClick={() => setShowAll((v) => !v)}
+          className="rounded-full bg-[#eff4e4] px-3 py-1 text-[11px] font-extrabold text-[#131512] hover:bg-[#c5eb52] cursor-pointer"
+        >
+          {showAll ? "Selected Only" : `Browse All (${INTEREST_OPTIONS.length})`}
+        </button>
+      </div>
+
+      <div className="relative mb-2.5">
+        <FilledIcon
+          name="search"
+          size={17}
+          className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#7a8272]"
+        />
         <input
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
-          placeholder="Filter..."
-          className="h-7 w-28 rounded-full border border-[var(--border)] bg-[var(--bg)] px-3 text-[11px] font-semibold outline-none focus:border-[#131512]"
+          placeholder="Type to search interests (e.g. Music, F1, Coffee)..."
+          className="h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] pl-9 pr-3 text-xs font-semibold outline-none focus:border-[#131512]"
         />
       </div>
+
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
         {visible.map((item) => {
           const active = tags.some((t) => t.toLowerCase() === item.toLowerCase());
@@ -193,6 +216,130 @@ function VisualInterestPicker({
           );
         })}
       </div>
+    </div>
+  );
+}
+
+function CourseCardPicker({
+  course,
+  onSelect,
+}: {
+  course: string;
+  onSelect: (next: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const allCourses = Array.from(new Set([...(course ? [course] : []), ...COURSE_CHOICES]));
+  const filtered = query.trim()
+    ? allCourses.filter((c) => c.toLowerCase().includes(query.trim().toLowerCase()))
+    : allCourses;
+
+  return (
+    <div>
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <label className="text-xs font-extrabold uppercase tracking-wider text-[var(--muted)]">
+          Course / Branch
+        </label>
+        <button
+          type="button"
+          onClick={() => setOpen((v) => !v)}
+          className="rounded-full bg-[#eff4e4] px-3 py-1 text-[11px] font-extrabold text-[#131512] hover:bg-[#c5eb52] cursor-pointer"
+        >
+          {open ? "Done" : course ? "Change" : "Choose"}
+        </button>
+      </div>
+
+      {/* Selected Course Preview Card */}
+      {course && !open && (
+        <div
+          onClick={() => setOpen(true)}
+          role="button"
+          tabIndex={0}
+          onKeyDown={(e) => e.key === "Enter" && setOpen(true)}
+          className="group relative h-28 w-full overflow-hidden rounded-2xl border-2 border-[#c5eb52] cursor-pointer"
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={getCourseImage(course)}
+            alt={course}
+            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+          />
+          <div className="absolute inset-0 bg-[#131512]/55" />
+          <div className="absolute inset-x-4 bottom-3 flex items-center justify-between text-white">
+            <div className="flex items-center gap-2.5">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#c5eb52] text-[#131512]">
+                <FilledIcon name={getCourseIcon(course)} size={20} />
+              </span>
+              <div>
+                <p className="text-sm font-black">{course}</p>
+                <p className="text-[11px] font-semibold text-white/80">Tap to switch branch</p>
+              </div>
+            </div>
+            <FilledIcon name="edit" size={18} className="text-[#c5eb52]" />
+          </div>
+        </div>
+      )}
+
+      {(open || !course) && (
+        <div className="space-y-2.5">
+          <div className="relative">
+            <FilledIcon
+              name="search"
+              size={17}
+              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#7a8272]"
+            />
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search branch (e.g. CSE, MBA, Design)..."
+              className="h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] pl-9 pr-3 text-xs font-semibold outline-none focus:border-[#131512]"
+            />
+          </div>
+          <div className="grid max-h-64 grid-cols-2 gap-2.5 overflow-y-auto pr-0.5 sm:grid-cols-3">
+            {filtered.map((c) => {
+              const active = course === c;
+              return (
+                <button
+                  key={c}
+                  type="button"
+                  onClick={() => {
+                    onSelect(c);
+                    setQuery("");
+                    setOpen(false);
+                  }}
+                  className={`group relative h-20 overflow-hidden rounded-2xl border-2 text-left transition active:scale-[0.97] cursor-pointer ${
+                    active
+                      ? "border-[#c5eb52] ring-2 ring-[#c5eb52]/40"
+                      : "border-transparent hover:border-[#131512]/30"
+                  }`}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={getCourseImage(c)}
+                    alt={c}
+                    loading="lazy"
+                    className="h-full w-full object-cover"
+                  />
+                  <div className={`absolute inset-0 ${active ? "bg-[#131512]/45" : "bg-[#131512]/65"}`} />
+                  {active && (
+                    <span className="absolute right-2 top-2 flex h-5 w-5 items-center justify-center rounded-full bg-[#c5eb52] text-[#131512]">
+                      <FilledIcon name="check" size={13} />
+                    </span>
+                  )}
+                  <div className="absolute inset-x-2.5 bottom-2 flex items-center gap-1.5 text-white">
+                    <FilledIcon
+                      name={getCourseIcon(c)}
+                      size={15}
+                      className={active ? "shrink-0 text-[#c5eb52]" : "shrink-0 text-white/85"}
+                    />
+                    <span className="truncate text-xs font-extrabold">{c}</span>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -1224,57 +1371,13 @@ export default function EditProfilePage() {
 
             {tab === "academy" && (
               <div className="space-y-5">
-                <div>
-                  <label className="mb-2 block text-xs font-extrabold uppercase tracking-wider text-[var(--muted)]">
-                    Course / Branch
-                  </label>
-                  <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-                    {Array.from(new Set([...(course ? [course] : []), ...COURSE_CHOICES])).map((c) => {
-                      const active = course === c;
-                      return (
-                        <button
-                          key={c}
-                          type="button"
-                          onClick={() => {
-                            setCourse(c);
-                            setDirty(true);
-                          }}
-                          className={`group relative h-22 overflow-hidden rounded-2xl border-2 text-left transition active:scale-[0.97] cursor-pointer ${
-                            active
-                              ? "border-[#c5eb52] ring-2 ring-[#c5eb52]/40"
-                              : "border-transparent hover:border-[#131512]/30"
-                          }`}
-                        >
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img
-                            src={getCourseImage(c)}
-                            alt={c}
-                            loading="lazy"
-                            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                          />
-                          <div
-                            className={`absolute inset-0 ${
-                              active ? "bg-[#131512]/50" : "bg-[#131512]/65"
-                            }`}
-                          />
-                          {active && (
-                            <span className="absolute right-2 top-2 flex h-5 w-5 items-center justify-center rounded-full bg-[#c5eb52] text-[#131512]">
-                              <FilledIcon name="check" size={13} />
-                            </span>
-                          )}
-                          <div className="absolute inset-x-2.5 bottom-2 flex items-center gap-1.5 text-white">
-                            <FilledIcon
-                              name={getCourseIcon(c)}
-                              size={16}
-                              className={active ? "shrink-0 text-[#c5eb52]" : "shrink-0 text-white/85"}
-                            />
-                            <span className="truncate text-xs font-extrabold">{c}</span>
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
+                <CourseCardPicker
+                  course={course}
+                  onSelect={(c) => {
+                    setCourse(c);
+                    setDirty(true);
+                  }}
+                />
 
                 <div>
                   <label className="mb-2 block text-xs font-extrabold uppercase tracking-wider text-[var(--muted)]">
