@@ -252,38 +252,47 @@ export default function HomePage() {
 
           <div className="flex gap-2.5 overflow-x-auto pb-1 snap-x snap-mandatory scrollbar-hide">
             {[
-              { name: "SRM", tag: "Campus Chat", icon: "school", dark: false },
-              { name: "VIT", tag: "Campus Chat", icon: "school", dark: false },
-              { name: "Amrita", tag: "Campus Chat", icon: "school", dark: false },
-              { name: "KnotSpot", tag: "All Campuses", icon: "hub", dark: false },
-              { name: "Anonymous", tag: "Secret Room", icon: "visibility_off", dark: true },
+              { name: "SRM", tag: "Campus Chat", image: "/campuses/srm.jpg", icon: "school", dark: false },
+              { name: "VIT", tag: "Campus Chat", image: "/campuses/vit.jpg", icon: "school", dark: false },
+              { name: "Amrita", tag: "Campus Chat", image: "/campuses/amrita.jpg", icon: "school", dark: false },
+              { name: "KnotSpot", tag: "All Campuses", image: null, icon: "hub", dark: false },
+              { name: "Anonymous", tag: "Secret Room", image: null, icon: "visibility_off", dark: true },
             ].map((cm) => (
               <Link
                 key={cm.name}
                 href="/community"
-                className={`w-[118px] shrink-0 snap-start rounded-[16px] border p-3 no-underline transition hover:-translate-y-0.5 ${
+                className={`w-[144px] shrink-0 snap-start overflow-hidden rounded-[16px] border no-underline transition hover:-translate-y-0.5 ${
                   cm.dark
                     ? "border-[#131512] bg-[#131512] text-white"
                     : "border-[rgba(19,21,18,0.1)] bg-white text-[#131512]"
                 }`}
               >
                 <div
-                  className={`mb-2.5 flex h-10 w-10 items-center justify-center rounded-xl ${
-                    cm.dark
-                      ? "bg-[#2b2e29] text-[#c5eb52]"
-                      : "bg-[#e8f0d6] text-[#466109]"
+                  className={`h-[84px] w-full overflow-hidden flex items-center justify-center ${
+                    cm.dark ? "bg-[#2b2e29] text-[#c5eb52]" : "bg-[#e8f0d6] text-[#466109]"
                   }`}
                 >
-                  <FilledIcon name={cm.icon} size={20} />
+                  {cm.image ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={cm.image}
+                      alt={cm.name}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <FilledIcon name={cm.icon} size={30} />
+                  )}
                 </div>
-                <p className="truncate text-[13px] font-extrabold">{cm.name}</p>
-                <p
-                  className={`mt-0.5 truncate text-[10.5px] font-semibold ${
-                    cm.dark ? "text-[#b5beaa]" : "text-[#555d4e]"
-                  }`}
-                >
-                  {cm.tag}
-                </p>
+                <div className="p-2.5">
+                  <p className="truncate text-[13.5px] font-extrabold">{cm.name}</p>
+                  <p
+                    className={`mt-0.5 truncate text-[10.5px] font-semibold ${
+                      cm.dark ? "text-[#b5beaa]" : "text-[#555d4e]"
+                    }`}
+                  >
+                    {cm.tag}
+                  </p>
+                </div>
               </Link>
             ))}
           </div>
