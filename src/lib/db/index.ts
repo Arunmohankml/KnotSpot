@@ -17,8 +17,8 @@ function createPool(): Pool {
 
   return new Pool({
     connectionString,
-    max: 10,
-    idleTimeoutMillis: 20000,
+    max: 5,
+    idleTimeoutMillis: 10000,
     connectionTimeoutMillis: 10000,
     ssl: isLocal ? undefined : { rejectUnauthorized: false },
   });

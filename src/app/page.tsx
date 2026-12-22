@@ -250,51 +250,55 @@ export default function HomePage() {
             </Link>
           </div>
 
-          <div className="flex gap-2.5 overflow-x-auto pb-1 snap-x snap-mandatory scrollbar-hide">
-            {[
-              { name: "SRM", tag: "Campus Chat", image: "/campuses/srm.jpg", icon: "school", dark: false },
-              { name: "VIT", tag: "Campus Chat", image: "/campuses/vit.jpg", icon: "school", dark: false },
-              { name: "Amrita", tag: "Campus Chat", image: "/campuses/amrita.jpg", icon: "school", dark: false },
-              { name: "KnotSpot", tag: "All Campuses", image: null, icon: "hub", dark: false },
-              { name: "Anonymous", tag: "Secret Room", image: null, icon: "visibility_off", dark: true },
-            ].map((cm) => (
-              <Link
-                key={cm.name}
-                href="/community"
-                className={`w-[144px] shrink-0 snap-start overflow-hidden rounded-[16px] border no-underline transition hover:-translate-y-0.5 ${
-                  cm.dark
-                    ? "border-[#131512] bg-[#131512] text-white"
-                    : "border-[rgba(19,21,18,0.1)] bg-white text-[#131512]"
-                }`}
-              >
-                <div
-                  className={`h-[84px] w-full overflow-hidden flex items-center justify-center ${
-                    cm.dark ? "bg-[#2b2e29] text-[#c5eb52]" : "bg-[#e8f0d6] text-[#466109]"
-                  }`}
+          <div className="relative">
+            <div className="flex gap-3 overflow-x-auto pb-1 pr-6 snap-x snap-mandatory scrollbar-hide">
+              {[
+                { name: "SRM", tag: "Campus Chat", image: "/campuses/srm.jpg", icon: "school" },
+                { name: "VIT", tag: "Campus Chat", image: "/campuses/vit.jpg", icon: "school" },
+                { name: "Amrita", tag: "Campus Chat", image: "/campuses/amrita.jpg", icon: "school" },
+                { name: "KnotSpot", tag: "All Campuses", image: null, icon: "hub" },
+                { name: "Anonymous", tag: "Secret Room", image: null, icon: "visibility_off" },
+              ].map((cm) => (
+                <Link
+                  key={cm.name}
+                  href="/community"
+                  className="group relative h-[176px] w-[152px] shrink-0 snap-start overflow-hidden rounded-[20px] bg-[#131512] no-underline transition-transform hover:-translate-y-0.5"
                 >
                   {cm.image ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
                       src={cm.image}
                       alt={cm.name}
-                      className="h-full w-full object-cover"
+                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                     />
                   ) : (
-                    <FilledIcon name={cm.icon} size={30} />
+                    <div className="flex h-full w-full items-center justify-center bg-[#1e241a] text-[#c5eb52]/30">
+                      <FilledIcon name={cm.icon} size={64} />
+                    </div>
                   )}
-                </div>
-                <div className="p-2.5">
-                  <p className="truncate text-[13.5px] font-extrabold">{cm.name}</p>
-                  <p
-                    className={`mt-0.5 truncate text-[10.5px] font-semibold ${
-                      cm.dark ? "text-[#b5beaa]" : "text-[#555d4e]"
-                    }`}
-                  >
-                    {cm.tag}
-                  </p>
-                </div>
+                  <div className="absolute inset-0 bg-[#131512]/55 transition-colors group-hover:bg-[#131512]/45" />
+                  <div className="absolute inset-x-3 bottom-3">
+                    <p className="truncate font-heading text-[20px] font-black leading-tight tracking-tight text-white">
+                      {cm.name}
+                    </p>
+                    <p className="mt-0.5 truncate text-[11px] font-extrabold text-[#c5eb52]">
+                      {cm.tag}
+                    </p>
+                  </div>
+                </Link>
+              ))}
+
+              <Link
+                href="/community"
+                className="flex h-[176px] w-[124px] shrink-0 snap-start flex-col items-center justify-center gap-2 rounded-[20px] border border-[rgba(19,21,18,0.12)] bg-[#eff4e4] p-3 text-center text-[#131512] no-underline transition hover:bg-[#c5eb52]"
+              >
+                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#131512] text-[#c5eb52]">
+                  <FilledIcon name="arrow_forward" size={20} />
+                </span>
+                <span className="text-xs font-extrabold">View More</span>
               </Link>
-            ))}
+            </div>
+            <div className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-white/80 lg:hidden" />
           </div>
         </section>
 
