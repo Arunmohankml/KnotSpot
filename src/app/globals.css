@@ -39,10 +39,17 @@
 }
 
 html {
+  font-size: 17px;
   overflow-x: clip;
   -webkit-tap-highlight-color: transparent;
   background-color: #f7f9f2;
   color: #131512;
+}
+
+@media (min-width: 1024px) {
+  html {
+    font-size: 16px;
+  }
 }
 
 body {
