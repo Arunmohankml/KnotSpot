@@ -340,6 +340,22 @@ a, button, label, summary, select, textarea, [role="button"], [role="tab"] {
   }
 }
 
+@media (min-width: 768px) {
+  .md\:ks-card {
+    background-color: #ffffff;
+    border: 1px solid rgba(19, 21, 18, 0.11);
+    border-radius: 20px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .lg\:ks-card {
+    background-color: #ffffff;
+    border: 1px solid rgba(19, 21, 18, 0.11);
+    border-radius: 20px;
+  }
+}
+
 /* Knots Rich Content styling */
 .knot-rich-content p {
   margin: 0 0 10px;
