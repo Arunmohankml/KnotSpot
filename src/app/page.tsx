@@ -250,8 +250,13 @@ export default function HomePage() {
             </Link>
           </div>
 
-          <div className="relative">
-            <div className="flex gap-3 overflow-x-auto pb-1 pr-6 snap-x snap-mandatory scrollbar-hide">
+          <div
+            className="flex gap-3 overflow-x-auto pb-1 pr-6 snap-x snap-mandatory scrollbar-hide"
+            style={{
+              maskImage: "linear-gradient(to right, black 84%, transparent 100%)",
+              WebkitMaskImage: "linear-gradient(to right, black 84%, transparent 100%)",
+            }}
+          >
               {[
                 { name: "SRM", tag: "Campus Chat", image: "/campuses/srm.jpg", icon: "school" },
                 { name: "VIT", tag: "Campus Chat", image: "/campuses/vit.jpg", icon: "school" },
@@ -298,11 +303,22 @@ export default function HomePage() {
                 <span className="text-xs font-extrabold">View More</span>
               </Link>
             </div>
-            <div className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-white/80 lg:hidden" />
-          </div>
         </section>
 
-        {/* Row 3 Left: Upcoming Events */}
+        {/* Row 3 Left: Voice Lounge */}
+        {homeData?.voice ? (
+          <VoiceLounge
+            initialRooms={homeData.voice.rooms}
+            initialFriendIds={homeData.voice.friend_ids}
+            initialPendingSentIds={homeData.voice.pending_sent_ids}
+            initialPendingReceivedIds={homeData.voice.pending_received_ids}
+            me={homeData.voice.me}
+          />
+        ) : (
+          <div className="h-[120px] rounded-[18px] bg-white border border-[rgba(19,21,18,0.08)] animate-pulse" />
+        )}
+
+        {/* Row 3 Right: Upcoming Events */}
         <section className="px-3 pt-3.5 border-t border-[rgba(19,21,18,0.09)] lg:border-t-0 lg:ks-card lg:p-5">
           <div className="flex items-center justify-between gap-2.5 mb-3">
             <h2 className="inline-flex items-center gap-2 text-[17px] font-extrabold tracking-tight text-[#131512]">
@@ -375,19 +391,6 @@ export default function HomePage() {
             </div>
           )}
         </section>
-
-        {/* Row 3 Right: Voice Lounge */}
-        {homeData?.voice ? (
-          <VoiceLounge
-            initialRooms={homeData.voice.rooms}
-            initialFriendIds={homeData.voice.friend_ids}
-            initialPendingSentIds={homeData.voice.pending_sent_ids}
-            initialPendingReceivedIds={homeData.voice.pending_received_ids}
-            me={homeData.voice.me}
-          />
-        ) : (
-          <div className="h-[120px] rounded-[18px] bg-white border border-[rgba(19,21,18,0.08)] animate-pulse" />
-        )}
 
         {/* Row 4 Left: Giveaway Card (if active) */}
         {homeData?.giveaway?.is_active && (
