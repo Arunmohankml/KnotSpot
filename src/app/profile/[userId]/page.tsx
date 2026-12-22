@@ -693,19 +693,8 @@ export default function UserProfileViewPage() {
                   </div>
                   <div className="flex gap-3 overflow-x-auto pb-1 snap-x snap-mandatory scrollbar-hide">
                     {data.profile.favorite_movies.map((m) => (
-                      <div
-                        key={m.id}
-                        className="group w-[124px] shrink-0 snap-start rounded-2xl border border-[rgba(19,21,18,0.08)] bg-[#f7f9f2] p-2"
-                      >
+                      <div key={m.id} title={m.title} className="group shrink-0 snap-start">
                         <ShelfCover src={m.poster_url} alt={m.title} kind="movie" />
-                        <p className="mt-2 line-clamp-2 text-xs font-extrabold leading-snug text-[#131512]">
-                          {m.title}
-                        </p>
-                        {m.release_year && (
-                          <p className="mt-0.5 text-[10px] font-bold text-[#555d4e]">
-                            {m.release_year}
-                          </p>
-                        )}
                       </div>
                     ))}
                   </div>
@@ -728,17 +717,10 @@ export default function UserProfileViewPage() {
                     {data.profile.favorite_songs.map((s) => (
                       <div
                         key={s.id}
-                        className="group w-[124px] shrink-0 snap-start rounded-2xl border border-[rgba(19,21,18,0.08)] bg-[#f7f9f2] p-2"
+                        title={s.artist ? `${s.title} — ${s.artist}` : s.title}
+                        className="group shrink-0 snap-start"
                       >
                         <ShelfCover src={s.artwork_url} alt={s.title} kind="song" />
-                        <p className="mt-2 line-clamp-2 text-xs font-extrabold leading-snug text-[#131512]">
-                          {s.title}
-                        </p>
-                        {s.artist && (
-                          <p className="mt-0.5 truncate text-[10px] font-bold text-[#555d4e]">
-                            {s.artist}
-                          </p>
-                        )}
                       </div>
                     ))}
                   </div>
