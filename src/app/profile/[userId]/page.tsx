@@ -7,6 +7,7 @@ import { AppShell } from "@/components/layout/AppShell";
 import { useApp } from "@/components/providers/AppProvider";
 import { FilledIcon } from "@/components/ui/FilledIcon";
 import { USER_REPORT_REASONS } from "@/lib/campus-config";
+import { getInterestImage } from "@/lib/profile-visuals";
 
 interface ProfileViewData {
   score: number;
@@ -650,17 +651,27 @@ export default function UserProfileViewPage() {
                           : undefined
                       }
                     >
-                      <h2 className="mb-2.5 text-[11px] font-extrabold uppercase tracking-[0.08em] text-[#466109]">
+                      <h2 className="mb-3 text-[11px] font-extrabold uppercase tracking-[0.08em] text-[#466109]">
                         Interests &amp; Vibes
                       </h2>
-                      <div className="flex flex-wrap gap-2">
+                      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
                         {data.profile.interest_tags_list.map((tag) => (
-                          <span
+                          <div
                             key={tag}
-                            className="rounded-full bg-[#e8f0d6] px-3.5 py-1.5 text-xs font-extrabold text-[#131512]"
+                            className="relative h-24 overflow-hidden rounded-2xl bg-[#131512]"
                           >
-                            {tag}
-                          </span>
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={getInterestImage(tag)}
+                              alt={tag}
+                              loading="lazy"
+                              className="h-full w-full object-cover"
+                            />
+                            <div className="absolute inset-0 bg-[#131512]/50" />
+                            <span className="absolute inset-x-3 bottom-2.5 truncate text-sm font-extrabold text-white">
+                              {tag}
+                            </span>
+                          </div>
                         ))}
                       </div>
                     </div>

@@ -18,6 +18,12 @@ import {
   PREF_GENDER_CHOICES,
   getOrgGroups,
 } from "@/lib/campus-config";
+import {
+  LOOKING_FOR_CARDS,
+  SHOW_ME_CARDS,
+  getCourseImage,
+  getInterestImage,
+} from "@/lib/profile-visuals";
 
 type TabId = "basic" | "gallery" | "academy" | "prefs";
 
@@ -144,7 +150,7 @@ function VisualInterestPicker({
           className="h-7 w-28 rounded-full border border-[var(--border)] bg-[var(--bg)] px-3 text-[11px] font-semibold outline-none focus:border-[#131512]"
         />
       </div>
-      <div className="flex flex-wrap gap-2">
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
         {visible.map((item) => {
           const active = tags.some((t) => t.toLowerCase() === item.toLowerCase());
           return (
@@ -152,18 +158,37 @@ function VisualInterestPicker({
               key={item}
               type="button"
               onClick={() => toggle(item)}
-              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-extrabold transition active:scale-95 cursor-pointer ${
+              className={`group relative h-24 overflow-hidden rounded-2xl border-2 text-left transition active:scale-[0.97] cursor-pointer ${
                 active
-                  ? "border-[#9dc236] bg-[#c5eb52] text-[#131512]"
-                  : "border-[rgba(19,21,18,0.1)] bg-[#f7f9f2] text-[#131512] hover:bg-[#e8f0d6]"
+                  ? "border-[#c5eb52] ring-2 ring-[#c5eb52]/40"
+                  : "border-transparent hover:border-[#131512]/30"
               }`}
             >
-              <FilledIcon
-                name={INTEREST_ICONS[item] || "star"}
-                size={15}
-                className={active ? "text-[#131512]" : "text-[#466109]"}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={getInterestImage(item)}
+                alt={item}
+                loading="lazy"
+                className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
               />
-              {item}
+              <div
+                className={`absolute inset-0 transition-colors ${
+                  active ? "bg-[#131512]/45" : "bg-[#131512]/55"
+                }`}
+              />
+              {active && (
+                <span className="absolute right-2 top-2 flex h-6 w-6 items-center justify-center rounded-full bg-[#c5eb52] text-[#131512] shadow">
+                  <FilledIcon name="check" size={15} />
+                </span>
+              )}
+              <div className="absolute inset-x-2.5 bottom-2 flex items-center gap-1.5 text-white">
+                <FilledIcon
+                  name={INTEREST_ICONS[item] || "star"}
+                  size={15}
+                  className={active ? "shrink-0 text-[#c5eb52]" : "shrink-0 text-white/90"}
+                />
+                <span className="truncate text-xs font-extrabold">{item}</span>
+              </div>
             </button>
           );
         })}
@@ -1203,7 +1228,7 @@ export default function EditProfilePage() {
                   <label className="mb-2 block text-xs font-extrabold uppercase tracking-wider text-[var(--muted)]">
                     Course / Branch
                   </label>
-                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                  <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
                     {Array.from(new Set([...(course ? [course] : []), ...COURSE_CHOICES])).map((c) => {
                       const active = course === c;
                       return (
@@ -1214,18 +1239,37 @@ export default function EditProfilePage() {
                             setCourse(c);
                             setDirty(true);
                           }}
-                          className={`flex items-center gap-2 rounded-2xl border px-3 py-2.5 text-left text-xs font-extrabold transition active:scale-95 cursor-pointer ${
+                          className={`group relative h-22 overflow-hidden rounded-2xl border-2 text-left transition active:scale-[0.97] cursor-pointer ${
                             active
-                              ? "border-[#131512] bg-[#131512] text-white"
-                              : "border-[rgba(19,21,18,0.1)] bg-[#f7f9f2] text-[#131512] hover:bg-[#e8f0d6]"
+                              ? "border-[#c5eb52] ring-2 ring-[#c5eb52]/40"
+                              : "border-transparent hover:border-[#131512]/30"
                           }`}
                         >
-                          <FilledIcon
-                            name={getCourseIcon(c)}
-                            size={17}
-                            className={active ? "shrink-0 text-[#c5eb52]" : "shrink-0 text-[#466109]"}
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={getCourseImage(c)}
+                            alt={c}
+                            loading="lazy"
+                            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                           />
-                          <span className="truncate">{c}</span>
+                          <div
+                            className={`absolute inset-0 ${
+                              active ? "bg-[#131512]/50" : "bg-[#131512]/65"
+                            }`}
+                          />
+                          {active && (
+                            <span className="absolute right-2 top-2 flex h-5 w-5 items-center justify-center rounded-full bg-[#c5eb52] text-[#131512]">
+                              <FilledIcon name="check" size={13} />
+                            </span>
+                          )}
+                          <div className="absolute inset-x-2.5 bottom-2 flex items-center gap-1.5 text-white">
+                            <FilledIcon
+                              name={getCourseIcon(c)}
+                              size={16}
+                              className={active ? "shrink-0 text-[#c5eb52]" : "shrink-0 text-white/85"}
+                            />
+                            <span className="truncate text-xs font-extrabold">{c}</span>
+                          </div>
                         </button>
                       );
                     })}
@@ -1271,12 +1315,8 @@ export default function EditProfilePage() {
                   <label className="mb-2 block text-xs font-extrabold uppercase tracking-wider text-[var(--muted)]">
                     Looking For
                   </label>
-                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-                    {[
-                      { value: "friendship", label: "Friendship", sub: "Campus crew & buddies", icon: "group" },
-                      { value: "serious", label: "Relationship", sub: "Something genuine", icon: "favorite" },
-                      { value: "vibe", label: "Just vibing", sub: "Go with the flow", icon: "bolt" },
-                    ].map((item) => {
+                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                    {LOOKING_FOR_CARDS.map((item) => {
                       const active = lookingFor === item.value;
                       return (
                         <button
@@ -1286,22 +1326,41 @@ export default function EditProfilePage() {
                             setLookingFor(item.value);
                             setDirty(true);
                           }}
-                          className={`flex items-center gap-3 rounded-2xl border p-3 text-left transition active:scale-[0.98] cursor-pointer ${
+                          className={`group relative h-28 overflow-hidden rounded-2xl border-2 text-left transition active:scale-[0.98] cursor-pointer ${
                             active
-                              ? "border-[#9dc236] bg-[#c5eb52] text-[#131512]"
-                              : "border-[rgba(19,21,18,0.1)] bg-[#f7f9f2] text-[#131512] hover:bg-[#e8f0d6]"
+                              ? "border-[#c5eb52] ring-2 ring-[#c5eb52]/40"
+                              : "border-transparent hover:border-[#131512]/30"
                           }`}
                         >
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={item.image}
+                            alt={item.label}
+                            loading="lazy"
+                            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                          />
                           <div
-                            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
-                              active ? "bg-[#131512] text-[#c5eb52]" : "bg-[#e8f0d6] text-[#466109]"
+                            className={`absolute inset-0 ${
+                              active ? "bg-[#131512]/45" : "bg-[#131512]/60"
                             }`}
-                          >
-                            <FilledIcon name={item.icon} size={19} />
-                          </div>
-                          <div className="min-w-0">
-                            <p className="text-xs font-extrabold">{item.label}</p>
-                            <p className="truncate text-[10px] font-semibold opacity-75">{item.sub}</p>
+                          />
+                          {active && (
+                            <span className="absolute right-2.5 top-2.5 flex h-6 w-6 items-center justify-center rounded-full bg-[#c5eb52] text-[#131512]">
+                              <FilledIcon name="check" size={14} />
+                            </span>
+                          )}
+                          <div className="absolute inset-x-3 bottom-2.5 flex items-center gap-2.5 text-white">
+                            <span
+                              className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
+                                active ? "bg-[#c5eb52] text-[#131512]" : "bg-white/20 text-white"
+                              }`}
+                            >
+                              <FilledIcon name={item.icon} size={18} />
+                            </span>
+                            <div className="min-w-0">
+                              <p className="text-sm font-black leading-tight">{item.label}</p>
+                              <p className="truncate text-[11px] font-semibold text-white/85">{item.sub}</p>
+                            </div>
                           </div>
                         </button>
                       );
@@ -1333,11 +1392,7 @@ export default function EditProfilePage() {
                     Show Me
                   </label>
                   <div className="grid grid-cols-3 gap-2.5">
-                    {[
-                      { value: "male", label: "Male", icon: "male" },
-                      { value: "female", label: "Female", icon: "female" },
-                      { value: "any", label: "Everyone", icon: "groups" },
-                    ].map((g) => {
+                    {SHOW_ME_CARDS.map((g) => {
                       const active = prefGender === g.value;
                       return (
                         <button
@@ -1347,18 +1402,37 @@ export default function EditProfilePage() {
                             setPrefGender(g.value);
                             setDirty(true);
                           }}
-                          className={`flex flex-col items-center justify-center gap-1 rounded-2xl border py-3 transition active:scale-95 cursor-pointer ${
+                          className={`group relative h-28 overflow-hidden rounded-2xl border-2 text-center transition active:scale-95 cursor-pointer ${
                             active
-                              ? "border-[#9dc236] bg-[#c5eb52] text-[#131512]"
-                              : "border-[rgba(19,21,18,0.1)] bg-[#f7f9f2] text-[#131512] hover:bg-[#e8f0d6]"
+                              ? "border-[#c5eb52] ring-2 ring-[#c5eb52]/40"
+                              : "border-transparent hover:border-[#131512]/30"
                           }`}
                         >
-                          <FilledIcon
-                            name={g.icon}
-                            size={22}
-                            className={active ? "text-[#131512]" : "text-[#466109]"}
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={g.image}
+                            alt={g.label}
+                            loading="lazy"
+                            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                           />
-                          <span className="text-xs font-extrabold">{g.label}</span>
+                          <div
+                            className={`absolute inset-0 ${
+                              active ? "bg-[#131512]/45" : "bg-[#131512]/60"
+                            }`}
+                          />
+                          {active && (
+                            <span className="absolute right-2 top-2 flex h-5 w-5 items-center justify-center rounded-full bg-[#c5eb52] text-[#131512]">
+                              <FilledIcon name="check" size={13} />
+                            </span>
+                          )}
+                          <div className="absolute inset-x-2 bottom-2.5 flex items-center justify-center gap-1 text-white">
+                            <FilledIcon
+                              name={g.icon}
+                              size={16}
+                              className={active ? "text-[#c5eb52]" : "text-white"}
+                            />
+                            <span className="text-xs font-extrabold">{g.label}</span>
+                          </div>
                         </button>
                       );
                     })}
