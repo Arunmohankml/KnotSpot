@@ -16,6 +16,7 @@ interface CommMessage {
   is_mine: boolean;
   timestamp: string;
   reply_to?: { id: number; text: string; sender_name: string } | null;
+  _pending?: boolean;
 }
 
 interface CommInfo {
@@ -167,30 +168,67 @@ export default function CommunityChatPage() {
     return () => clearInterval(id);
   }, [slug, messages, scrollToBottom]);
 
-  const handleSend = async (e: React.FormEvent) => {
+  const handleSend = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!text.trim() || sending) return;
-    setSending(true);
+    const bodyText = text.trim();
+    if (!bodyText) return;
+
+    const currentReply = replyTo;
+    const tempId = -Date.now() - Math.floor(Math.random() * 1000);
+
+    const optimisticMsg: CommMessage = {
+      id: tempId,
+      text: bodyText,
+      kind: "message",
+      sender_id: null,
+      sender_name: "You",
+      sender_avatar: "",
+      is_mine: true,
+      timestamp: new Date().toISOString(),
+      reply_to: currentReply
+        ? {
+            id: currentReply.id,
+            text: currentReply.text,
+            sender_name: currentReply.sender_name,
+          }
+        : null,
+      _pending: true,
+    };
+
+    setMessages((prev) => [...prev, optimisticMsg]);
+    setText("");
+    setReplyTo(null);
+    const ta = e.currentTarget.querySelector("textarea");
+    if (ta) {
+      ta.style.height = "auto";
+      ta.focus();
+    }
+    scrollToBottom();
+
     try {
       const res = await fetch(`/api/community/${slug}/messages`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          text: text.trim(),
-          reply_to_id: replyTo?.id ?? null,
+          text: bodyText,
+          reply_to_id: currentReply?.id ?? null,
         }),
       });
       const data = await res.json();
       if (data.success && data.message) {
-        setMessages((prev) => [...prev, data.message]);
-        setText("");
-        setReplyTo(null);
-        scrollToBottom();
+        setMessages((prev) => {
+          const withoutDup = prev.filter((m) => m.id !== data.message.id);
+          return withoutDup.map((m) => (m.id === tempId ? data.message : m));
+        });
       } else {
+        setMessages((prev) => prev.filter((m) => m.id !== tempId));
+        setText(bodyText);
         showAlert(data.error || "Could not send message.");
       }
-    } finally {
-      setSending(false);
+    } catch {
+      setMessages((prev) => prev.filter((m) => m.id !== tempId));
+      setText(bodyText);
+      showAlert("Network error sending message.");
     }
   };
 
@@ -413,7 +451,9 @@ export default function CommunityChatPage() {
                         longPressRef.current = null;
                       }
                     }}
-                    className={`max-w-[82%] sm:max-w-[65%] px-3.5 py-2 select-none ${
+                    className={`max-w-[82%] sm:max-w-[65%] px-3.5 py-2 select-none transition-opacity duration-200 ${
+                      m._pending ? "opacity-55" : "opacity-100"
+                    } ${
                       m.is_mine
                         ? `bg-[#131512] text-[#e8f0d6] ${
                             samePrev && sameNext
@@ -521,7 +561,7 @@ export default function CommunityChatPage() {
           />
           <button
             type="submit"
-            disabled={sending || !text.trim()}
+            disabled={!text.trim()}
             className="w-10 h-10 rounded-full bg-[#c5eb52] text-[#131512] border border-[rgba(19,21,18,0.12)] flex items-center justify-center shrink-0 cursor-pointer disabled:opacity-40"
           >
             <FilledIcon name="send" size={19} />
