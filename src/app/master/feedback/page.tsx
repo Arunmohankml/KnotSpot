@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { AppShell } from "@/components/layout/AppShell";
 import { useApp } from "@/components/providers/AppProvider";
 import { MasterNav } from "@/components/master/MasterNav";
+import { MasterLoadingSkeleton } from "@/components/master/MasterLoadingSkeleton";
 
 export default function MasterFeedbackPage() {
   const { showToast, showAlert } = useApp();
@@ -11,14 +12,20 @@ export default function MasterFeedbackPage() {
   const [suggestions, setSuggestions] = useState<Array<Record<string, unknown>>>([]);
   const [tickets, setTickets] = useState<Array<Record<string, unknown>>>([]);
   const [replyText, setReplyText] = useState<Record<string, string>>({});
+  const [loading, setLoading] = useState(true);
 
   const loadAll = useCallback(async () => {
-    const res = await fetch("/api/master/feedback", { cache: "no-store" });
-    const data = await res.json();
-    if (data.success) {
-      setBugs(data.bugs || []);
-      setSuggestions(data.suggestions || []);
-      setTickets(data.tickets || []);
+    setLoading(true);
+    try {
+      const res = await fetch("/api/master/feedback", { cache: "no-store" });
+      const data = await res.json();
+      if (data.success) {
+        setBugs(data.bugs || []);
+        setSuggestions(data.suggestions || []);
+        setTickets(data.tickets || []);
+      }
+    } finally {
+      setLoading(false);
     }
   }, []);
 
@@ -61,6 +68,9 @@ export default function MasterFeedbackPage() {
         </h1>
         <MasterNav />
 
+        {loading ? (
+          <MasterLoadingSkeleton label="Loading feedback & support inbox..." variant="rows" />
+        ) : (
         <div className="space-y-4">
           <section className="border-y border-x-0 sm:border border-[rgba(19,21,18,0.11)] sm:rounded-[22px] bg-white px-3 py-4 sm:p-5">
             <h2 className="mb-3 font-heading text-base font-extrabold text-[#131512]">
@@ -198,6 +208,7 @@ export default function MasterFeedbackPage() {
             </div>
           </section>
         </div>
+        )}
       </div>
     </AppShell>
   );

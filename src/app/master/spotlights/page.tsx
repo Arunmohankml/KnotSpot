@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { AppShell } from "@/components/layout/AppShell";
 import { useApp } from "@/components/providers/AppProvider";
 import { MasterNav } from "@/components/master/MasterNav";
+import { MasterLoadingSkeleton } from "@/components/master/MasterLoadingSkeleton";
 
 export default function MasterSpotlightsPage() {
   const { showToast, showConfirm } = useApp();
@@ -18,11 +19,17 @@ export default function MasterSpotlightsPage() {
     }>
   >([]);
   const [exitingIds, setExitingIds] = useState<Record<number, boolean>>({});
+  const [loading, setLoading] = useState(true);
 
   const loadData = useCallback(async () => {
-    const res = await fetch("/api/master/spotlights", { cache: "no-store" });
-    const data = await res.json();
-    if (data.success) setSpotlights(data.spotlights || []);
+    setLoading(true);
+    try {
+      const res = await fetch("/api/master/spotlights", { cache: "no-store" });
+      const data = await res.json();
+      if (data.success) setSpotlights(data.spotlights || []);
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
   useEffect(() => {
@@ -52,6 +59,9 @@ export default function MasterSpotlightsPage() {
         <h1 className="mb-3 px-2.5 sm:px-0 font-heading text-2xl font-extrabold text-[#131512]">Spotlights Manager</h1>
         <MasterNav />
 
+        {loading ? (
+          <MasterLoadingSkeleton label="Loading spotlights..." variant="cards" />
+        ) : (
         <div className="divide-y divide-[rgba(19,21,18,0.08)] border-y border-[rgba(19,21,18,0.1)] bg-white sm:bg-transparent sm:border-y-0 sm:divide-y-0 sm:grid sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
           {spotlights.map((s) => (
             <div
@@ -81,6 +91,7 @@ export default function MasterSpotlightsPage() {
             </div>
           ))}
         </div>
+        )}
       </div>
     </AppShell>
   );

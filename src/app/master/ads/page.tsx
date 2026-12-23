@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { AppShell } from "@/components/layout/AppShell";
 import { useApp } from "@/components/providers/AppProvider";
 import { MasterNav } from "@/components/master/MasterNav";
+import { MasterLoadingSkeleton } from "@/components/master/MasterLoadingSkeleton";
 
 interface AdItem {
   id: number;
@@ -21,11 +22,18 @@ export default function MasterAdsPage() {
   const [imageUrl, setImageUrl] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [exitingIds, setExitingIds] = useState<Record<number, boolean>>({});
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
 
-  const loadAds = useCallback(async () => {
-    const res = await fetch("/api/master/ads", { cache: "no-store" });
-    const data = await res.json();
-    if (data.success) setAds(data.ads || []);
+  const loadAds = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
+    try {
+      const res = await fetch("/api/master/ads", { cache: "no-store" });
+      const data = await res.json();
+      if (data.success) setAds(data.ads || []);
+    } finally {
+      if (!silent) setLoading(false);
+    }
   }, []);
 
   useEffect(() => {
@@ -34,22 +42,27 @@ export default function MasterAdsPage() {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    const form = new FormData();
-    form.append("title", title);
-    form.append("link_url", linkUrl);
-    if (imageUrl) form.append("image_url", imageUrl);
-    if (file) form.append("image", file);
-    const res = await fetch("/api/master/ads", { method: "POST", body: form });
-    const data = await res.json();
-    if (data.success) {
-      setTitle("");
-      setLinkUrl("");
-      setImageUrl("");
-      setFile(null);
-      showToast("Banner ad saved!");
-      void loadAds();
-    } else {
-      showAlert(data.error || "Could not save ad");
+    setSaving(true);
+    try {
+      const form = new FormData();
+      form.append("title", title);
+      form.append("link_url", linkUrl);
+      if (imageUrl) form.append("image_url", imageUrl);
+      if (file) form.append("image", file);
+      const res = await fetch("/api/master/ads", { method: "POST", body: form });
+      const data = await res.json();
+      if (data.success) {
+        setTitle("");
+        setLinkUrl("");
+        setImageUrl("");
+        setFile(null);
+        showToast("Banner ad saved!");
+        void loadAds(true);
+      } else {
+        showAlert(data.error || "Could not save ad");
+      }
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -108,12 +121,19 @@ export default function MasterAdsPage() {
           />
           <button
             type="submit"
-            className="ks-btn-primary py-2.5 text-xs font-extrabold sm:col-span-2"
+            disabled={saving}
+            className="ks-btn-primary inline-flex items-center justify-center gap-2 py-2.5 text-xs font-extrabold sm:col-span-2 disabled:opacity-60"
           >
-            Publish Ad Banner
+            {saving && (
+              <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-[#131512] border-t-transparent" />
+            )}
+            {saving ? "Publishing..." : "Publish Ad Banner"}
           </button>
         </form>
 
+        {loading ? (
+          <MasterLoadingSkeleton label="Loading ad banners..." variant="cards" />
+        ) : (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {ads.map((ad) => (
             <div
@@ -140,6 +160,7 @@ export default function MasterAdsPage() {
             </div>
           ))}
         </div>
+        )}
       </div>
     </AppShell>
   );

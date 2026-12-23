@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Chart } from "chart.js/auto";
 import { AppShell } from "@/components/layout/AppShell";
 import { MasterNav } from "@/components/master/MasterNav";
+import { MasterLoadingSkeleton } from "@/components/master/MasterLoadingSkeleton";
 import { FilledIcon } from "@/components/ui/FilledIcon";
 
 interface AnalyticsPayload {
@@ -254,7 +255,7 @@ export default function MasterAnalyticsPage() {
         <MasterNav />
 
         {loading || !data ? (
-          <div className="h-96 animate-pulse rounded-[28px] border border-[var(--border)] bg-white" />
+          <MasterLoadingSkeleton label="Loading analytics & charts..." variant="dashboard" />
         ) : (
           <div className="space-y-6">
             {/* Overview KPI Cards */}

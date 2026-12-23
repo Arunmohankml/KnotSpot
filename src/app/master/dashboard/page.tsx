@@ -6,6 +6,7 @@ import { AppShell } from "@/components/layout/AppShell";
 import { useApp } from "@/components/providers/AppProvider";
 import { FilledIcon } from "@/components/ui/FilledIcon";
 import { MasterNav } from "@/components/master/MasterNav";
+import { MasterLoadingSkeleton } from "@/components/master/MasterLoadingSkeleton";
 
 interface DashboardData {
   is_full_admin: boolean;
@@ -338,7 +339,7 @@ export default function MasterDashboardPage() {
         <MasterNav />
 
         {loading || !data ? (
-          <div className="h-80 animate-pulse rounded-[20px] border border-[rgba(19,21,18,0.08)] bg-white" />
+          <MasterLoadingSkeleton label="Loading admin dashboard..." variant="dashboard" />
         ) : (
           <>
             {/* Dashboard Sub-tabs */}

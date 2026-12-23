@@ -6,6 +6,7 @@ import { useParams, useRouter } from "next/navigation";
 import { AppShell } from "@/components/layout/AppShell";
 import { useApp } from "@/components/providers/AppProvider";
 import { MasterNav } from "@/components/master/MasterNav";
+import { MasterLoadingSkeleton } from "@/components/master/MasterLoadingSkeleton";
 import { FilledIcon } from "@/components/ui/FilledIcon";
 
 interface AdminUserDetail {
@@ -187,7 +188,7 @@ export default function MasterUserDetailPage() {
         <MasterNav />
 
         {loading || !detail ? (
-          <div className="h-80 animate-pulse rounded-[20px] border border-[rgba(19,21,18,0.08)] bg-white" />
+          <MasterLoadingSkeleton label="Loading user dossier..." variant="dashboard" />
         ) : (
           <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-4 border-y border-x-0 sm:border border-[rgba(19,21,18,0.11)] sm:rounded-[22px] bg-white px-3 py-4 sm:p-5">

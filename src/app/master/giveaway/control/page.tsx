@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { AppShell } from "@/components/layout/AppShell";
 import { useApp } from "@/components/providers/AppProvider";
 import { MasterNav } from "@/components/master/MasterNav";
+import { MasterLoadingSkeleton } from "@/components/master/MasterLoadingSkeleton";
 
 interface GiveawayStateControl {
   is_active: boolean;
@@ -32,24 +33,30 @@ export default function MasterGiveawayControlPage() {
   const [duration, setDuration] = useState("30");
   const [winnerEmail, setWinnerEmail] = useState("");
   const [isFullAdmin, setIsFullAdmin] = useState(false);
+  const [loading, setLoading] = useState(true);
 
-  const loadData = useCallback(async () => {
-    const [resMain, resPart] = await Promise.all([
-      fetch("/api/master/giveaway", { cache: "no-store" }),
-      fetch(`/api/master/giveaway?participants=1&q=${encodeURIComponent(q)}`, {
-        cache: "no-store",
-      }),
-    ]);
-    const main = await resMain.json();
-    const part = await resPart.json();
-    if (main.success) {
-      setState(main.state);
-      setWinners(main.winners || []);
-      setIsFullAdmin(Boolean(main.is_full_admin));
-      if (main.state?.timer_duration) setDuration(String(main.state.timer_duration));
-    }
-    if (part.success) {
-      setParticipants(part.participants || []);
+  const loadData = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
+    try {
+      const [resMain, resPart] = await Promise.all([
+        fetch("/api/master/giveaway", { cache: "no-store" }),
+        fetch(`/api/master/giveaway?participants=1&q=${encodeURIComponent(q)}`, {
+          cache: "no-store",
+        }),
+      ]);
+      const main = await resMain.json();
+      const part = await resPart.json();
+      if (main.success) {
+        setState(main.state);
+        setWinners(main.winners || []);
+        setIsFullAdmin(Boolean(main.is_full_admin));
+        if (main.state?.timer_duration) setDuration(String(main.state.timer_duration));
+      }
+      if (part.success) {
+        setParticipants(part.participants || []);
+      }
+    } finally {
+      if (!silent) setLoading(false);
     }
   }, [q]);
 
@@ -70,7 +77,7 @@ export default function MasterGiveawayControlPage() {
     const data = await res.json();
     if (data.success) {
       showToast("Giveaway updated.");
-      void loadData();
+      void loadData(true);
     } else {
       showAlert(data.error || "Action failed.");
     }
@@ -84,7 +91,9 @@ export default function MasterGiveawayControlPage() {
         </h1>
         <MasterNav />
 
-        {state && (
+        {loading && !state ? (
+          <MasterLoadingSkeleton label="Loading giveaway studio..." variant="cards" />
+        ) : state && (
           <div className="mb-4 grid grid-cols-1 gap-3 sm:gap-4 lg:grid-cols-3">
             <div className="border-y border-x-0 sm:border sm:rounded-[22px] border-[rgba(19,21,18,0.11)] bg-white px-3 py-4 sm:p-5">
               <h2 className="font-heading text-base font-extrabold text-[#131512]">Round Controls</h2>

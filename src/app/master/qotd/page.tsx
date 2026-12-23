@@ -1,0 +1,265 @@
+"use client";
+
+import React, { useCallback, useEffect, useState } from "react";
+import { AppShell } from "@/components/layout/AppShell";
+import { useApp } from "@/components/providers/AppProvider";
+import { MasterNav } from "@/components/master/MasterNav";
+import { MasterLoadingSkeleton } from "@/components/master/MasterLoadingSkeleton";
+
+interface QotdData {
+  questions: Array<{ id: number; question_text: string; date: string; is_active: boolean }>;
+  suggestions: Array<{
+    id: number;
+    question_text: string;
+    status: string;
+    suggested_by_name: string;
+  }>;
+}
+
+export default function MasterQotdPage() {
+  const { showToast, showAlert } = useApp();
+  const [qotd, setQotd] = useState<QotdData | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [publishing, setPublishing] = useState(false);
+  const [questionText, setQuestionText] = useState("");
+  const [options, setOptions] = useState(["Yes", "No", "Maybe"]);
+
+  const loadQotd = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
+    try {
+      const res = await fetch("/api/master/dashboard", { cache: "no-store" });
+      const json = await res.json();
+      if (json.success && json.qotd) {
+        setQotd(json.qotd);
+      }
+    } finally {
+      if (!silent) setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadQotd();
+  }, [loadQotd]);
+
+  const runQotdAction = async (payload: Record<string, unknown>) => {
+    const res = await fetch("/api/master/action", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const json = await res.json();
+    if (json.success) {
+      showToast(json.message || "Updated!");
+      const act = String(payload.action || "");
+      if (act === "qotd_toggle_active") {
+        const qid = Number(payload.question_id);
+        setQotd((prev) =>
+          prev
+            ? {
+                ...prev,
+                questions: prev.questions.map((q) =>
+                  q.id === qid ? { ...q, is_active: !q.is_active } : q
+                ),
+              }
+            : prev
+        );
+      } else if (act === "qotd_approve_suggestion" || act === "qotd_reject_suggestion") {
+        const sid = Number(payload.suggestion_id);
+        const nextSt = act === "qotd_approve_suggestion" ? "approved" : "rejected";
+        setQotd((prev) =>
+          prev
+            ? {
+                ...prev,
+                suggestions: prev.suggestions.map((s) =>
+                  s.id === sid ? { ...s, status: nextSt } : s
+                ),
+              }
+            : prev
+        );
+        if (act === "qotd_approve_suggestion") {
+          void loadQotd(true);
+        }
+      } else {
+        void loadQotd(true);
+      }
+    } else {
+      showAlert(json.error || "Action failed.");
+    }
+  };
+
+  const handlePublish = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!questionText.trim()) return;
+    setPublishing(true);
+    try {
+      await runQotdAction({
+        action: "qotd_post_question",
+        question_text: questionText.trim(),
+        options: options.map((o) => o.trim()).filter(Boolean),
+      });
+      setQuestionText("");
+    } finally {
+      setPublishing(false);
+    }
+  };
+
+  return (
+    <AppShell requireAuth>
+      <div className="mx-auto w-full max-w-[1200px] pb-16 pt-0 sm:pt-1">
+        <div className="mb-3 px-2.5 sm:px-0">
+          <h1 className="font-heading text-2xl font-extrabold text-[#131512]">
+            Daily Questions (QOTD)
+          </h1>
+          <p className="text-xs font-medium text-[#555d4e]">
+            Publish today&apos;s campus poll, toggle active questions &amp; review student suggestions.
+          </p>
+        </div>
+
+        <MasterNav />
+
+        {loading || !qotd ? (
+          <MasterLoadingSkeleton label="Loading daily questions..." variant="dashboard" />
+        ) : (
+          <div className="space-y-5 px-2.5 sm:px-0">
+            <form
+              onSubmit={handlePublish}
+              className="rounded-[22px] border border-[rgba(19,21,18,0.11)] bg-white p-4 sm:p-5"
+            >
+              <h2 className="mb-3 text-base font-extrabold text-[#131512]">
+                Publish Today&apos;s QOTD
+              </h2>
+              <input
+                required
+                value={questionText}
+                onChange={(e) => setQuestionText(e.target.value)}
+                placeholder="Ask campus a daily poll question..."
+                className="mb-3 h-11 w-full rounded-xl border border-[rgba(19,21,18,0.14)] bg-[#f7f9f2] px-4 text-sm font-semibold text-[#131512] outline-none focus:border-[#131512]"
+              />
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                {options.map((opt, idx) => (
+                  <input
+                    key={idx}
+                    value={opt}
+                    onChange={(e) =>
+                      setOptions((prev) =>
+                        prev.map((x, i) => (i === idx ? e.target.value : x))
+                      )
+                    }
+                    placeholder={`Option ${idx + 1}`}
+                    className="h-10 rounded-xl border border-[rgba(19,21,18,0.14)] bg-[#f7f9f2] px-3 text-xs font-bold text-[#131512] outline-none"
+                  />
+                ))}
+              </div>
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <button
+                  type="submit"
+                  disabled={publishing}
+                  className="ks-btn-primary inline-flex items-center gap-2 px-5 py-2.5 text-xs font-extrabold disabled:opacity-60"
+                >
+                  {publishing && (
+                    <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-[#131512] border-t-transparent" />
+                  )}
+                  {publishing ? "Publishing..." : "Publish Question"}
+                </button>
+                {options.length < 5 && (
+                  <button
+                    type="button"
+                    onClick={() => setOptions((prev) => [...prev, ""])}
+                    className="rounded-full border border-[rgba(19,21,18,0.14)] bg-white px-4 py-2 text-xs font-extrabold text-[#131512] cursor-pointer"
+                  >
+                    + Add Option
+                  </button>
+                )}
+              </div>
+            </form>
+
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+              <section className="rounded-[22px] border border-[rgba(19,21,18,0.11)] bg-white p-4 sm:p-5">
+                <h3 className="mb-3 text-sm font-extrabold text-[#131512]">
+                  Recent Questions ({qotd.questions.length})
+                </h3>
+                <div className="space-y-2.5">
+                  {qotd.questions.map((q) => (
+                    <div
+                      key={q.id}
+                      className="rounded-xl border border-[rgba(19,21,18,0.1)] bg-[#f7f9f2] p-3"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-extrabold text-[#131512]">
+                          {q.question_text}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            runQotdAction({ action: "qotd_toggle_active", question_id: q.id })
+                          }
+                          className={`shrink-0 rounded-full px-3 py-1 text-[10px] font-extrabold cursor-pointer ${
+                            q.is_active
+                              ? "bg-[#c5eb52] text-[#131512]"
+                              : "bg-white border border-[rgba(19,21,18,0.14)] text-[#555d4e]"
+                          }`}
+                        >
+                          {q.is_active ? "Active" : "Inactive"}
+                        </button>
+                      </div>
+                      <p className="mt-1 text-[11px] font-semibold text-[#555d4e]">{q.date}</p>
+                    </div>
+                  ))}
+                </div>
+              </section>
+
+              <section className="rounded-[22px] border border-[rgba(19,21,18,0.11)] bg-white p-4 sm:p-5">
+                <h3 className="mb-3 text-sm font-extrabold text-[#131512]">
+                  Student Suggestions ({qotd.suggestions.length})
+                </h3>
+                <div className="space-y-2.5">
+                  {qotd.suggestions.map((s) => (
+                    <div
+                      key={s.id}
+                      className="rounded-xl border border-[rgba(19,21,18,0.1)] bg-[#f7f9f2] p-3"
+                    >
+                      <p className="text-xs font-extrabold text-[#131512]">
+                        {s.question_text}
+                      </p>
+                      <p className="mt-0.5 text-[11px] text-[#555d4e]">
+                        By {s.suggested_by_name} • {s.status}
+                      </p>
+                      {s.status === "pending" && (
+                        <div className="mt-2 flex gap-2">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              runQotdAction({
+                                action: "qotd_approve_suggestion",
+                                suggestion_id: s.id,
+                              })
+                            }
+                            className="rounded-full bg-[#c5eb52] px-3 py-1 text-[11px] font-extrabold text-[#131512] cursor-pointer"
+                          >
+                            Approve &amp; Go Live
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              runQotdAction({
+                                action: "qotd_reject_suggestion",
+                                suggestion_id: s.id,
+                              })
+                            }
+                            className="rounded-full bg-[#dc2626] px-3 py-1 text-[11px] font-extrabold text-white cursor-pointer"
+                          >
+                            Reject
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </section>
+            </div>
+          </div>
+        )}
+      </div>
+    </AppShell>
+  );
+}

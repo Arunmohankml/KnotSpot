@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { AppShell } from "@/components/layout/AppShell";
 import { MasterNav } from "@/components/master/MasterNav";
+import { MasterLoadingSkeleton } from "@/components/master/MasterLoadingSkeleton";
 import { FilledIcon } from "@/components/ui/FilledIcon";
 import { CustomSelect } from "@/components/ui/CustomSelect";
 import { CAMPUS_CHOICES, GENDER_CHOICES } from "@/lib/campus-config";
@@ -111,7 +112,7 @@ export default function MasterAllUsersPage() {
         <MasterNav />
 
         {loading ? (
-          <div className="h-80 animate-pulse rounded-[20px] border border-[rgba(19,21,18,0.08)] bg-white" />
+          <MasterLoadingSkeleton label="Loading users directory..." variant="rows" />
         ) : (
           <div className="divide-y divide-[rgba(19,21,18,0.08)] border-y border-x-0 sm:border sm:rounded-[22px] border-[rgba(19,21,18,0.1)] bg-white sm:bg-transparent sm:border-0 sm:divide-y-0 sm:grid sm:grid-cols-2 sm:gap-3 lg:grid-cols-3">
             {filtered.map((u) => (

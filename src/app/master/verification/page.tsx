@@ -5,6 +5,7 @@ import Link from "next/link";
 import { AppShell } from "@/components/layout/AppShell";
 import { useApp } from "@/components/providers/AppProvider";
 import { MasterNav } from "@/components/master/MasterNav";
+import { MasterLoadingSkeleton } from "@/components/master/MasterLoadingSkeleton";
 
 interface VerifyItem {
   user_id: number;
@@ -156,7 +157,7 @@ export default function MasterVerificationPage() {
         <MasterNav />
 
         {loading ? (
-          <div className="h-80 animate-pulse rounded-[20px] border border-[rgba(19,21,18,0.08)] bg-white" />
+          <MasterLoadingSkeleton label="Loading face verification queue..." variant="cards" />
         ) : (
           <div className="divide-y divide-[rgba(19,21,18,0.08)] border-y border-[rgba(19,21,18,0.1)] bg-white sm:bg-transparent sm:border-y-0 sm:divide-y-0 sm:grid sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
             {items.map((v) => (

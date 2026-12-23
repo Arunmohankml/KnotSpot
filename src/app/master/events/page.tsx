@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { AppShell } from "@/components/layout/AppShell";
 import { useApp } from "@/components/providers/AppProvider";
 import { MasterNav } from "@/components/master/MasterNav";
+import { MasterLoadingSkeleton } from "@/components/master/MasterLoadingSkeleton";
 
 interface AdminEventItem {
   id: number;
@@ -105,7 +106,7 @@ export default function MasterEventsPage() {
         <MasterNav />
 
         {loading ? (
-          <div className="h-64 animate-pulse rounded-[20px] border border-[rgba(19,21,18,0.08)] bg-white" />
+          <MasterLoadingSkeleton label="Loading events moderation..." variant="cards" />
         ) : (
           <div className="divide-y divide-[rgba(19,21,18,0.08)] border-y border-x-0 sm:border sm:rounded-[22px] border-[rgba(19,21,18,0.1)] bg-white sm:bg-transparent sm:border-0 sm:divide-y-0 sm:grid sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
             {events.map((ev) => (
