@@ -259,27 +259,24 @@ export function KnotDetailClient({ postId }: { postId: string }) {
     const isReplying = replyTargetId === node.id;
     const totalReplies = node.replies?.length || 0;
     const isExpanded = Boolean(expandedReplyIds[node.id]);
-    const visibleReplies =
-      totalReplies > 1 && !isExpanded ? node.replies.slice(0, 1) : node.replies || [];
-    const hiddenCount = totalReplies > 1 && !isExpanded ? totalReplies - 1 : 0;
 
     return (
       <div
         key={node.id}
-        className={`relative ${node.depth > 0 ? "mt-2 pl-5 sm:pl-7" : "mt-3"}`}
+        className={`relative ${node.depth > 0 ? "mt-2.5 pl-5 sm:pl-7" : "mt-3"}`}
       >
         {/* Knotted thread connector for nested replies */}
         {node.depth > 0 && (
           <>
             {/* Vertical trunk line (stops at elbow for last child) */}
             <div
-              className={`pointer-events-none absolute left-1.5 sm:left-2.5 top-0 w-[2px] bg-[rgba(19,21,18,0.14)] ${
+              className={`pointer-events-none absolute left-2 sm:left-3 top-0 w-[2px] bg-[rgba(19,21,18,0.22)] ${
                 isLastChild ? "h-5" : "bottom-0"
               }`}
             />
             {/* Curved elbow + knot dot into the child reply */}
-            <div className="pointer-events-none absolute left-1.5 sm:left-2.5 top-0 h-5 w-3.5 sm:w-4 rounded-bl-[10px] border-b-2 border-l-2 border-[rgba(19,21,18,0.18)]" />
-            <div className="pointer-events-none absolute left-[3px] sm:left-[7px] top-[15px] h-2 w-2 rounded-full bg-[#9dc236] ring-2 ring-[#f7f9f2]" />
+            <div className="pointer-events-none absolute left-2 sm:left-3 top-0 h-5 w-3.5 sm:w-4 rounded-bl-[12px] border-b-2 border-l-2 border-[rgba(19,21,18,0.25)]" />
+            <div className="pointer-events-none absolute left-[4px] sm:left-[8px] top-[15px] h-2.5 w-2.5 rounded-full bg-[#9dc236] ring-2 ring-[#f7f9f2]" />
           </>
         )}
 
@@ -448,34 +445,48 @@ export function KnotDetailClient({ postId }: { postId: string }) {
           )}
         </div>
 
-        {/* Children (collapse >1 reply until expanded) or Lazy Deep Link */}
+        {/* Children: hidden behind "View reply" until clicked, then smoothly expand with knot line */}
         {totalReplies > 0 && (
           <div className="relative">
-            {visibleReplies.map((child, idx) =>
-              renderComment(child, idx === visibleReplies.length - 1 && hiddenCount === 0)
-            )}
-
-            {totalReplies > 1 && (
-              <div className="relative mt-2 pl-5 sm:pl-7">
-                <div className="pointer-events-none absolute left-1.5 sm:left-2.5 top-0 h-4 w-3.5 sm:w-4 rounded-bl-[10px] border-b-2 border-l-2 border-[rgba(19,21,18,0.18)]" />
+            {!isExpanded ? (
+              <div className="relative mt-2 pl-6 sm:pl-8">
+                <div className="pointer-events-none absolute left-2 sm:left-3 top-0 h-3.5 w-3.5 sm:w-4 rounded-bl-[10px] border-b-2 border-l-2 border-[rgba(19,21,18,0.22)]" />
                 <button
                   type="button"
                   onClick={() =>
                     setExpandedReplyIds((prev) => ({
                       ...prev,
-                      [node.id]: !prev[node.id],
+                      [node.id]: true,
                     }))
                   }
-                  className="inline-flex items-center gap-1.5 rounded-full border border-[rgba(19,21,18,0.12)] bg-[#eff4e4] px-3 py-1 text-[11px] font-extrabold text-[#466109] hover:bg-[#c5eb52] hover:text-[#131512] cursor-pointer"
+                  className="inline-flex items-center gap-1.5 py-1 text-xs font-extrabold text-[#466109] hover:text-[#131512] cursor-pointer"
                 >
-                  <FilledIcon
-                    name={isExpanded ? "expand_less" : "subdirectory_arrow_right"}
-                    size={15}
-                  />
-                  {isExpanded
-                    ? `Hide ${totalReplies - 1} ${totalReplies - 1 === 1 ? "reply" : "replies"}`
-                    : `Expand ${hiddenCount} more ${hiddenCount === 1 ? "reply" : "replies"}`}
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#9dc236]" />
+                  <span>
+                    {totalReplies === 1 ? "View reply" : `View ${totalReplies} replies`}
+                  </span>
                 </button>
+              </div>
+            ) : (
+              <div className="animate-[fadeIn_0.22s_ease]">
+                {node.replies.map((child, idx) =>
+                  renderComment(child, idx === node.replies.length - 1)
+                )}
+                <div className="relative mt-1.5 pl-6 sm:pl-8">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setExpandedReplyIds((prev) => ({
+                        ...prev,
+                        [node.id]: false,
+                      }))
+                    }
+                    className="inline-flex items-center gap-1 py-1 text-[11px] font-extrabold text-[#555d4e] hover:text-[#131512] cursor-pointer"
+                  >
+                    <FilledIcon name="expand_less" size={15} />
+                    {totalReplies === 1 ? "Hide reply" : "Hide replies"}
+                  </button>
+                </div>
               </div>
             )}
           </div>
