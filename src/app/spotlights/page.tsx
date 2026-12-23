@@ -30,6 +30,8 @@ export default function SpotlightsPage() {
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [loading, setLoading] = useState(true);
+  const [q, setQ] = useState("");
+  const [selectedType, setSelectedType] = useState("");
 
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<EditableSpotlight | null>(null);
@@ -39,7 +41,10 @@ export default function SpotlightsPage() {
   const loadSpotlights = useCallback(async (p = page, silent = false) => {
     if (!silent) setLoading(true);
     try {
-      const res = await fetch(`/api/spotlights/list?page=${p}`, { cache: "no-store" });
+      const qs = new URLSearchParams({ page: String(p) });
+      if (selectedType) qs.set("type", selectedType);
+      if (q.trim()) qs.set("q", q.trim());
+      const res = await fetch(`/api/spotlights/list?${qs.toString()}`, { cache: "no-store" });
       const data = await res.json();
       if (data.success) {
         setItems(data.spotlights || []);
@@ -48,10 +53,13 @@ export default function SpotlightsPage() {
     } finally {
       if (!silent) setLoading(false);
     }
-  }, [page]);
+  }, [page, selectedType, q]);
 
   useEffect(() => {
-    void loadSpotlights(page);
+    const t = setTimeout(() => {
+      void loadSpotlights(page);
+    }, 180);
+    return () => clearTimeout(t);
   }, [page, loadSpotlights]);
 
   const handleDelete = async (id: number) => {
@@ -78,61 +86,130 @@ export default function SpotlightsPage() {
     }
   };
 
+  const openCreateModal = () => {
+    if (!authenticated) {
+      router.push("/login?next=/spotlights");
+      return;
+    }
+    setEditing(null);
+    setFormOpen(true);
+  };
+
   return (
     <AppShell>
-      <div className="mx-auto w-full max-w-[1200px] pb-16 pt-0 sm:pt-1">
+      <div className="mx-auto w-full max-w-[1220px] pb-24 sm:pb-16 pt-0 sm:pt-1">
         <MobilePageHeader title="Spotlights" showBack />
 
-        <div className="mb-3 px-2.5 sm:px-0 flex flex-wrap items-center justify-between gap-3">
-          <div className="hidden lg:block">
-            <h1 className="font-heading text-2xl font-extrabold tracking-tight text-[#131512] sm:text-3xl">
+        {/* PC Header */}
+        <div className="mb-3 px-2.5 sm:px-0 hidden lg:flex items-center justify-between gap-4">
+          <div>
+            <h1 className="font-heading text-3xl font-extrabold tracking-tight text-[#131512]">
               Campus Spotlights
             </h1>
-            <p className="mt-0.5 text-xs font-medium text-[#555d4e]">
+            <p className="mt-0.5 text-xs font-semibold text-[#555d4e]">
               Artists, developers, vloggers, musicians &amp; student creators across campus.
             </p>
           </div>
 
           <button
             type="button"
-            onClick={() => {
-              if (!authenticated) {
-                router.push("/login?next=/spotlights");
-                return;
-              }
-              setEditing(null);
-              setFormOpen(true);
-            }}
-            className="ks-btn-primary inline-flex items-center gap-2 px-4 py-2.5 text-xs font-extrabold"
+            onClick={openCreateModal}
+            className="ks-btn-primary inline-flex items-center gap-2 px-5 py-2.5 text-xs font-extrabold"
           >
             <FilledIcon name="add_circle" size={18} />
-            Submit Spotlight
+            Feature Yourself
           </button>
         </div>
 
+        {/* Sticky Search & Category Filter Bar */}
+        <div className="sticky top-[56px] lg:top-0 z-20 mb-4 bg-[#f7f9f2]/95 backdrop-blur-md px-2.5 py-2.5 sm:px-0 border-b border-[rgba(19,21,18,0.06)] lg:border-b-0">
+          <div className="flex items-center gap-2">
+            <div className="relative flex-1">
+              <FilledIcon
+                name="search"
+                size={18}
+                className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#555d4e]"
+              />
+              <input
+                value={q}
+                onChange={(e) => {
+                  setQ(e.target.value);
+                  setPage(1);
+                }}
+                placeholder="Search creators, handles, skills..."
+                className="h-11 w-full rounded-2xl border border-[rgba(19,21,18,0.12)] bg-white pl-10 pr-4 text-sm font-semibold text-[#131512] outline-none focus:border-[#131512]"
+              />
+            </div>
+            <button
+              type="button"
+              onClick={openCreateModal}
+              className="hidden sm:inline-flex lg:hidden ks-btn-primary h-11 shrink-0 items-center gap-1.5 px-4 text-xs font-extrabold"
+            >
+              <FilledIcon name="add_circle" size={18} />
+              Submit
+            </button>
+          </div>
+
+          <div className="mt-2.5 flex items-center gap-2 overflow-x-auto scrollbar-hide pb-0.5">
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedType("");
+                setPage(1);
+              }}
+              className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-extrabold cursor-pointer transition-colors ${
+                selectedType === ""
+                  ? "bg-[#131512] text-[#c5eb52]"
+                  : "border border-[rgba(19,21,18,0.12)] bg-white text-[#131512] hover:bg-[#eff4e4]"
+              }`}
+            >
+              All Creators
+            </button>
+            {CONTENT_TYPES.map((ct) => (
+              <button
+                key={ct.value}
+                type="button"
+                onClick={() => {
+                  setSelectedType(ct.value);
+                  setPage(1);
+                }}
+                className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-extrabold cursor-pointer transition-colors ${
+                  selectedType === ct.value
+                    ? "bg-[#131512] text-[#c5eb52]"
+                    : "border border-[rgba(19,21,18,0.12)] bg-white text-[#131512] hover:bg-[#eff4e4]"
+                }`}
+              >
+                {ct.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
         {loading ? (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {[1, 2, 3].map((n) => (
+          <div className="grid grid-cols-1 gap-4 px-2.5 sm:px-0 sm:grid-cols-2 lg:grid-cols-3">
+            {[1, 2, 3, 4, 5, 6].map((n) => (
               <div
                 key={n}
-                className="h-80 animate-pulse rounded-[20px] border border-[rgba(19,21,18,0.08)] bg-white"
+                className="h-[340px] animate-pulse rounded-[22px] border border-[rgba(19,21,18,0.08)] bg-white"
               />
             ))}
           </div>
         ) : items.length === 0 ? (
-          <div className="ks-card p-10 text-center">
+          <div className="mx-2.5 sm:mx-0 rounded-[22px] border border-[rgba(19,21,18,0.1)] bg-white p-10 text-center">
             <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#e8f0d6] text-[#131512]">
               <FilledIcon name="auto_awesome" size={28} />
             </div>
             <h2 className="font-heading text-lg font-extrabold text-[#131512]">
-              No spotlights yet
+              No spotlights found
             </h2>
             <p className="mt-1 text-sm text-[#555d4e]">
-              Be the first creator featured in Campus Spotlights!
+              {q || selectedType
+                ? "Try clearing your search or category filter."
+                : "Be the first creator featured in Campus Spotlights!"}
             </p>
           </div>
         ) : (
-          <div className="divide-y divide-[rgba(19,21,18,0.1)] border-y border-x-0 sm:border sm:rounded-[22px] border-[rgba(19,21,18,0.1)] bg-white sm:bg-transparent sm:border-0 sm:divide-y-0 sm:grid sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3.5 px-2.5 sm:px-0 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
             {items.map((item) => {
               const typeLabel =
                 CONTENT_TYPES.find((c) => c.value === item.content_type)?.label ||
@@ -148,95 +225,92 @@ export default function SpotlightsPage() {
               return (
                 <article
                   key={item.id}
-                  className={`ks-item-transition flex flex-col overflow-hidden bg-white sm:rounded-[22px] sm:border sm:border-[rgba(19,21,18,0.11)] ${
+                  className={`ks-item-transition group flex flex-col overflow-hidden rounded-[22px] border border-[rgba(19,21,18,0.11)] bg-white transition-all hover:border-[rgba(19,21,18,0.28)] ${
                     exitingIds[item.id] ? "ks-item-exiting" : ""
                   }`}
                 >
-                  <div className="relative aspect-[16/10] bg-[#eff4e4]">
+                  {/* Strict Uniform Cover Photo Size (16:10) */}
+                  <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#eff4e4]">
                     {item.cover_image ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img
                         src={item.cover_image}
                         alt={item.name}
                         onClick={() => setLightboxSrc(item.cover_image || null)}
-                        className="h-full w-full cursor-zoom-in object-cover"
+                        className="h-full w-full cursor-zoom-in object-cover transition-transform duration-300 group-hover:scale-[1.03]"
                       />
                     ) : (
-                      <div className="flex h-full items-center justify-center text-[#7a8272]">
-                        <FilledIcon name="auto_awesome" size={48} />
+                      <div className="flex h-full w-full items-center justify-center text-[#7a8272]">
+                        <FilledIcon name="auto_awesome" size={44} />
                       </div>
                     )}
                     <span className="absolute left-3 top-3 rounded-full bg-[#131512]/90 px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider text-[#c5eb52]">
                       {typeLabel}
                     </span>
+
+                    {item.is_owner && (
+                      <div className="absolute right-3 top-3 flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditing(item);
+                            setFormOpen(true);
+                          }}
+                          className="flex h-8 w-8 items-center justify-center rounded-full bg-white/95 text-[#131512] shadow-sm cursor-pointer hover:bg-[#c5eb52]"
+                          title="Edit"
+                        >
+                          <FilledIcon name="edit" size={16} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDelete(item.id)}
+                          className="flex h-8 w-8 items-center justify-center rounded-full bg-white/95 text-[#dc2626] shadow-sm cursor-pointer hover:bg-[#fef2f2]"
+                          title="Delete"
+                        >
+                          <FilledIcon name="delete" size={16} />
+                        </button>
+                      </div>
+                    )}
                   </div>
 
-                  <div className="flex flex-1 flex-col p-4 sm:p-5">
-                    <div className="flex items-center justify-between gap-2">
-                      <Link
-                        href={`/profile/${item.user_id}`}
-                        className="flex min-w-0 items-center gap-2.5 no-underline"
-                      >
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={item.profile_pic}
-                          alt={item.name}
-                          className="h-10 w-10 shrink-0 rounded-full border border-[rgba(19,21,18,0.14)] object-cover"
-                        />
-                        <div className="min-w-0">
-                          <p className="truncate text-sm font-extrabold text-[#131512] hover:text-[#466109]">
-                            {item.name}
-                          </p>
-                          <p className="truncate text-xs font-bold text-[#466109]">
-                            {isUrl ? "Website / Portfolio" : `@${cleanHandle}`}
-                          </p>
-                        </div>
-                      </Link>
+                  <div className="flex flex-1 flex-col p-4">
+                    <Link
+                      href={`/profile/${item.user_id}`}
+                      className="flex min-w-0 items-center gap-3 no-underline"
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={item.profile_pic}
+                        alt={item.name}
+                        className="h-11 w-11 shrink-0 rounded-full border-2 border-[#e8f0d6] object-cover"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-[15px] font-extrabold text-[#131512] group-hover:text-[#466109]">
+                          {item.name}
+                        </p>
+                        <p className="truncate text-xs font-bold text-[#466109]">
+                          {isUrl ? "Website / Portfolio" : `@${cleanHandle}`}
+                        </p>
+                      </div>
+                    </Link>
 
-                      {item.is_owner && (
-                        <div className="flex items-center gap-1">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setEditing(item);
-                              setFormOpen(true);
-                            }}
-                            className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#eff4e4] text-[#131512] cursor-pointer"
-                            title="Edit"
-                          >
-                            <FilledIcon name="edit" size={16} />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleDelete(item.id)}
-                            className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#fef2f2] text-[#dc2626] cursor-pointer"
-                            title="Delete"
-                          >
-                            <FilledIcon name="delete" size={16} />
-                          </button>
-                        </div>
-                      )}
-                    </div>
+                    <p className="mt-3 line-clamp-2 min-h-[38px] text-[13px] font-medium leading-relaxed text-[#555d4e]">
+                      {item.note || "Campus creator featured on KnotSpot."}
+                    </p>
 
-                    {item.note && (
-                      <p className="mt-3 line-clamp-3 text-sm font-medium leading-relaxed text-[#555d4e]">
-                        {item.note}
-                      </p>
-                    )}
-
-                    <div className="mt-auto flex gap-2 pt-4">
+                    <div className="mt-auto flex items-center gap-2 pt-3.5">
                       <a
                         href={targetHref}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#c5eb52] py-2.5 text-xs font-extrabold text-[#131512] hover:bg-[#b5df3c] no-underline"
+                        className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full bg-[#c5eb52] py-2.5 text-xs font-extrabold text-[#131512] hover:bg-[#b5df3c] no-underline"
                       >
                         <FilledIcon name="open_in_new" size={15} />
                         {isUrl ? "Visit Link" : "View Instagram"}
                       </a>
                       <Link
                         href={`/profile/${item.user_id}`}
-                        className="inline-flex items-center justify-center rounded-xl border border-[rgba(19,21,18,0.14)] bg-[#f7f9f2] px-3.5 py-2.5 text-xs font-extrabold text-[#131512] no-underline"
+                        className="inline-flex items-center justify-center rounded-full border border-[rgba(19,21,18,0.14)] bg-[#f7f9f2] px-4 py-2.5 text-xs font-extrabold text-[#131512] hover:bg-[#eff4e4] no-underline"
                       >
                         Profile
                       </Link>
@@ -247,6 +321,16 @@ export default function SpotlightsPage() {
             })}
           </div>
         )}
+
+        {/* Mobile Floating Action Button (Icon-only) */}
+        <button
+          type="button"
+          onClick={openCreateModal}
+          aria-label="Submit Spotlight"
+          className="fixed bottom-20 right-4 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-[#c5eb52] text-[#131512] shadow-lg border border-[rgba(19,21,18,0.12)] sm:hidden cursor-pointer"
+        >
+          <FilledIcon name="add" size={26} />
+        </button>
 
         {totalPages > 1 && (
           <div className="mt-6 flex items-center justify-center gap-3">

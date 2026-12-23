@@ -40,6 +40,12 @@ export async function POST(req: NextRequest) {
       const buf = Buffer.from(await file.arrayBuffer());
       coverUrl = await uploadBufferToCloudinary(buf, "srm_match/spotlights");
     }
+    if (!coverUrl) {
+      return NextResponse.json(
+        { success: false, error: "A cover photo is required for your spotlight." },
+        { status: 400 }
+      );
+    }
 
     await db
       .update(homeCampusSpotlight)

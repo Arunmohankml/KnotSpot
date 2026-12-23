@@ -40,12 +40,15 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    let coverUrl = "";
     const file = form.get("cover_image") as File | null;
-    if (file && file.size > 0) {
-      const buf = Buffer.from(await file.arrayBuffer());
-      coverUrl = await uploadBufferToCloudinary(buf, "srm_match/spotlights");
+    if (!file || file.size === 0) {
+      return NextResponse.json(
+        { success: false, error: "A cover photo is required to post a spotlight." },
+        { status: 400 }
+      );
     }
+    const buf = Buffer.from(await file.arrayBuffer());
+    const coverUrl = await uploadBufferToCloudinary(buf, "srm_match/spotlights");
 
     await db.insert(homeCampusSpotlight).values({
       userId: user.id,

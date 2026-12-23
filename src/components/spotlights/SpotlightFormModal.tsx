@@ -77,6 +77,10 @@ export function SpotlightFormModal({
       showAlert("Please enter an Instagram handle or website URL.");
       return;
     }
+    if (!coverFile && !coverPreview) {
+      showAlert("Please upload a cover photo for your spotlight.");
+      return;
+    }
     setSubmitting(true);
     try {
       const fd = new FormData();
@@ -124,12 +128,12 @@ export function SpotlightFormModal({
         <form onSubmit={handleSubmit} className="space-y-3.5">
           <div>
             <label className="block text-[12px] font-bold text-[#475569] mb-1">
-              Cover Image
+              Cover Photo *
             </label>
             <label className="flex items-center gap-3 p-3 rounded-[14px] border border-dashed border-[rgba(19,21,18,0.22)] bg-[#f7f9f2] cursor-pointer hover:border-[#131512]">
               <FilledIcon name="add_photo_alternate" size={22} className="text-[#466109]" />
               <span className="text-[13px] font-semibold text-[#131512]">
-                {coverFile ? coverFile.name : "Upload cover photo"}
+                {coverFile ? coverFile.name : coverPreview ? "Change cover photo" : "Upload cover photo (required)"}
               </span>
               <input
                 type="file"
