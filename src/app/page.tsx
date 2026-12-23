@@ -416,7 +416,7 @@ export default function HomePage() {
 
         {/* Row 4 Left: Giveaway Card (if active) */}
         {homeData?.giveaway?.is_active && (
-          <section className="px-3 pt-3.5 border-t border-[rgba(19,21,18,0.09)] lg:border-t-0 lg:ks-card lg:p-5 flex flex-col justify-between">
+          <section className="order-5 lg:order-none px-3 pt-3.5 border-t border-[rgba(19,21,18,0.09)] lg:border-t-0 lg:ks-card lg:p-5 flex flex-col justify-between">
             <div className="flex items-start justify-between gap-3 mb-3.5">
               <div className="flex items-center gap-3">
                 <div className="w-11 h-11 rounded-[12px] bg-[#e8f0d6] text-[#131512] flex items-center justify-center shrink-0">
@@ -450,7 +450,7 @@ export default function HomePage() {
 
         {/* Row 4 Right: Spotlights Panel */}
         <section
-          className={`px-3 pt-3.5 border-t border-[rgba(19,21,18,0.09)] lg:border-t-0 lg:ks-card lg:p-5 ${
+          className={`order-6 lg:order-none px-3 pt-3.5 border-t border-[rgba(19,21,18,0.09)] lg:border-t-0 lg:ks-card lg:p-5 ${
             homeData?.giveaway?.is_active ? "" : "lg:col-span-2"
           }`}
         >
@@ -558,7 +558,7 @@ export default function HomePage() {
         </section>
 
         {/* Row 5 Left: Latest Confession */}
-        <section className="px-3 pt-3.5 border-t border-[rgba(19,21,18,0.09)] lg:border-t-0 lg:ks-card lg:p-5">
+        <section className="order-7 lg:order-none px-3 pt-3.5 border-t border-[rgba(19,21,18,0.09)] lg:border-t-0 lg:ks-card lg:p-5">
           <div className="flex items-center justify-between gap-2.5 mb-3">
             <h2 className="inline-flex items-center gap-2 text-[17px] font-extrabold tracking-tight text-[#131512]">
               <FilledIcon name="record_voice_over" size={20} className="text-[#466109]" />
@@ -607,7 +607,7 @@ export default function HomePage() {
         </section>
 
         {/* Row 5 Right: Updates / Announcements */}
-        <section className="px-3 pt-3.5 border-t border-[rgba(19,21,18,0.09)] lg:border-t-0 lg:ks-card lg:p-5">
+        <section className="order-8 lg:order-none px-3 pt-3.5 border-t border-[rgba(19,21,18,0.09)] lg:border-t-0 lg:ks-card lg:p-5">
           <div className="flex items-center justify-between gap-2.5 mb-3">
             <h2 className="inline-flex items-center gap-2 text-[17px] font-extrabold tracking-tight text-[#131512]">
               <FilledIcon name="campaign" size={20} className="text-[#466109]" />
