@@ -1438,17 +1438,14 @@ export default function EditProfilePage() {
                   {movies.length > 0 && (
                     <div className="mt-3 grid grid-cols-3 gap-2.5">
                       {movies.map((m) => (
-                        <div
-                          key={m.id}
-                          className="relative rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-2"
-                        >
+                        <div key={m.id} title={m.title} className="relative">
                           <button
                             type="button"
                             onClick={() => {
                               setMovies(movies.filter((x) => x.id !== m.id));
                               setDirty(true);
                             }}
-                            className="absolute right-3 top-3 z-10 flex h-6 w-6 items-center justify-center rounded-full bg-[#131512]/80 text-white hover:bg-[#dc2626] cursor-pointer"
+                            className="absolute right-1.5 top-1.5 z-10 flex h-6 w-6 items-center justify-center rounded-full bg-[#131512]/80 text-white hover:bg-[#dc2626] cursor-pointer"
                             aria-label={`Remove ${m.title}`}
                           >
                             <FilledIcon name="close" size={14} />
@@ -1457,16 +1454,8 @@ export default function EditProfilePage() {
                             src={m.poster_url}
                             alt={m.title}
                             kind="movie"
-                            className="aspect-square w-full rounded-xl"
+                            className="aspect-square w-full rounded-2xl"
                           />
-                          <p className="mt-1.5 truncate text-xs font-extrabold text-[var(--ink)]">
-                            {m.title}
-                          </p>
-                          {m.release_year && (
-                            <p className="truncate text-[10px] font-bold text-[var(--muted)]">
-                              {m.release_year}
-                            </p>
-                          )}
                         </div>
                       ))}
                     </div>
@@ -1519,7 +1508,8 @@ export default function EditProfilePage() {
                       {songs.map((s) => (
                         <div
                           key={s.id}
-                          className="relative rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-2"
+                          title={s.artist ? `${s.title} — ${s.artist}` : s.title}
+                          className="relative"
                         >
                           <button
                             type="button"
@@ -1527,7 +1517,7 @@ export default function EditProfilePage() {
                               setSongs(songs.filter((x) => x.id !== s.id));
                               setDirty(true);
                             }}
-                            className="absolute right-3 top-3 z-10 flex h-6 w-6 items-center justify-center rounded-full bg-[#131512]/80 text-white hover:bg-[#dc2626] cursor-pointer"
+                            className="absolute right-1.5 top-1.5 z-10 flex h-6 w-6 items-center justify-center rounded-full bg-[#131512]/80 text-white hover:bg-[#dc2626] cursor-pointer"
                             aria-label={`Remove ${s.title}`}
                           >
                             <FilledIcon name="close" size={14} />
@@ -1536,16 +1526,8 @@ export default function EditProfilePage() {
                             src={s.artwork_url}
                             alt={s.title}
                             kind="song"
-                            className="aspect-square w-full rounded-xl"
+                            className="aspect-square w-full rounded-2xl"
                           />
-                          <p className="mt-1.5 truncate text-xs font-extrabold text-[var(--ink)]">
-                            {s.title}
-                          </p>
-                          {s.artist && (
-                            <p className="truncate text-[10px] font-bold text-[var(--muted)]">
-                              {s.artist}
-                            </p>
-                          )}
                         </div>
                       ))}
                     </div>
