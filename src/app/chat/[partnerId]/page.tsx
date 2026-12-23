@@ -16,6 +16,7 @@ interface ChatMessage {
   is_read: boolean;
   timestamp: string;
   reply_to?: { id: number; text: string; sender_name: string } | null;
+  _pending?: boolean;
 }
 
 interface PartnerInfo {
@@ -87,6 +88,7 @@ export default function ChatDetailPage() {
 
   const chatBoxRef = useRef<HTMLDivElement>(null);
   const topSentinelRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
   const initialDoneRef = useRef(false);
   const lastTypingSentRef = useRef(0);
   const typingHideRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -248,14 +250,17 @@ export default function ChatDetailPage() {
   useEffect(() => {
     const id = setInterval(async () => {
       try {
-        const lastId = messages.length > 0 ? messages[messages.length - 1].id : 0;
+        const realMsgs = messages.filter((m) => m.id > 0);
+        const lastId = realMsgs.length > 0 ? realMsgs[realMsgs.length - 1].id : 0;
         const res = await fetch(`/api/chat/${partnerId}?after=${lastId}&sync=1`);
         const data = await res.json();
         if (!data.success) return;
         const incoming: ChatMessage[] = data.messages || [];
         const allIdSet = data.all_ids ? new Set<number>(data.all_ids) : null;
         setMessages((prev) => {
-          const next = allIdSet ? prev.filter((m) => allIdSet.has(m.id)) : [...prev];
+          const next = allIdSet
+            ? prev.filter((m) => m._pending || allIdSet.has(m.id))
+            : [...prev];
           for (const m of incoming) {
             if (!next.some((x) => x.id === m.id)) next.push(m);
           }
@@ -271,14 +276,48 @@ export default function ChatDetailPage() {
   const sendMessage = async (overrideText?: string) => {
     const bodyText = (overrideText ?? text).trim();
     if (!bodyText && !imageFile) return;
-    setSending(true);
+
+    const currentReply = replyTo;
+    const currentImageFile = imageFile;
+    const currentImagePreview = imagePreview;
+    const tempId = -Date.now() - Math.floor(Math.random() * 1000);
+
+    const optimistic: ChatMessage = {
+      id: tempId,
+      text: bodyText,
+      image: currentImagePreview || null,
+      sender_id: 0,
+      is_mine: true,
+      is_read: false,
+      timestamp: new Date().toISOString(),
+      reply_to: currentReply
+        ? {
+            id: currentReply.id,
+            text: currentReply.text,
+            sender_name: currentReply.is_mine ? "You" : partner?.name || "Them",
+          }
+        : null,
+      _pending: true,
+    };
+
+    setMessages((prev) => [...prev, optimistic]);
+    if (!overrideText) {
+      setText("");
+      if (inputRef.current) inputRef.current.style.height = "auto";
+    }
+    setReplyTo(null);
+    setImageFile(null);
+    setImagePreview("");
+    scrollToBottom();
+    inputRef.current?.focus();
+
     try {
       let res: Response;
-      if (imageFile) {
+      if (currentImageFile) {
         const fd = new FormData();
         fd.append("text", bodyText);
-        if (replyTo) fd.append("parent_id", String(replyTo.id));
-        fd.append("image", imageFile);
+        if (currentReply) fd.append("parent_id", String(currentReply.id));
+        fd.append("image", currentImageFile);
         res = await fetch(`/api/chat/${partnerId}`, { method: "POST", body: fd });
       } else {
         res = await fetch(`/api/chat/${partnerId}`, {
@@ -286,25 +325,25 @@ export default function ChatDetailPage() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             text: bodyText,
-            parent_id: replyTo?.id ?? null,
+            parent_id: currentReply?.id ?? null,
           }),
         });
       }
       const data = await res.json();
       if (data.success && data.message) {
-        setMessages((prev) =>
-          prev.some((m) => m.id === data.message.id) ? prev : [...prev, data.message]
-        );
-        if (!overrideText) setText("");
-        setReplyTo(null);
-        setImageFile(null);
-        setImagePreview("");
-        scrollToBottom();
+        setMessages((prev) => {
+          const withoutDup = prev.filter((m) => m.id !== data.message.id);
+          return withoutDup.map((m) => (m.id === tempId ? data.message : m));
+        });
       } else {
+        setMessages((prev) => prev.filter((m) => m.id !== tempId));
+        if (!overrideText && bodyText) setText(bodyText);
         showAlert(data.error || "Could not send message.");
       }
-    } finally {
-      setSending(false);
+    } catch {
+      setMessages((prev) => prev.filter((m) => m.id !== tempId));
+      if (!overrideText && bodyText) setText(bodyText);
+      showAlert("Could not send message.");
     }
   };
 
@@ -654,7 +693,9 @@ export default function ChatDetailPage() {
                       onTouchEnd={() => {
                         if (longPressTimerRef.current) clearTimeout(longPressTimerRef.current);
                       }}
-                      className={`max-w-[82%] sm:max-w-[65%] rounded-[18px] px-3.5 py-2.5 select-none ${
+                      className={`max-w-[82%] sm:max-w-[65%] rounded-[18px] px-3.5 py-2.5 select-none transition-opacity duration-200 ${
+                        m._pending ? "opacity-55" : "opacity-100"
+                      } ${
                         m.is_mine
                           ? "bg-[#131512] text-[#e8f0d6] rounded-br-[4px]"
                           : "bg-white text-[#131512] rounded-bl-[4px] border border-[rgba(19,21,18,0.09)]"
@@ -823,6 +864,7 @@ export default function ChatDetailPage() {
           </button>
 
           <textarea
+            ref={inputRef}
             autoFocus
             rows={1}
             value={text}
@@ -842,7 +884,7 @@ export default function ChatDetailPage() {
 
           <button
             type="submit"
-            disabled={sending || (!text.trim() && !imageFile)}
+            disabled={!text.trim() && !imageFile}
             className="w-10 h-10 rounded-full bg-[#c5eb52] text-[#131512] border border-[rgba(19,21,18,0.12)] flex items-center justify-center shrink-0 cursor-pointer disabled:opacity-40"
           >
             <FilledIcon name="send" size={19} />
