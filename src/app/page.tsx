@@ -50,6 +50,12 @@ interface HomePayload {
     note: string;
     cover_image: string;
   }>;
+  ads?: Array<{
+    id: number;
+    title: string;
+    image_url: string;
+    link_url: string;
+  }>;
   latest_confession: {
     id: number;
     content: string;
@@ -627,6 +633,43 @@ export default function HomePage() {
             </div>
           </Link>
         </section>
+
+        {/* Ad Showcase Area */}
+        {(homeData?.ads?.length ?? 0) > 0 && (
+          <section className="lg:col-span-2 order-9 lg:order-none px-3 py-3 lg:px-0 lg:py-0">
+            <div className="flex items-center justify-between gap-2 mb-2.5">
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#555d4e]">
+                <FilledIcon name="campaign" size={15} className="text-[#466109]" />
+                Featured Showcase
+              </span>
+            </div>
+            <div className="flex gap-3 overflow-x-auto scrollbar-hide snap-x snap-mandatory sm:grid sm:grid-cols-2 lg:grid-cols-3 sm:overflow-visible">
+              {(homeData?.ads || []).map((ad) => (
+                <a
+                  key={ad.id}
+                  href={ad.link_url || "#"}
+                  target={ad.link_url?.startsWith("http") ? "_blank" : undefined}
+                  rel={ad.link_url?.startsWith("http") ? "noopener noreferrer" : undefined}
+                  className="group min-w-[82%] sm:min-w-0 snap-start relative block h-[140px] sm:h-[156px] rounded-[18px] overflow-hidden border border-[rgba(19,21,18,0.1)] bg-white no-underline transition-all duration-200 hover:-translate-y-0.5 hover:border-[rgba(19,21,18,0.28)]"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={ad.image_url}
+                    alt={ad.title || "Featured"}
+                    className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                  />
+                  {ad.title && (
+                    <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/30 to-transparent px-3.5 py-2.5">
+                      <p className="truncate text-[13px] font-extrabold text-white">
+                        {ad.title}
+                      </p>
+                    </div>
+                  )}
+                </a>
+              ))}
+            </div>
+          </section>
+        )}
       </div>
 
       <SpotlightFormModal

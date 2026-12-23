@@ -10,6 +10,7 @@ import { db } from "@/lib/db";
 import {
   authUser,
   homeAnnouncement,
+  homeAdvertisement,
   homeCampusSpotlight,
   homeConfession,
   homeConfessionComment,
@@ -67,6 +68,7 @@ export async function GET() {
     unreadChatRow,
     acceptedMatchRows,
     pendingMatchRows,
+    activeAds,
   ] = await Promise.all([
     db.select({ count: sql<number>`count(*)::int` }).from(authUser),
     db
@@ -139,6 +141,12 @@ export async function GET() {
           )
         )
       ),
+    db
+      .select()
+      .from(homeAdvertisement)
+      .where(eq(homeAdvertisement.isActive, true))
+      .orderBy(asc(homeAdvertisement.order), desc(homeAdvertisement.createdAt))
+      .limit(6),
   ]);
 
   const friendIds = Array.from(
@@ -347,6 +355,12 @@ export async function GET() {
       timer_end_time: gw?.timerEndTime ? gw.timerEndTime.toISOString() : null,
     },
     spotlights: spotlightsHydrated,
+    ads: activeAds.map((a) => ({
+      id: a.id,
+      title: a.title,
+      image_url: a.imageUrl,
+      link_url: a.linkUrl,
+    })),
     latest_confession: latestConfessionData,
     latest_announcement: latestAnnouncements[0]
       ? {
