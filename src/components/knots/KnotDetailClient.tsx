@@ -420,6 +420,30 @@ export function KnotDetailClient({ postId }: { postId: string }) {
                 <FilledIcon name="reply" size={14} />
                 Reply
               </button>
+              {totalReplies > 0 && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setExpandedReplyIds((prev) => ({
+                      ...prev,
+                      [node.id]: !isExpanded,
+                    }))
+                  }
+                  className="inline-flex items-center gap-1 rounded-full bg-[#e8f0d6] px-2.5 py-1 text-[11px] font-extrabold text-[#466109] hover:text-[#131512] cursor-pointer"
+                >
+                  <FilledIcon
+                    name={isExpanded ? "expand_less" : "expand_more"}
+                    size={14}
+                  />
+                  {isExpanded
+                    ? totalReplies === 1
+                      ? "Hide reply"
+                      : "Hide replies"
+                    : totalReplies === 1
+                    ? "View reply"
+                    : `View ${totalReplies} replies`}
+                </button>
+              )}
             </div>
           )}
 
@@ -452,49 +476,11 @@ export function KnotDetailClient({ postId }: { postId: string }) {
           )}
         </div>
 
-        {/* Children: hidden behind "View reply" until clicked, then smoothly expand with knot line */}
-        {totalReplies > 0 && (
-          <div className="relative">
-            {!isExpanded ? (
-              <div className="relative mt-2 pl-6 sm:pl-8">
-                <div className="pointer-events-none absolute left-2 sm:left-3 top-0 h-3.5 w-3.5 sm:w-4 rounded-bl-[10px] border-b-2 border-l-2 border-[rgba(19,21,18,0.22)]" />
-                <button
-                  type="button"
-                  onClick={() =>
-                    setExpandedReplyIds((prev) => ({
-                      ...prev,
-                      [node.id]: true,
-                    }))
-                  }
-                  className="inline-flex items-center gap-1.5 py-1 text-xs font-extrabold text-[#466109] hover:text-[#131512] cursor-pointer"
-                >
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#9dc236]" />
-                  <span>
-                    {totalReplies === 1 ? "View reply" : `View ${totalReplies} replies`}
-                  </span>
-                </button>
-              </div>
-            ) : (
-              <div className="animate-[fadeIn_0.22s_ease]">
-                {node.replies.map((child, idx) =>
-                  renderComment(child, idx === node.replies.length - 1)
-                )}
-                <div className="relative mt-1.5 pl-6 sm:pl-8">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setExpandedReplyIds((prev) => ({
-                        ...prev,
-                        [node.id]: false,
-                      }))
-                    }
-                    className="inline-flex items-center gap-1 py-1 text-[11px] font-extrabold text-[#555d4e] hover:text-[#131512] cursor-pointer"
-                  >
-                    <FilledIcon name="expand_less" size={15} />
-                    {totalReplies === 1 ? "Hide reply" : "Hide replies"}
-                  </button>
-                </div>
-              </div>
+        {/* Children: hidden until "View reply" in action row is clicked, then smoothly expand with knot line */}
+        {totalReplies > 0 && isExpanded && (
+          <div className="relative animate-[fadeIn_0.22s_ease]">
+            {node.replies.map((child, idx) =>
+              renderComment(child, idx === node.replies.length - 1)
             )}
           </div>
         )}
