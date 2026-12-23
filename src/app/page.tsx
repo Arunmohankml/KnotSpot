@@ -162,9 +162,9 @@ export default function HomePage() {
 
   return (
     <AppShell>
-      <div className="flex flex-col gap-3.5 lg:grid lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1.15fr)] lg:gap-5 lg:items-start">
+      <div className="flex flex-col gap-2.5 lg:grid lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1.15fr)] lg:gap-5 lg:items-start">
         {/* Mobile Home App Bar */}
-        <header className="sticky top-0 z-30 -mt-1 flex h-13 items-center justify-between gap-2 border-b border-[rgba(19,21,18,0.09)] bg-white/95 px-3 backdrop-blur-md lg:hidden">
+        <header className="sticky top-0 z-30 -mt-1.5 -mb-0.5 flex h-12 items-center justify-between gap-2 border-b border-[rgba(19,21,18,0.09)] bg-white/95 px-3 backdrop-blur-md lg:hidden">
           <div className="flex items-center gap-2">
             <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#c5eb52] text-[#131512] font-heading text-base font-black">
               K
