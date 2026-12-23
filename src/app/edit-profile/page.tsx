@@ -313,17 +313,23 @@ function CourseCardPicker({
         </label>
         <button
           type="button"
-          onClick={() => setOpen((v) => !v)}
-          className="rounded-full bg-[#eff4e4] px-3 py-1 text-[11px] font-extrabold text-[#131512] hover:bg-[#c5eb52] cursor-pointer"
+          onClick={() => {
+            setQuery("");
+            setOpen(true);
+          }}
+          className="rounded-full bg-[#c5eb52] border border-[#9dc236] px-3.5 py-1 text-xs font-extrabold text-[#131512] hover:bg-[#b5df3c] cursor-pointer"
         >
-          {open ? "Done" : course ? "Change" : "Choose"}
+          {course ? "Change" : "Choose Branch"}
         </button>
       </div>
 
       {/* Selected Course Preview Card */}
-      {course && !open && (
+      {course ? (
         <div
-          onClick={() => setOpen(true)}
+          onClick={() => {
+            setQuery("");
+            setOpen(true);
+          }}
           role="button"
           tabIndex={0}
           onKeyDown={(e) => e.key === "Enter" && setOpen(true)}
@@ -349,65 +355,101 @@ function CourseCardPicker({
             <FilledIcon name="edit" size={18} className="text-[#c5eb52]" />
           </div>
         </div>
+      ) : (
+        <button
+          type="button"
+          onClick={() => {
+            setQuery("");
+            setOpen(true);
+          }}
+          className="flex w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-[rgba(19,21,18,0.2)] bg-[var(--bg)] py-5 text-xs font-bold text-[var(--muted)] hover:border-[#131512]/40 cursor-pointer"
+        >
+          <FilledIcon name="school" size={18} className="text-[#466109]" />
+          Tap to search &amp; choose your branch
+        </button>
       )}
 
-      {(open || !course) && (
-        <div className="space-y-2.5">
-          <div className="relative">
-            <FilledIcon
-              name="search"
-              size={17}
-              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#7a8272]"
-            />
-            <input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search branch (e.g. CSE, MBA, Design)..."
-              className="h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] pl-9 pr-3 text-xs font-semibold outline-none focus:border-[#131512]"
-            />
-          </div>
-          <div className="grid max-h-64 grid-cols-2 gap-2.5 overflow-y-auto pr-0.5 sm:grid-cols-3">
-            {filtered.map((c) => {
-              const active = course === c;
-              return (
-                <button
-                  key={c}
-                  type="button"
-                  onClick={() => {
-                    onSelect(c);
-                    setQuery("");
-                    setOpen(false);
-                  }}
-                  className={`group relative h-20 overflow-hidden rounded-2xl border-2 text-left transition active:scale-[0.97] cursor-pointer ${
-                    active
-                      ? "border-[#c5eb52] ring-2 ring-[#c5eb52]/40"
-                      : "border-transparent hover:border-[#131512]/30"
-                  }`}
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={getCourseImage(c)}
-                    alt={c}
-                    loading="lazy"
-                    className="h-full w-full object-cover"
-                  />
-                  <div className={`absolute inset-0 ${active ? "bg-[#131512]/45" : "bg-[#131512]/65"}`} />
-                  {active && (
-                    <span className="absolute right-2 top-2 flex h-5 w-5 items-center justify-center rounded-full bg-[#c5eb52] text-[#131512]">
-                      <FilledIcon name="check" size={13} />
-                    </span>
-                  )}
-                  <div className="absolute inset-x-2.5 bottom-2 flex items-center gap-1.5 text-white">
-                    <FilledIcon
-                      name={getCourseIcon(c)}
-                      size={15}
-                      className={active ? "shrink-0 text-[#c5eb52]" : "shrink-0 text-white/85"}
+      {/* Course Search Modal Window */}
+      {open && (
+        <div
+          className="fixed inset-0 z-[10000] flex items-end justify-center bg-black/55 p-0 sm:items-center sm:p-4"
+          onClick={() => setOpen(false)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="flex max-h-[85vh] w-full max-w-lg flex-col rounded-t-[26px] border border-[rgba(19,21,18,0.12)] bg-white p-4 sm:rounded-[26px] sm:p-5 shadow-2xl"
+          >
+            <div className="mb-3 flex items-center justify-between">
+              <h3 className="font-heading text-base font-extrabold text-[#131512]">
+                Choose Course / Branch
+              </h3>
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
+                className="rounded-full bg-[#eff4e4] px-3.5 py-1.5 text-xs font-extrabold text-[#131512] cursor-pointer"
+              >
+                Close
+              </button>
+            </div>
+
+            <div className="relative mb-3">
+              <FilledIcon
+                name="search"
+                size={18}
+                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#7a8272]"
+              />
+              <input
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                autoFocus
+                placeholder="Search branch (e.g. CSE, MBA, Design...)"
+                className="h-10 w-full rounded-xl border border-[rgba(19,21,18,0.14)] bg-[#f7f9f2] pl-9 pr-3 text-xs font-semibold text-[#131512] outline-none focus:border-[#131512]"
+              />
+            </div>
+
+            <div className="grid flex-1 grid-cols-2 gap-2.5 overflow-y-auto pr-0.5 sm:grid-cols-3">
+              {filtered.map((c) => {
+                const active = course === c;
+                return (
+                  <button
+                    key={c}
+                    type="button"
+                    onClick={() => {
+                      onSelect(c);
+                      setQuery("");
+                      setOpen(false);
+                    }}
+                    className={`group relative h-22 overflow-hidden rounded-2xl border-2 text-left transition active:scale-[0.97] cursor-pointer ${
+                      active
+                        ? "border-[#c5eb52] ring-2 ring-[#c5eb52]/40"
+                        : "border-transparent hover:border-[#131512]/30"
+                    }`}
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={getCourseImage(c)}
+                      alt={c}
+                      loading="lazy"
+                      className="h-full w-full object-cover"
                     />
-                    <span className="truncate text-xs font-extrabold">{c}</span>
-                  </div>
-                </button>
-              );
-            })}
+                    <div className={`absolute inset-0 ${active ? "bg-[#131512]/45" : "bg-[#131512]/65"}`} />
+                    {active && (
+                      <span className="absolute right-2 top-2 flex h-5 w-5 items-center justify-center rounded-full bg-[#c5eb52] text-[#131512]">
+                        <FilledIcon name="check" size={13} />
+                      </span>
+                    )}
+                    <div className="absolute inset-x-2.5 bottom-2 flex items-center gap-1.5 text-white">
+                      <FilledIcon
+                        name={getCourseIcon(c)}
+                        size={15}
+                        className={active ? "shrink-0 text-[#c5eb52]" : "shrink-0 text-white/85"}
+                      />
+                      <span className="truncate text-xs font-extrabold">{c}</span>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>
       )}
