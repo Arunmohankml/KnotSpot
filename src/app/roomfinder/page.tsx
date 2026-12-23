@@ -211,6 +211,15 @@ export default function RoomFinderPage() {
   const [rfDetailsOpen, setRfDetailsOpen] = useState(false);
   const [rfNote, setRfNote] = useState("");
   const [rfFiles, setRfFiles] = useState<File[]>([]);
+  const [rfPreviewUrls, setRfPreviewUrls] = useState<string[]>([]);
+
+  useEffect(() => {
+    const urls = rfFiles.map((f) => URL.createObjectURL(f));
+    setRfPreviewUrls(urls);
+    return () => {
+      urls.forEach((u) => URL.revokeObjectURL(u));
+    };
+  }, [rfFiles]);
 
   // Request Form
   const [rqTitle, setRqTitle] = useState("");
@@ -358,6 +367,7 @@ export default function RoomFinderPage() {
         setRfDetailTags([]);
         setRfDetailsOpen(false);
         setRfNote("");
+        setRfFiles([]);
         void loadData(true);
       } else {
         showToast(data.error || "Could not create listing");
@@ -1293,24 +1303,100 @@ export default function RoomFinderPage() {
               </div>
 
               <div>
-                <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#555d4e] mb-1">
-                  Photos (Up to 5)
-                </label>
-                <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-dashed border-[rgba(19,21,18,0.18)] bg-[#f7f9f2] py-4 text-xs font-extrabold text-[#131512] hover:border-[#466109]">
-                  <FilledIcon name="add_photo_alternate" size={20} className="text-[#466109]" />
-                  <span>
-                    {rfFiles.length > 0
-                      ? `${rfFiles.length} photo(s) selected — tap to change`
-                      : "Tap to upload room photos"}
-                  </span>
-                  <input
-                    type="file"
-                    multiple
-                    accept="image/*"
-                    onChange={(e) => setRfFiles(Array.from(e.target.files || []).slice(0, 5))}
-                    className="hidden"
-                  />
-                </label>
+                <div className="mb-1.5 flex items-center justify-between">
+                  <label className="text-[11px] font-extrabold uppercase tracking-wider text-[#555d4e]">
+                    Photos ({rfFiles.length}/5)
+                  </label>
+                  {rfFiles.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setRfFiles([])}
+                      className="text-[11px] font-extrabold text-[#dc2626] hover:underline cursor-pointer"
+                    >
+                      Clear all
+                    </button>
+                  )}
+                </div>
+
+                {rfFiles.length === 0 ? (
+                  <label className="flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl border-2 border-dashed border-[rgba(19,21,18,0.16)] bg-[#f7f9f2] py-5 text-center transition hover:border-[#466109] hover:bg-[#eff4e4]/60">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#e8f0d6] text-[#466109]">
+                      <FilledIcon name="add_photo_alternate" size={22} />
+                    </div>
+                    <span className="text-xs font-extrabold text-[#131512]">
+                      Tap to upload room photos
+                    </span>
+                    <span className="text-[11px] font-semibold text-[#7a8272]">
+                      Up to 5 photos • First photo is the cover
+                    </span>
+                    <input
+                      type="file"
+                      multiple
+                      accept="image/*"
+                      onChange={(e) => {
+                        const picked = Array.from(e.target.files || []);
+                        if (picked.length > 0) {
+                          setRfFiles((prev) => [...prev, ...picked].slice(0, 5));
+                        }
+                        e.currentTarget.value = "";
+                      }}
+                      className="hidden"
+                    />
+                  </label>
+                ) : (
+                  <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
+                    {rfPreviewUrls.map((src, idx) => (
+                      <div
+                        key={src}
+                        className="group relative aspect-square overflow-hidden rounded-2xl border border-[rgba(19,21,18,0.12)] bg-[#eff4e4]"
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={src}
+                          alt={`Room preview ${idx + 1}`}
+                          className="h-full w-full object-cover"
+                        />
+                        {idx === 0 && (
+                          <span className="absolute bottom-1.5 left-1.5 rounded-full bg-[#131512]/85 px-2 py-0.5 text-[9.5px] font-black text-[#c5eb52]">
+                            Cover
+                          </span>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setRfFiles((prev) => prev.filter((_, i) => i !== idx))
+                          }
+                          aria-label={`Remove photo ${idx + 1}`}
+                          className="absolute right-1.5 top-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-[#131512]/80 text-white transition hover:bg-[#dc2626] active:scale-90 cursor-pointer"
+                        >
+                          <FilledIcon name="close" size={14} />
+                        </button>
+                      </div>
+                    ))}
+
+                    {rfFiles.length < 5 && (
+                      <label className="flex aspect-square cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed border-[rgba(19,21,18,0.18)] bg-[#f7f9f2] text-[#466109] transition hover:border-[#466109] hover:bg-[#eff4e4]">
+                        <FilledIcon name="add_photo_alternate" size={22} />
+                        <span className="text-[10.5px] font-extrabold text-[#131512]">
+                          Add
+                        </span>
+                        <input
+                          type="file"
+                          multiple
+                          accept="image/*"
+                          onChange={(e) => {
+                            const picked = Array.from(e.target.files || []);
+                            if (picked.length > 0) {
+                              setRfFiles((prev) => [...prev, ...picked].slice(0, 5));
+                            }
+                            e.currentTarget.value = "";
+                          }}
+                          className="hidden"
+                        />
+                      </label>
+                    )}
+                  </div>
+                )}
               </div>
             </div>
 
