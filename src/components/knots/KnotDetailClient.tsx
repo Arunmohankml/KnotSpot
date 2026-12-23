@@ -54,6 +54,7 @@ export function KnotDetailClient({ postId }: { postId: string }) {
   } | null>(null);
   const [reportReason, setReportReason] = useState("spam");
   const [reportDetails, setReportDetails] = useState("");
+  const [expandedReplyIds, setExpandedReplyIds] = useState<Record<number, boolean>>({});
 
   const [lightboxSrc, setLightboxSrc] = useState<string | null>(null);
 
@@ -237,18 +238,42 @@ export function KnotDetailClient({ postId }: { postId: string }) {
     }
   };
 
-  const renderComment = (node: KnotCommentNode): React.ReactNode => {
+  const renderComment = (node: KnotCommentNode, isLastChild = true): React.ReactNode => {
     const isEditing = editingCommentId === node.id;
     const isReplying = replyTargetId === node.id;
+    const totalReplies = node.replies?.length || 0;
+    const isExpanded = Boolean(expandedReplyIds[node.id]);
+    const visibleReplies =
+      totalReplies > 1 && !isExpanded ? node.replies.slice(0, 1) : node.replies || [];
+    const hiddenCount = totalReplies > 1 && !isExpanded ? totalReplies - 1 : 0;
 
     return (
       <div
         key={node.id}
-        className={`${
-          node.depth > 0 ? "mt-2 border-l-2 border-[#e8f0d6] pl-2.5 sm:pl-4" : "mt-2.5"
-        }`}
+        className={`relative ${node.depth > 0 ? "mt-2 pl-5 sm:pl-7" : "mt-3"}`}
       >
-        <div className={`${node.depth === 0 ? "border-y border-x-0 sm:border sm:rounded-2xl" : "rounded-xl border"} border-[rgba(19,21,18,0.1)] bg-white px-3 py-3 sm:p-3.5`}>
+        {/* Knotted thread connector for nested replies */}
+        {node.depth > 0 && (
+          <>
+            {/* Vertical trunk line (stops at elbow for last child) */}
+            <div
+              className={`pointer-events-none absolute left-1.5 sm:left-2.5 top-0 w-[2px] bg-[rgba(19,21,18,0.14)] ${
+                isLastChild ? "h-5" : "bottom-0"
+              }`}
+            />
+            {/* Curved elbow + knot dot into the child reply */}
+            <div className="pointer-events-none absolute left-1.5 sm:left-2.5 top-0 h-5 w-3.5 sm:w-4 rounded-bl-[10px] border-b-2 border-l-2 border-[rgba(19,21,18,0.18)]" />
+            <div className="pointer-events-none absolute left-[3px] sm:left-[7px] top-[15px] h-2 w-2 rounded-full bg-[#9dc236] ring-2 ring-[#f7f9f2]" />
+          </>
+        )}
+
+        <div
+          className={`${
+            node.depth === 0
+              ? "border-y border-x-0 sm:border sm:rounded-2xl border-[rgba(19,21,18,0.1)] bg-white px-3 py-3 sm:p-4"
+              : "rounded-2xl border border-[rgba(19,21,18,0.08)] bg-[#f7f9f2]/80 px-3 py-2.5 sm:p-3"
+          }`}
+        >
           <div className="flex items-start justify-between gap-2">
             <div className="flex items-center gap-2">
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -403,9 +428,37 @@ export function KnotDetailClient({ postId }: { postId: string }) {
           )}
         </div>
 
-        {/* Children or Lazy Deep Link */}
-        {node.replies && node.replies.length > 0 && (
-          <div>{node.replies.map((child) => renderComment(child))}</div>
+        {/* Children (collapse >1 reply until expanded) or Lazy Deep Link */}
+        {totalReplies > 0 && (
+          <div className="relative">
+            {visibleReplies.map((child, idx) =>
+              renderComment(child, idx === visibleReplies.length - 1 && hiddenCount === 0)
+            )}
+
+            {totalReplies > 1 && (
+              <div className="relative mt-2 pl-5 sm:pl-7">
+                <div className="pointer-events-none absolute left-1.5 sm:left-2.5 top-0 h-4 w-3.5 sm:w-4 rounded-bl-[10px] border-b-2 border-l-2 border-[rgba(19,21,18,0.18)]" />
+                <button
+                  type="button"
+                  onClick={() =>
+                    setExpandedReplyIds((prev) => ({
+                      ...prev,
+                      [node.id]: !prev[node.id],
+                    }))
+                  }
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[rgba(19,21,18,0.12)] bg-[#eff4e4] px-3 py-1 text-[11px] font-extrabold text-[#466109] hover:bg-[#c5eb52] hover:text-[#131512] cursor-pointer"
+                >
+                  <FilledIcon
+                    name={isExpanded ? "expand_less" : "subdirectory_arrow_right"}
+                    size={15}
+                  />
+                  {isExpanded
+                    ? `Hide ${totalReplies - 1} ${totalReplies - 1 === 1 ? "reply" : "replies"}`
+                    : `Expand ${hiddenCount} more ${hiddenCount === 1 ? "reply" : "replies"}`}
+                </button>
+              </div>
+            )}
+          </div>
         )}
         {node.depth >= 3 && node.reply_count > 0 && (
           <Link
