@@ -102,9 +102,9 @@ export default function RoomFinderPage() {
   // Room Form
   const [rfCampus, setRfCampus] = useState("");
   const [rfLocation, setRfLocation] = useState("");
-  const [rfDistance, setRfDistance] = useState("");
-  const [rfRent, setRfRent] = useState("");
-  const [rfAdvance, setRfAdvance] = useState("");
+  const [rfDistance, setRfDistance] = useState("1 km");
+  const [rfRent, setRfRent] = useState("8500");
+  const [rfAdvance, setRfAdvance] = useState("15000");
   const [rfType, setRfType] = useState("shared");
   const [rfFurnished, setRfFurnished] = useState("semi");
   const [rfCurrOcc, setRfCurrOcc] = useState("1");
@@ -897,31 +897,54 @@ export default function RoomFinderPage() {
               </div>
 
               {/* Rent & Deposit */}
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#555d4e] mb-1">
-                    Monthly Rent (₹) *
-                  </label>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="rounded-2xl border border-[rgba(19,21,18,0.1)] bg-[#f7f9f2] p-3">
+                  <div className="flex items-center justify-between mb-2">
+                    <label className="text-[11px] font-extrabold uppercase tracking-wider text-[#555d4e]">
+                      Monthly Rent *
+                    </label>
+                    <span className="rounded-full bg-[#131512] px-2.5 py-0.5 text-xs font-black text-[#c5eb52]">
+                      ₹{Number(rfRent || 0).toLocaleString("en-IN")}
+                    </span>
+                  </div>
                   <input
-                    required
-                    type="number"
-                    value={rfRent}
+                    type="range"
+                    min={0}
+                    max={50000}
+                    step={500}
+                    value={Math.min(50000, Math.max(0, Number(rfRent || 0)))}
                     onChange={(e) => setRfRent(e.target.value)}
-                    placeholder="e.g. 8500"
-                    className="h-11 w-full rounded-xl border border-[rgba(19,21,18,0.14)] bg-[#f7f9f2] px-3.5 text-sm font-semibold text-[#131512] placeholder-[#7a8272] outline-none focus:border-[#131512]"
+                    className="w-full accent-[#131512] cursor-pointer"
                   />
+                  <div className="mt-1 flex justify-between text-[10px] font-bold text-[#7a8272]">
+                    <span>₹0</span>
+                    <span>₹25k</span>
+                    <span>₹50,000</span>
+                  </div>
                 </div>
-                <div>
-                  <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#555d4e] mb-1">
-                    Security Deposit (₹)
-                  </label>
+                <div className="rounded-2xl border border-[rgba(19,21,18,0.1)] bg-[#f7f9f2] p-3">
+                  <div className="flex items-center justify-between mb-2">
+                    <label className="text-[11px] font-extrabold uppercase tracking-wider text-[#555d4e]">
+                      Security Deposit
+                    </label>
+                    <span className="rounded-full bg-white border border-[rgba(19,21,18,0.12)] px-2.5 py-0.5 text-xs font-black text-[#131512]">
+                      ₹{Number(rfAdvance || 0).toLocaleString("en-IN")}
+                    </span>
+                  </div>
                   <input
-                    type="number"
-                    value={rfAdvance}
+                    type="range"
+                    min={0}
+                    max={200000}
+                    step={1000}
+                    value={Math.min(200000, Math.max(0, Number(rfAdvance || 0)))}
                     onChange={(e) => setRfAdvance(e.target.value)}
-                    placeholder="e.g. 15000"
-                    className="h-11 w-full rounded-xl border border-[rgba(19,21,18,0.14)] bg-[#f7f9f2] px-3.5 text-sm font-semibold text-[#131512] placeholder-[#7a8272] outline-none focus:border-[#131512]"
+                    className="w-full accent-[#131512] cursor-pointer"
                   />
+                  <div className="mt-1 flex justify-between text-[10px] font-bold text-[#7a8272]">
+                    <span>₹0</span>
+                    <span>₹1L</span>
+                    <span>₹2L</span>
+                  </div>
                 </div>
               </div>
 
@@ -982,42 +1005,84 @@ export default function RoomFinderPage() {
                   <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#555d4e] mb-1">
                     Current Occupants
                   </label>
-                  <input
-                    type="number"
-                    min={0}
-                    value={rfCurrOcc}
-                    onChange={(e) => setRfCurrOcc(e.target.value)}
-                    placeholder="e.g. 2"
-                    className="h-11 w-full rounded-xl border border-[rgba(19,21,18,0.14)] bg-[#f7f9f2] px-3.5 text-sm font-semibold text-[#131512] placeholder-[#7a8272] outline-none"
-                  />
+                  <div className="flex h-11 items-center justify-between rounded-xl border border-[rgba(19,21,18,0.14)] bg-[#f7f9f2] px-2">
+                    <button
+                      type="button"
+                      onClick={() => setRfCurrOcc(String(Math.max(0, (parseInt(rfCurrOcc || "0", 10) || 0) - 1)))}
+                      className="flex h-8 w-8 items-center justify-center rounded-lg bg-white text-base font-black text-[#131512] shadow-sm transition active:scale-90 cursor-pointer"
+                      aria-label="Decrease current occupants"
+                    >
+                      −
+                    </button>
+                    <span className="text-sm font-black text-[#131512]">
+                      {parseInt(rfCurrOcc || "0", 10) || 0}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setRfCurrOcc(String(Math.min(10, (parseInt(rfCurrOcc || "0", 10) || 0) + 1)))}
+                      className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#131512] text-base font-black text-[#c5eb52] shadow-sm transition active:scale-90 cursor-pointer"
+                      aria-label="Increase current occupants"
+                    >
+                      +
+                    </button>
+                  </div>
                 </div>
                 <div>
                   <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#555d4e] mb-1">
                     Spots Needed *
                   </label>
-                  <input
-                    type="number"
-                    min={1}
-                    value={rfNeedOcc}
-                    onChange={(e) => setRfNeedOcc(e.target.value)}
-                    placeholder="e.g. 1"
-                    className="h-11 w-full rounded-xl border border-[rgba(19,21,18,0.14)] bg-[#f7f9f2] px-3.5 text-sm font-semibold text-[#131512] placeholder-[#7a8272] outline-none"
-                  />
+                  <div className="flex h-11 items-center justify-between rounded-xl border border-[rgba(19,21,18,0.14)] bg-[#f7f9f2] px-2">
+                    <button
+                      type="button"
+                      onClick={() => setRfNeedOcc(String(Math.max(1, (parseInt(rfNeedOcc || "1", 10) || 1) - 1)))}
+                      className="flex h-8 w-8 items-center justify-center rounded-lg bg-white text-base font-black text-[#131512] shadow-sm transition active:scale-90 cursor-pointer"
+                      aria-label="Decrease spots needed"
+                    >
+                      −
+                    </button>
+                    <span className="text-sm font-black text-[#131512]">
+                      {parseInt(rfNeedOcc || "1", 10) || 1}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setRfNeedOcc(String(Math.min(10, (parseInt(rfNeedOcc || "1", 10) || 1) + 1)))}
+                      className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#131512] text-base font-black text-[#c5eb52] shadow-sm transition active:scale-90 cursor-pointer"
+                      aria-label="Increase spots needed"
+                    >
+                      +
+                    </button>
+                  </div>
                 </div>
               </div>
 
               {/* Distance & Move-in Date */}
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#555d4e] mb-1">
-                    Distance to Campus
-                  </label>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="rounded-2xl border border-[rgba(19,21,18,0.1)] bg-[#f7f9f2] p-3">
+                  <div className="flex items-center justify-between mb-2">
+                    <label className="text-[11px] font-extrabold uppercase tracking-wider text-[#555d4e]">
+                      Distance to Campus
+                    </label>
+                    <span className="rounded-full bg-white border border-[rgba(19,21,18,0.12)] px-2.5 py-0.5 text-xs font-black text-[#131512]">
+                      {rfDistance || "1 km"}
+                    </span>
+                  </div>
                   <input
-                    value={rfDistance}
-                    onChange={(e) => setRfDistance(e.target.value)}
-                    placeholder="e.g. 500m / 1.2km"
-                    className="h-11 w-full rounded-xl border border-[rgba(19,21,18,0.14)] bg-[#f7f9f2] px-3.5 text-sm font-semibold text-[#131512] placeholder-[#7a8272] outline-none"
+                    type="range"
+                    min={0}
+                    max={20}
+                    step={0.5}
+                    value={Math.min(20, Math.max(0, parseFloat(rfDistance) || 0))}
+                    onChange={(e) => {
+                      const v = parseFloat(e.target.value);
+                      setRfDistance(v >= 20 ? "20+ km" : `${v} km`);
+                    }}
+                    className="w-full accent-[#131512] cursor-pointer"
                   />
+                  <div className="mt-1 flex justify-between text-[10px] font-bold text-[#7a8272]">
+                    <span>0 km</span>
+                    <span>10 km</span>
+                    <span>20+ km</span>
+                  </div>
                 </div>
                 <div>
                   <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#555d4e] mb-1">
@@ -1161,32 +1226,54 @@ export default function RoomFinderPage() {
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#555d4e] mb-1">
-                    Min Budget (₹) *
-                  </label>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="rounded-2xl border border-[rgba(19,21,18,0.1)] bg-[#f7f9f2] p-3">
+                  <div className="flex items-center justify-between mb-2">
+                    <label className="text-[11px] font-extrabold uppercase tracking-wider text-[#555d4e]">
+                      Min Budget *
+                    </label>
+                    <span className="rounded-full bg-white border border-[rgba(19,21,18,0.12)] px-2.5 py-0.5 text-xs font-black text-[#131512]">
+                      ₹{Number(rqMinRent || 0).toLocaleString("en-IN")}
+                    </span>
+                  </div>
                   <input
-                    required
-                    type="number"
-                    value={rqMinRent}
+                    type="range"
+                    min={0}
+                    max={50000}
+                    step={500}
+                    value={Math.min(50000, Math.max(0, Number(rqMinRent || 0)))}
                     onChange={(e) => setRqMinRent(e.target.value)}
-                    placeholder="e.g. 5000"
-                    className="h-11 w-full rounded-xl border border-[rgba(19,21,18,0.14)] bg-[#f7f9f2] px-3.5 text-sm font-semibold text-[#131512] placeholder-[#7a8272] outline-none"
+                    className="w-full accent-[#131512] cursor-pointer"
                   />
+                  <div className="mt-1 flex justify-between text-[10px] font-bold text-[#7a8272]">
+                    <span>₹0</span>
+                    <span>₹25k</span>
+                    <span>₹50k</span>
+                  </div>
                 </div>
-                <div>
-                  <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#555d4e] mb-1">
-                    Max Budget (₹) *
-                  </label>
+                <div className="rounded-2xl border border-[rgba(19,21,18,0.1)] bg-[#f7f9f2] p-3">
+                  <div className="flex items-center justify-between mb-2">
+                    <label className="text-[11px] font-extrabold uppercase tracking-wider text-[#555d4e]">
+                      Max Budget *
+                    </label>
+                    <span className="rounded-full bg-[#131512] px-2.5 py-0.5 text-xs font-black text-[#c5eb52]">
+                      ₹{Number(rqMaxRent || 0).toLocaleString("en-IN")}
+                    </span>
+                  </div>
                   <input
-                    required
-                    type="number"
-                    value={rqMaxRent}
+                    type="range"
+                    min={0}
+                    max={50000}
+                    step={500}
+                    value={Math.min(50000, Math.max(0, Number(rqMaxRent || 0)))}
                     onChange={(e) => setRqMaxRent(e.target.value)}
-                    placeholder="e.g. 9000"
-                    className="h-11 w-full rounded-xl border border-[rgba(19,21,18,0.14)] bg-[#f7f9f2] px-3.5 text-sm font-semibold text-[#131512] placeholder-[#7a8272] outline-none"
+                    className="w-full accent-[#131512] cursor-pointer"
                   />
+                  <div className="mt-1 flex justify-between text-[10px] font-bold text-[#7a8272]">
+                    <span>₹0</span>
+                    <span>₹25k</span>
+                    <span>₹50k</span>
+                  </div>
                 </div>
               </div>
 

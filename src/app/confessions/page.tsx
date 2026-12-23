@@ -67,6 +67,7 @@ function ConfessionsInner() {
   const [submitting, setSubmitting] = useState(false);
   const [knotsPrompt, setKnotsPrompt] = useState<KnotsSuggestionResult | null>(null);
   const [lightboxSrc, setLightboxSrc] = useState<string | null>(null);
+  const [openReactionId, setOpenReactionId] = useState<number | null>(null);
 
   const orgOptions = [
     { value: "", label: "All Campuses" },
@@ -582,21 +583,28 @@ function ConfessionsInner() {
 
                     <div className="mt-auto pt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[rgba(19,21,18,0.08)]">
                       <div className="flex items-center gap-1.5 flex-wrap">
-                        {CONF_REACTIONS.map((rx) => {
+                        {CONF_REACTIONS.filter((rx) => {
+                          const count =
+                            item.reactions?.[rx.key] ??
+                            (rx.key === "heart" ? item.likes_count : 0);
+                          return count > 0 || item.user_reaction === rx.key;
+                        }).map((rx) => {
                           const active = item.user_reaction === rx.key;
-                          const count = item.reactions?.[rx.key] ?? (rx.key === "heart" ? item.likes_count : 0);
+                          const count =
+                            item.reactions?.[rx.key] ??
+                            (rx.key === "heart" ? item.likes_count : 0);
                           return (
                             <button
                               key={rx.key}
                               type="button"
                               onClick={() => handleReact(item, rx.key)}
-                              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-extrabold transition-all active:scale-90 cursor-pointer ${
+                              className={`inline-flex items-center gap-1 rounded-full px-2 sm:px-2.5 py-1 text-[11px] sm:text-xs font-extrabold transition-all active:scale-90 cursor-pointer ${
                                 active
                                   ? "bg-[#c5eb52] text-[#131512] ring-1 ring-[#131512]/25"
                                   : "bg-[#eff4e4] text-[#131512] hover:bg-[#e8f0d6]"
                               }`}
                             >
-                              <span className="text-[13px] leading-none">{rx.emoji}</span>
+                              <span className="text-[12px] sm:text-[13px] leading-none">{rx.emoji}</span>
                               {count > 0 && <span>{count}</span>}
                             </button>
                           );
@@ -609,6 +617,41 @@ function ConfessionsInner() {
                           <FilledIcon name="chat_bubble" size={14} />
                           {item.comments_count}
                         </Link>
+
+                        <div className="relative">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setOpenReactionId((prev) => (prev === item.id ? null : item.id))
+                            }
+                            aria-label="Add reaction"
+                            className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[#eff4e4]/80 text-[#7a8272] transition hover:bg-[#e8f0d6] hover:text-[#131512] active:scale-90 cursor-pointer"
+                          >
+                            <FilledIcon name="add_reaction" size={14} />
+                          </button>
+                          {openReactionId === item.id && (
+                            <div className="animate-pop-in absolute bottom-full left-0 mb-2 z-20 flex items-center gap-1 rounded-full border border-[rgba(19,21,18,0.12)] bg-white p-1.5 shadow-[0_10px_28px_rgba(19,21,18,0.14)]">
+                              {CONF_REACTIONS.map((rx) => {
+                                const active = item.user_reaction === rx.key;
+                                return (
+                                  <button
+                                    key={rx.key}
+                                    type="button"
+                                    onClick={() => {
+                                      handleReact(item, rx.key);
+                                      setOpenReactionId(null);
+                                    }}
+                                    className={`flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-full text-[13px] sm:text-[15px] transition active:scale-90 cursor-pointer ${
+                                      active ? "bg-[#c5eb52]" : "hover:bg-[#eff4e4]"
+                                    }`}
+                                  >
+                                    {rx.emoji}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </div>
                       </div>
 
                       <div className="flex items-center gap-2">
