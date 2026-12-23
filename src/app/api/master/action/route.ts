@@ -11,6 +11,7 @@ import {
   homeProfile,
   homeQuestionOption,
   homeQuestionSuggestion,
+  homeQuestionVote,
   homeUserReport,
 } from "@/lib/db/schema";
 import { eq, inArray, or } from "drizzle-orm";
@@ -312,6 +313,16 @@ export async function POST(req: NextRequest) {
               isActive: true,
             })
             .where(eq(homeDailyQuestion.id, existingToday.id));
+          const oldOpts = await db
+            .select({ id: homeQuestionOption.id })
+            .from(homeQuestionOption)
+            .where(eq(homeQuestionOption.questionId, existingToday.id));
+          const oldOptIds = oldOpts.map((o) => o.id);
+          if (oldOptIds.length > 0) {
+            await db
+              .delete(homeQuestionVote)
+              .where(inArray(homeQuestionVote.optionId, oldOptIds));
+          }
           await db
             .delete(homeQuestionOption)
             .where(eq(homeQuestionOption.questionId, existingToday.id));
@@ -354,6 +365,16 @@ export async function POST(req: NextRequest) {
       }
       case "qotd_delete_question": {
         const qid = Number(body.question_id);
+        const oldOpts = await db
+          .select({ id: homeQuestionOption.id })
+          .from(homeQuestionOption)
+          .where(eq(homeQuestionOption.questionId, qid));
+        const oldOptIds = oldOpts.map((o) => o.id);
+        if (oldOptIds.length > 0) {
+          await db
+            .delete(homeQuestionVote)
+            .where(inArray(homeQuestionVote.optionId, oldOptIds));
+        }
         await db.delete(homeQuestionOption).where(eq(homeQuestionOption.questionId, qid));
         await db.delete(homeDailyQuestion).where(eq(homeDailyQuestion.id, qid));
         return NextResponse.json({ success: true });
