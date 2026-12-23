@@ -37,27 +37,43 @@ export async function GET(req: NextRequest) {
   }
 
   const blockedIds = new Set<number>();
-  if (user) {
-    const blocked = await db
+  const [blocked, rows] = await Promise.all([
+    user
+      ? db
+          .select({ blockerId: homeBlockedUser.blockerId, blockedId: homeBlockedUser.blockedId })
+          .from(homeBlockedUser)
+          .where(or(eq(homeBlockedUser.blockerId, user.id), eq(homeBlockedUser.blockedId, user.id)))
+      : Promise.resolve([]),
+    db
       .select()
-      .from(homeBlockedUser)
-      .where(or(eq(homeBlockedUser.blockerId, user.id), eq(homeBlockedUser.blockedId, user.id)));
-    for (const b of blocked) {
-      blockedIds.add(b.blockerId === user.id ? b.blockedId : b.blockerId);
-    }
+      .from(homeRoomRequest)
+      .where(and(...conditions))
+      .orderBy(desc(homeRoomRequest.createdAt)),
+  ]);
+  for (const b of blocked) {
+    if (user) blockedIds.add(b.blockerId === user.id ? b.blockedId : b.blockerId);
   }
-
-  const rows = await db
-    .select()
-    .from(homeRoomRequest)
-    .where(and(...conditions))
-    .orderBy(desc(homeRoomRequest.createdAt));
 
   const uIds = Array.from(new Set(rows.map((r) => r.userId)));
   const [users, profiles] = uIds.length
     ? await Promise.all([
-        db.select().from(authUser).where(inArray(authUser.id, uIds)),
-        db.select().from(homeProfile).where(inArray(homeProfile.userId, uIds)),
+        db
+          .select({ id: authUser.id, email: authUser.email })
+          .from(authUser)
+          .where(inArray(authUser.id, uIds)),
+        db
+          .select({
+            userId: homeProfile.userId,
+            name: homeProfile.name,
+            profilePic: homeProfile.profilePic,
+            isFaceVerified: homeProfile.isFaceVerified,
+            gender: homeProfile.gender,
+            motherTongues: homeProfile.motherTongues,
+            languages: homeProfile.languages,
+            nativePlace: homeProfile.nativePlace,
+          })
+          .from(homeProfile)
+          .where(inArray(homeProfile.userId, uIds)),
       ])
     : [[], []];
   const uMap = new Map(users.map((u) => [u.id, u]));

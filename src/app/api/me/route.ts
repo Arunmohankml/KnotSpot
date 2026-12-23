@@ -24,21 +24,14 @@ export async function GET() {
     });
   }
 
-  let imagesList: Array<{ id: number; image: string; get_image_url: string }> = [];
-  if (user.profile) {
-    const imgs = await db
-      .select()
-      .from(homeProfileImage)
-      .where(eq(homeProfileImage.profileId, user.profile.id))
-      .orderBy(asc(homeProfileImage.createdAt));
-    imagesList = imgs.map((i) => ({
-      id: i.id,
-      image: i.image,
-      get_image_url: getGalleryImageUrl(i.image),
-    }));
-  }
-
-  const [favMovies, favSongs, unreadRow] = await Promise.all([
+  const [imgs, favMovies, favSongs, unreadRow] = await Promise.all([
+    user.profile
+      ? db
+          .select()
+          .from(homeProfileImage)
+          .where(eq(homeProfileImage.profileId, user.profile.id))
+          .orderBy(asc(homeProfileImage.createdAt))
+      : Promise.resolve([]),
     db
       .select()
       .from(homeFavoriteMovie)
@@ -54,6 +47,12 @@ export async function GET() {
       .from(homeMessage)
       .where(and(eq(homeMessage.receiverId, user.id), eq(homeMessage.isRead, false))),
   ]);
+
+  const imagesList = imgs.map((i) => ({
+    id: i.id,
+    image: i.image,
+    get_image_url: getGalleryImageUrl(i.image),
+  }));
 
   return NextResponse.json({
     authenticated: true,

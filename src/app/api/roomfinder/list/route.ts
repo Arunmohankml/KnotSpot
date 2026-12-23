@@ -46,28 +46,29 @@ export async function GET(req: NextRequest) {
 
   const blockedIds = new Set<number>();
   let savedSet = new Set<number>();
-  if (user) {
-    const [blocked, saved] = await Promise.all([
-      db
-        .select()
-        .from(homeBlockedUser)
-        .where(or(eq(homeBlockedUser.blockerId, user.id), eq(homeBlockedUser.blockedId, user.id))),
-      db
-        .select({ listingId: homeSavedRoomListing.listingId })
-        .from(homeSavedRoomListing)
-        .where(eq(homeSavedRoomListing.userId, user.id)),
-    ]);
-    for (const b of blocked) {
-      blockedIds.add(b.blockerId === user.id ? b.blockedId : b.blockerId);
-    }
-    savedSet = new Set(saved.map((s) => s.listingId));
+  const [blocked, saved, rows] = await Promise.all([
+    user
+      ? db
+          .select({ blockerId: homeBlockedUser.blockerId, blockedId: homeBlockedUser.blockedId })
+          .from(homeBlockedUser)
+          .where(or(eq(homeBlockedUser.blockerId, user.id), eq(homeBlockedUser.blockedId, user.id)))
+      : Promise.resolve([]),
+    user
+      ? db
+          .select({ listingId: homeSavedRoomListing.listingId })
+          .from(homeSavedRoomListing)
+          .where(eq(homeSavedRoomListing.userId, user.id))
+      : Promise.resolve([]),
+    db
+      .select()
+      .from(homeRoomListing)
+      .where(and(...conditions))
+      .orderBy(desc(homeRoomListing.createdAt)),
+  ]);
+  for (const b of blocked) {
+    if (user) blockedIds.add(b.blockerId === user.id ? b.blockedId : b.blockerId);
   }
-
-  const rows = await db
-    .select()
-    .from(homeRoomListing)
-    .where(and(...conditions))
-    .orderBy(desc(homeRoomListing.createdAt));
+  savedSet = new Set(saved.map((s) => s.listingId));
 
   const filtered = rows.filter((r) => {
     if (blockedIds.has(r.userId)) return false;
@@ -91,8 +92,23 @@ export async function GET(req: NextRequest) {
           .where(inArray(homeRoomImage.listingId, lIds))
           .orderBy(asc(homeRoomImage.createdAt))
       : [],
-    uIds.length ? db.select().from(authUser).where(inArray(authUser.id, uIds)) : [],
-    uIds.length ? db.select().from(homeProfile).where(inArray(homeProfile.userId, uIds)) : [],
+    uIds.length
+      ? db
+          .select({ id: authUser.id, email: authUser.email })
+          .from(authUser)
+          .where(inArray(authUser.id, uIds))
+      : [],
+    uIds.length
+      ? db
+          .select({
+            userId: homeProfile.userId,
+            name: homeProfile.name,
+            profilePic: homeProfile.profilePic,
+            isFaceVerified: homeProfile.isFaceVerified,
+          })
+          .from(homeProfile)
+          .where(inArray(homeProfile.userId, uIds))
+      : [],
   ]);
 
   const imgMap = new Map<number, string[]>();

@@ -35,6 +35,7 @@ const VALID_CATEGORIES = new Set([
   "information",
   "discussion",
   "resources",
+  "other",
   "",
 ]);
 
@@ -69,12 +70,12 @@ export async function GET(req: NextRequest) {
       const nextSort = VALID_SORTS.has(sort) ? sort : "newest";
       sort = nextSort;
       if (pref) {
-        await db
+        void db
           .update(homeKnotPreference)
           .set({ sort: nextSort, colleges, campuses, updatedAt: new Date() })
           .where(eq(homeKnotPreference.id, pref.id));
       } else {
-        await db.insert(homeKnotPreference).values({
+        void db.insert(homeKnotPreference).values({
           userId: user.id,
           sort: nextSort,
           colleges,
@@ -139,40 +140,59 @@ export async function GET(req: NextRequest) {
     `;
   }
 
-  const countRes = await pool.query(
-    `SELECT COUNT(*)::int AS total FROM home_knotpost p ${whereSql}`,
-    values
-  );
-  const total = Number(countRes.rows[0]?.total || 0);
-  const totalPages = Math.max(1, Math.ceil(total / perPage));
   const offset = (page - 1) * perPage;
-
+  const isHot = sort === "hot";
   const listSql = `
     SELECT
       p.*,
       COALESCE(v.cnt, 0)::int AS upvote_count,
-      COALESCE(c.cnt, 0)::int AS comment_count,
-      COALESCE(rv.cnt, 0)::int AS recent_vote_count,
-      COALESCE(rc.cnt, 0)::int AS recent_comment_count
+      COALESCE(c.cnt, 0)::int AS comment_count
+      ${isHot ? ", COALESCE(rv.cnt, 0)::int AS recent_vote_count, COALESCE(rc.cnt, 0)::int AS recent_comment_count" : ""}
     FROM home_knotpost p
     LEFT JOIN (SELECT post_id, COUNT(*) AS cnt FROM home_knotvote GROUP BY post_id) v ON v.post_id = p.id
     LEFT JOIN (SELECT post_id, COUNT(*) AS cnt FROM home_knotcomment WHERE is_deleted = false GROUP BY post_id) c ON c.post_id = p.id
-    LEFT JOIN (SELECT post_id, COUNT(*) AS cnt FROM home_knotvote WHERE created_at >= NOW() - INTERVAL '7 days' GROUP BY post_id) rv ON rv.post_id = p.id
-    LEFT JOIN (SELECT post_id, COUNT(*) AS cnt FROM home_knotcomment WHERE is_deleted = false AND created_at >= NOW() - INTERVAL '7 days' GROUP BY post_id) rc ON rc.post_id = p.id
+    ${
+      isHot
+        ? `LEFT JOIN (SELECT post_id, COUNT(*) AS cnt FROM home_knotvote WHERE created_at >= NOW() - INTERVAL '7 days' GROUP BY post_id) rv ON rv.post_id = p.id
+           LEFT JOIN (SELECT post_id, COUNT(*) AS cnt FROM home_knotcomment WHERE is_deleted = false AND created_at >= NOW() - INTERVAL '7 days' GROUP BY post_id) rc ON rc.post_id = p.id`
+        : ""
+    }
     ${whereSql}
     ORDER BY ${orderSql}
     LIMIT $${idx} OFFSET $${idx + 1}
   `;
 
-  const rowsRes = await pool.query(listSql, [...values, perPage, offset]);
+  const [countRes, rowsRes] = await Promise.all([
+    pool.query(
+      `SELECT COUNT(*)::int AS total FROM home_knotpost p ${whereSql}`,
+      values
+    ),
+    pool.query(listSql, [...values, perPage, offset]),
+  ]);
+  const total = Number(countRes.rows[0]?.total || 0);
+  const totalPages = Math.max(1, Math.ceil(total / perPage));
   const posts = rowsRes.rows;
 
   const userIds = Array.from(new Set(posts.map((p) => Number(p.user_id))));
   const postIds = posts.map((p) => Number(p.id));
 
   const [users, profiles, userVotes] = await Promise.all([
-    userIds.length ? db.select().from(authUser).where(inArray(authUser.id, userIds)) : [],
-    userIds.length ? db.select().from(homeProfile).where(inArray(homeProfile.userId, userIds)) : [],
+    userIds.length
+      ? db
+          .select({ id: authUser.id, email: authUser.email })
+          .from(authUser)
+          .where(inArray(authUser.id, userIds))
+      : [],
+    userIds.length
+      ? db
+          .select({
+            userId: homeProfile.userId,
+            name: homeProfile.name,
+            profilePic: homeProfile.profilePic,
+          })
+          .from(homeProfile)
+          .where(inArray(homeProfile.userId, userIds))
+      : [],
     user && postIds.length
       ? db
           .select({ postId: homeKnotVote.postId })

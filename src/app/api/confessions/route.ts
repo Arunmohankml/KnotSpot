@@ -17,8 +17,10 @@ import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { formatCampusDisplay, getCampusNamesByOrg } from "@/lib/campus-config";
 
 export async function GET(req: NextRequest) {
-  const user = await getCurrentUser();
-  const anonKey = await getOrCreateAnonSessionKey();
+  const [user, anonKey] = await Promise.all([
+    getCurrentUser(),
+    getOrCreateAnonSessionKey(),
+  ]);
 
   const params = req.nextUrl.searchParams;
   const sort = params.get("sort") === "top" ? "top" : "latest";
@@ -40,25 +42,26 @@ export async function GET(req: NextRequest) {
     }
   }
 
-  const [countRow] = await db
-    .select({ count: sql<number>`count(*)::int` })
-    .from(homeConfession)
-    .where(and(...conditions));
-  const total = countRow?.count ?? 0;
+  const [countResult, rows] = await Promise.all([
+    db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(homeConfession)
+      .where(and(...conditions)),
+    db
+      .select()
+      .from(homeConfession)
+      .where(and(...conditions))
+      .orderBy(
+        sort === "top"
+          ? desc(homeConfession.likesCount)
+          : desc(homeConfession.createdAt),
+        desc(homeConfession.createdAt)
+      )
+      .limit(perPage)
+      .offset((page - 1) * perPage),
+  ]);
+  const total = countResult[0]?.count ?? 0;
   const totalPages = Math.max(1, Math.ceil(total / perPage));
-
-  const rows = await db
-    .select()
-    .from(homeConfession)
-    .where(and(...conditions))
-    .orderBy(
-      sort === "top"
-        ? desc(homeConfession.likesCount)
-        : desc(homeConfession.createdAt),
-      desc(homeConfession.createdAt)
-    )
-    .limit(perPage)
-    .offset((page - 1) * perPage);
 
   const ids = rows.map((r) => r.id);
   const authorIds = Array.from(
@@ -66,8 +69,22 @@ export async function GET(req: NextRequest) {
   );
 
   const [users, profiles, commentCounts, likedRows, reactionCounts] = await Promise.all([
-    authorIds.length ? db.select().from(authUser).where(inArray(authUser.id, authorIds)) : [],
-    authorIds.length ? db.select().from(homeProfile).where(inArray(homeProfile.userId, authorIds)) : [],
+    authorIds.length
+      ? db
+          .select({ id: authUser.id, email: authUser.email })
+          .from(authUser)
+          .where(inArray(authUser.id, authorIds))
+      : [],
+    authorIds.length
+      ? db
+          .select({
+            userId: homeProfile.userId,
+            name: homeProfile.name,
+            profilePic: homeProfile.profilePic,
+          })
+          .from(homeProfile)
+          .where(inArray(homeProfile.userId, authorIds))
+      : [],
     ids.length
       ? db
           .select({
