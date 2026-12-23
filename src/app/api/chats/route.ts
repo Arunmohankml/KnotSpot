@@ -175,6 +175,7 @@ export async function GET(req: NextRequest) {
     const isUser1 = c.user1Id === user.id;
     const pid = isUser1 ? c.user2Id : c.user1Id;
     const partnerRevealed = isUser1 ? c.user2Revealed : c.user1Revealed;
+    const myNote = isUser1 ? c.user1Note : c.user2Note;
     const u = partnerRevealed ? uMap.get(pid) : null;
     const p = partnerRevealed ? pMap.get(pid) : null;
     const name = partnerRevealed ? getDisplayName(p?.name, u?.email) : "Anonymous";
@@ -183,6 +184,7 @@ export async function GET(req: NextRequest) {
       partner_id: `anon-${c.id}` as number | string,
       is_anonymous_chat: true,
       is_revealed: partnerRevealed,
+      my_note: myNote,
       name,
       profile_pic: partnerRevealed ? getProfilePicThumbUrl(p?.profilePic, name) : ANON_AVATAR,
       is_face_verified: partnerRevealed ? Boolean(p?.isFaceVerified) : false,

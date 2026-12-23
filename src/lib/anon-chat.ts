@@ -14,9 +14,13 @@ export function ensureAnonChatTables(): Promise<void> {
           source_id BIGINT,
           user1_revealed BOOLEAN NOT NULL DEFAULT FALSE,
           user2_revealed BOOLEAN NOT NULL DEFAULT FALSE,
+          user1_note VARCHAR(60) NOT NULL DEFAULT '',
+          user2_note VARCHAR(60) NOT NULL DEFAULT '',
           created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
           updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
         );
+        ALTER TABLE home_anon_conversation ADD COLUMN IF NOT EXISTS user1_note VARCHAR(60) NOT NULL DEFAULT '';
+        ALTER TABLE home_anon_conversation ADD COLUMN IF NOT EXISTS user2_note VARCHAR(60) NOT NULL DEFAULT '';
         CREATE UNIQUE INDEX IF NOT EXISTS idx_home_anon_conv_pair
           ON home_anon_conversation (user1_id, user2_id);
         CREATE TABLE IF NOT EXISTS home_anon_message (

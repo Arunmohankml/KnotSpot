@@ -639,6 +639,8 @@ export const homeAnonConversation = pgTable("home_anon_conversation", {
   sourceId: bigint("source_id", { mode: "number" }),
   user1Revealed: boolean("user1_revealed").notNull().default(false),
   user2Revealed: boolean("user2_revealed").notNull().default(false),
+  user1Note: varchar("user1_note", { length: 60 }).notNull().default(""),
+  user2Note: varchar("user2_note", { length: 60 }).notNull().default(""),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });

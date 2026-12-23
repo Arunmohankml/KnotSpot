@@ -48,6 +48,7 @@ export async function GET(
   const partnerId = isUser1 ? conv.user2Id : conv.user1Id;
   const iRevealed = isUser1 ? conv.user1Revealed : conv.user2Revealed;
   const partnerRevealed = isUser1 ? conv.user2Revealed : conv.user1Revealed;
+  const myNote = isUser1 ? conv.user1Note : conv.user2Note;
 
   const afterId = Number(req.nextUrl.searchParams.get("after") || 0);
   const beforeId = Number(req.nextUrl.searchParams.get("before") || 0);
@@ -90,6 +91,7 @@ export async function GET(
     is_face_verified: boolean;
     is_revealed: boolean;
     i_revealed: boolean;
+    my_note: string;
   } = {
     id: null,
     name: "Anonymous",
@@ -98,6 +100,7 @@ export async function GET(
     is_face_verified: false,
     is_revealed: false,
     i_revealed: iRevealed,
+    my_note: myNote,
   };
 
   if (partnerRevealed) {
@@ -114,6 +117,7 @@ export async function GET(
       is_face_verified: Boolean(partnerProf?.isFaceVerified),
       is_revealed: true,
       i_revealed: iRevealed,
+      my_note: myNote,
     };
   }
 

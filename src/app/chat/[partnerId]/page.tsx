@@ -28,6 +28,7 @@ interface PartnerInfo {
   is_face_verified: boolean;
   is_revealed?: boolean;
   i_revealed?: boolean;
+  my_note?: string;
 }
 
 function getDateLabel(iso: string): string {
@@ -110,6 +111,31 @@ export default function ChatDetailPage() {
   const [reportReasons, setReportReasons] = useState<string[]>([]);
   const [reportOther, setReportOther] = useState("");
   const [reporting, setReporting] = useState(false);
+
+  // Anonymous note editor + mobile keyboard viewport tracking
+  const [noteOpen, setNoteOpen] = useState(false);
+  const [noteDraft, setNoteDraft] = useState("");
+  const [savingNote, setSavingNote] = useState(false);
+  const [vvBox, setVvBox] = useState<{ height: number; top: number } | null>(null);
+
+  useEffect(() => {
+    const vv = typeof window !== "undefined" ? window.visualViewport : null;
+    if (!vv) return;
+    const syncVv = () => {
+      if (window.innerWidth >= 1024) {
+        setVvBox(null);
+        return;
+      }
+      setVvBox({ height: Math.round(vv.height), top: Math.round(vv.offsetTop) });
+    };
+    syncVv();
+    vv.addEventListener("resize", syncVv);
+    vv.addEventListener("scroll", syncVv);
+    return () => {
+      vv.removeEventListener("resize", syncVv);
+      vv.removeEventListener("scroll", syncVv);
+    };
+  }, []);
 
   const chatBoxRef = useRef<HTMLDivElement>(null);
   const topSentinelRef = useRef<HTMLDivElement>(null);
@@ -701,7 +727,10 @@ export default function ChatDetailPage() {
     searchParams.get("from") === "connections" ? "/connections" : "/chats";
 
   return (
-    <div className="fixed inset-0 lg:left-[var(--pc-sidebar-w)] flex flex-col bg-[#f7f9f2] max-w-[960px] mx-auto border-x border-[rgba(19,21,18,0.08)]">
+    <div
+      style={vvBox ? { height: `${vvBox.height}px`, top: `${vvBox.top}px`, bottom: "auto" } : undefined}
+      className="fixed inset-0 lg:left-[var(--pc-sidebar-w)] flex flex-col bg-[#f7f9f2] max-w-[960px] mx-auto border-x border-[rgba(19,21,18,0.08)]"
+    >
       {/* Sticky Header */}
       <header className="shrink-0 px-3.5 py-3 bg-white border-b border-[rgba(19,21,18,0.09)] flex items-center justify-between gap-3 z-20">
         <div className="flex items-center gap-3 min-w-0">
@@ -720,13 +749,28 @@ export default function ChatDetailPage() {
                   className="w-10 h-10 rounded-full object-cover shrink-0 border border-[rgba(19,21,18,0.12)]"
                 />
                 <div className="min-w-0">
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex items-center gap-1.5 flex-wrap">
                     <span className="text-[15px] font-extrabold text-[#131512] truncate">
                       {partner.name}
                     </span>
-                    <span className="px-1.5 py-0.5 rounded-full bg-[#131512] text-[#c5eb52] text-[9.5px] font-extrabold">
-                      Anon
-                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setNoteDraft(partner.my_note || "");
+                        setNoteOpen(true);
+                      }}
+                      title={partner.my_note ? `${partner.my_note} (tap to edit)` : "Set a personal note"}
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#eff4e4] border border-[rgba(19,21,18,0.1)] text-[#131512] text-[10.5px] font-bold hover:bg-[#e8f0d6] cursor-pointer transition active:scale-95"
+                    >
+                      <FilledIcon name="edit" size={11} className="text-[#466109] shrink-0" />
+                      <span>
+                        {partner.my_note
+                          ? partner.my_note.length > 15
+                            ? `${partner.my_note.slice(0, 15)}…`
+                            : partner.my_note
+                          : "Set a note"}
+                      </span>
+                    </button>
                   </div>
                   <div className="text-[11px] font-semibold text-[#555d4e] truncate">
                     Identity hidden
@@ -1584,6 +1628,76 @@ export default function ChatDetailPage() {
               </button>
             </form>
           </div>
+        </div>
+      )}
+
+      {/* Personal Note Modal for Anonymous Chat */}
+      {noteOpen && isAnonChat && (
+        <div
+          className="fixed inset-0 z-[10060] bg-black/50 flex items-end sm:items-center justify-center p-0 sm:p-4"
+          onClick={() => setNoteOpen(false)}
+        >
+          <form
+            onClick={(e) => e.stopPropagation()}
+            onSubmit={async (e) => {
+              e.preventDefault();
+              setSavingNote(true);
+              try {
+                const res = await fetch(`/api/chat/anon/${anonConvId}/note`, {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ note: noteDraft }),
+                });
+                const d = await res.json();
+                if (d.success) {
+                  setPartner((prev) => (prev ? { ...prev, my_note: d.my_note } : prev));
+                  setNoteOpen(false);
+                  showToast(d.my_note ? "Note saved!" : "Note cleared");
+                }
+              } finally {
+                setSavingNote(false);
+              }
+            }}
+            className="animate-pop-in w-full max-w-sm rounded-t-[24px] sm:rounded-[24px] bg-white p-5 border border-[rgba(19,21,18,0.12)] shadow-2xl space-y-3"
+          >
+            <div>
+              <h3 className="text-base font-extrabold text-[#131512]">
+                Private Note
+              </h3>
+              <p className="text-xs font-medium text-[#555d4e]">
+                Only visible to you (e.g. which confession or class they&apos;re from).
+              </p>
+            </div>
+            <input
+              autoFocus
+              maxLength={60}
+              value={noteDraft}
+              onChange={(e) => setNoteDraft(e.target.value)}
+              placeholder="e.g. Maths class confession"
+              className="h-11 w-full rounded-xl border border-[rgba(19,21,18,0.14)] bg-[#f7f9f2] px-3.5 text-sm font-semibold text-[#131512] outline-none focus:border-[#131512]"
+            />
+            {noteDraft.trim().length > 15 && (
+              <p className="text-[11px] font-semibold text-[#555d4e]">
+                Preview in header/list: <strong className="text-[#131512]">{noteDraft.trim().slice(0, 15)}…</strong> (hover/tap shows full note)
+              </p>
+            )}
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => setNoteOpen(false)}
+                className="flex-1 rounded-xl bg-[#eff4e4] py-2.5 text-xs font-extrabold text-[#131512] cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={savingNote}
+                className="ks-btn-primary flex-1 py-2.5 text-xs font-extrabold cursor-pointer disabled:opacity-50"
+              >
+                {savingNote ? "Saving..." : "Save Note"}
+              </button>
+            </div>
+          </form>
         </div>
       )}
     </div>

@@ -14,6 +14,7 @@ interface ChatSummary {
   partner_id: number | string;
   is_anonymous_chat?: boolean;
   is_revealed?: boolean;
+  my_note?: string;
   name: string;
   profile_pic: string;
   is_face_verified: boolean;
@@ -312,9 +313,23 @@ function ChatListInner() {
                           <span className="text-[15px] font-extrabold text-[#131512] truncate">
                             {c.name}
                           </span>
-                          {c.is_anonymous_chat && !c.is_revealed && (
-                            <span className="px-1.5 py-0.5 rounded-full bg-[#131512] text-[#c5eb52] text-[9.5px] font-extrabold shrink-0">
-                              Anon
+                          {c.is_anonymous_chat && c.my_note && (
+                            <span
+                              title={c.my_note}
+                              onClick={(e) => {
+                                if (c.my_note && c.my_note.length > 15) {
+                                  e.stopPropagation();
+                                  showToast(c.my_note);
+                                }
+                              }}
+                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#eff4e4] border border-[rgba(19,21,18,0.1)] text-[#131512] text-[10px] font-bold shrink-0 max-w-[130px]"
+                            >
+                              <FilledIcon name="edit" size={10} className="text-[#466109] shrink-0" />
+                              <span className="truncate">
+                                {c.my_note.length > 15
+                                  ? `${c.my_note.slice(0, 15)}…`
+                                  : c.my_note}
+                              </span>
                             </span>
                           )}
                           {c.is_face_verified && (
