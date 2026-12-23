@@ -125,7 +125,8 @@ const CONFESSION_VOCAB_WEIGHTS: Record<string, number> = {
 };
 
 const HARD_SOLICITATION_PATTERNS: Array<{ rx: RegExp; tag: string }> = [
-  { rx: /\b(i\s+want|looking\s+for|need|searching\s+for|wanna\s+make|want\s+to\s+make|wanna\s+be|want\s+to\s+be|seeking)\s+(a\s+|my\s+)?(good\s+|female\s+|male\s+|new\s+|genuine\s+|real\s+|some\s+)?(girl|girls|boy|boys|gf|bf|girlfriend|boyfriend|female\s*friend|male\s*friend|frnd|frds|friends?(?!\s+with\s+(?:her|him)\b)|partner|date|companion|bestie|sis|sister)\b/i, tag: "seeking_person_or_date" },
+  { rx: /\b(i\s+want|looking\s+for|need|searching\s+for|wanna\s+make|want\s+to\s+make|wanna\s+be|want\s+to\s+be|want\s+to\s+find|just\s+want\s+to\s+find|seeking)\s+(a\s+|my\s+)?(good\s+|female\s+|male\s+|new\s+|genuine\s+|real\s+|some\s+)?(girl|girls|boy|boys|gf|bf|girlfriend|boyfriend|female\s*friend|male\s*friend|frnd|frds|friends?(?!\s+with\s+(?:her|him)\b)|partner|date|companion|bestie|sis|sister)\b/i, tag: "seeking_person_or_date" },
+  { rx: /\b(sister\s+application|gf\s+application|bf\s+application|application\s+forms?\s+(are\s+)?(now\s+)?(officially\s+)?open|does\s+any(one|body)\s+want\s+to\s+tie\s+rakhi)\b/i, tag: "seeking_person_or_date" },
   { rx: /\b(i['’]?m|im|i\s+am)\s+(loyal|single|lonely|bored|available).{0,45}\b(looking\s+for|need|want|hmu|dm|text|connect)\b/i, tag: "dating_pitch" },
   { rx: /\b(dm\s+me|text\s+me|ping\s+me|hit\s+me\s+up|hmu|come\s+to\s+dms?|msg\s+me|slide\s+into)\b/i, tag: "dm_solicitation" },
   { rx: /\b(insta\s*id|ig\s*id|my\s+(ig|insta|snap|snapchat|whatsapp|telegram)|snap\s*id)\b|@[a-z0-9_.]{3,}/i, tag: "social_handle_drop" },
@@ -147,9 +148,9 @@ const GREETING_OR_FILLER_PATTERNS: Array<{ rx: RegExp; tag: string }> = [
 
 const OFF_TOPIC_QA_PATTERNS: Array<{ rx: RegExp; tag: string }> = [
   { rx: /\b(sell|selling|buy|buying|for\s+sale|second\s*hand|better\s+prices)\b/i, tag: "marketplace_post" },
-  { rx: /\b(what\s+is\s+(the\s+)?difference\s+between|which\s+is\s+better|how\s+(to|do\s+i)\s+use\s+this\s+app|how\s+does\s+this\s+app\s+work|remove\s+the\s+.{2,20}\s+option|why\s+are\s+.*users|match\s+tab|1100\+\s+users|colleges?\s+are\s+included|irukangala|vit\s*\/\s*amrita)\b/i, tag: "qa_or_app_feedback" },
+  { rx: /\b(what\s+is\s+(the\s+)?difference\s+between|which\s+is\s+better|how\s+(to|do\s+i)\s+use\s+this\s+app|how\s+does\s+this\s+app\s+work|goes\s+for\s+admin\s+approval|when\s+(we\s+)?(will|do)\s+(have\s+to\s+)?report\s+to\s+campus|when\s+there\s+will\s+be\s+classes|how\s+will\s+be\s+campus|is\s+it\s+worth\s+it|bachelors\s+with\s+part\s+time|remove\s+the\s+.{2,20}\s+option|why\s+are\s+.*users|match\s+tab|1100\+\s+users|colleges?\s+are\s+included|irukangala|vit\s*\/\s*amrita)\b/i, tag: "qa_or_app_feedback" },
   { rx: /\b(any\s+.*(badminton|cricket|football|valorant|bgmi|gym|coding)\s+.*(partner|peeps|players?))\b/i, tag: "activity_partner_search" },
-  { rx: /\b((looking\s+for|need|want|available|searching)\s+(a\s+)?(pg|flatmate|roommate)|sharing\s+bunker|room\s+vacancy|monthly\s+rent)\b/i, tag: "belongs_in_roomfinder" },
+  { rx: /\b((looking\s+for|need|want|available|searching\s+for)\s+(\d+\s+|a\s+)?(pg|flatmates?|roommates?)|sharing\s+bunker|room\s+vacancy|monthly\s+rent)\b/i, tag: "belongs_in_roomfinder" },
   { rx: /(\+91[\s-]?)?[6-9]\d{9}/, tag: "phone_number" },
 ];
 
@@ -164,7 +165,7 @@ const TRUE_CONFESSION_INDICATORS: RegExp[] = [
   /\b(losing\s+myself|so\s+lonely\s+omg|out\s+of\s+place|after\s+hours\s+of\s+crying|my\s+first\s+relationship|broke\s+up)\b/i,
   /^\s*(to\s+[a-z]{2,}|this\s+is\s+for\b)/i,
   /\b(hope\s+(she|he|you)\s+(finds?|sees?|reads?)\s+this|prettiest\s+(girl|woman)|reunite|looking\s+at\s+(her|his)\s+pics|destroyed\s+my\s+trust|trusted\s+you|spread\s+private)\b/i,
-  /\b(there\s+is\s+a\s+(girl|guy|boy)|tag\s+(her|his)\s+id|(her|his)\s+id\b|is\s+.{1,30}\s+(single|committed|taken)|whether\s+.{1,30}\s+(committed|single)|crazy\s+about\s+(him|her))\b/i,
+  /\b(there\s+is\s+a\s+(girl|guy|boy)|tag\s+(her|his)\s+id|(her|his)\s+id\b|does\s+anyone\s+know\s+if\s+.{1,45}\s+is\s+(single|committed|taken)|whether\s+.{1,35}\s+(committed|single)|crazy\s+about\s+(him|her))\b/i,
 ];
 
 function tokenizeForNb(text: string): string[] {
