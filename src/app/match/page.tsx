@@ -144,9 +144,9 @@ export default function MatchPage() {
 
   return (
     <AppShell requireAuth>
-      <div className="max-w-[780px] mx-auto space-y-3 sm:space-y-5">
+      <div className="max-w-[780px] mx-auto h-[calc(100dvh-78px)] overflow-hidden flex flex-col justify-between gap-2 pt-1 lg:h-auto lg:overflow-visible lg:block lg:space-y-5">
         {/* Header */}
-        <header className="flex items-center justify-between gap-3 px-2.5 sm:px-0">
+        <header className="shrink-0 flex items-center justify-between gap-2 px-2.5 sm:px-0">
           <div className="flex items-center gap-3">
             <Link
               href="/"
@@ -281,7 +281,7 @@ export default function MatchPage() {
           <>
             {/* Active Quiz Card */}
             {currentQ ? (
-              <div className="ks-card p-5 sm:p-6 relative overflow-hidden">
+              <div className="ks-card flex-1 min-h-0 flex flex-col justify-between p-3.5 sm:p-6 relative overflow-hidden lg:block">
                 {savingQuiz && (
                   <div className="absolute inset-0 bg-white/95 z-20 flex flex-col items-center justify-center gap-2">
                     <div className="w-10 h-10 rounded-full border-3 border-[#e8f0d6] border-t-[#131512] animate-spin" />
@@ -291,34 +291,34 @@ export default function MatchPage() {
                   </div>
                 )}
 
-                <div className="flex items-center gap-3 mb-4">
+                <div className="flex items-center gap-2.5 mb-2.5 sm:mb-4">
                   <img
                     src={
                       user?.profile?.profile_pic_thumb ||
                       "https://ui-avatars.com/api/?name=U&background=e8f0d6&color=131512"
                     }
                     alt="You"
-                    className="w-11 h-11 rounded-full object-cover ring-2 ring-[#c5eb52]"
+                    className="w-9 h-9 sm:w-11 sm:h-11 rounded-full object-cover ring-2 ring-[#c5eb52]"
                   />
                   <div className="min-w-0 flex-1">
-                    <div className="text-[11px] font-extrabold uppercase tracking-[0.06em] text-[#466109]">
+                    <div className="text-[10.5px] sm:text-[11px] font-extrabold uppercase tracking-[0.06em] text-[#466109]">
                       Personality Quiz
                     </div>
-                    <div className="text-[14px] font-bold text-[#131512]">
+                    <div className="text-[12.5px] sm:text-[14px] font-bold text-[#131512] truncate">
                       Answer to unlock your best campus match
                     </div>
                   </div>
                 </div>
 
                 {/* Progress Bar */}
-                <div className="mb-5">
-                  <div className="flex justify-between text-[12px] font-bold text-[#555d4e] mb-1.5">
+                <div className="mb-3 sm:mb-5">
+                  <div className="flex justify-between text-[11.5px] sm:text-[12px] font-bold text-[#555d4e] mb-1">
                     <span>
                       {qIdx} / {questions.length} answered (Round: {roundSize})
                     </span>
                     <span className="text-[#131512] font-extrabold">{pct}%</span>
                   </div>
-                  <div className="w-full h-2 rounded-full bg-[#eff4e4] overflow-hidden">
+                  <div className="w-full h-1.5 sm:h-2 rounded-full bg-[#eff4e4] overflow-hidden">
                     <div
                       className="h-full rounded-full bg-[#c5eb52] transition-all duration-300"
                       style={{ width: `${pct}%` }}
@@ -326,11 +326,11 @@ export default function MatchPage() {
                   </div>
                 </div>
 
-                <h2 className="text-[19px] font-extrabold text-[#131512] leading-snug mb-4">
+                <h2 className="text-[17px] sm:text-[19px] font-extrabold text-[#131512] leading-snug mb-3 sm:mb-4">
                   {currentQ.text}
                 </h2>
 
-                <div className="space-y-2.5">
+                <div className="space-y-2 sm:space-y-2.5">
                   {currentQ.options.map((opt) => {
                     const isPicked = selectedOptId === opt.id;
                     return (
@@ -339,7 +339,7 @@ export default function MatchPage() {
                         type="button"
                         disabled={selectedOptId !== null}
                         onClick={() => handleOptionSelect(currentQ.id, opt.id)}
-                        className={`w-full text-left px-4 py-3.5 rounded-[14px] border text-[14px] font-bold transition-all duration-150 cursor-pointer flex items-center justify-between active:scale-[0.98] ${
+                        className={`w-full text-left px-3.5 py-2.5 sm:px-4 sm:py-3.5 rounded-[13px] sm:rounded-[14px] border text-[13.5px] sm:text-[14px] font-bold transition-all duration-150 cursor-pointer flex items-center justify-between active:scale-[0.98] ${
                           isPicked
                             ? "bg-[#c5eb52] text-[#131512] border-[#131512]"
                             : "bg-[#f7f9f2] text-[#131512] border-[rgba(19,21,18,0.12)] hover:border-[#131512] hover:bg-[#eff4e4]"
@@ -352,7 +352,7 @@ export default function MatchPage() {
                   })}
                 </div>
 
-                <div className="mt-4 pt-3 border-t border-[rgba(19,21,18,0.08)] flex items-center justify-between">
+                <div className="mt-2.5 pt-2 sm:mt-4 sm:pt-3 border-t border-[rgba(19,21,18,0.08)] flex items-center justify-between">
                   <span className="text-[12px] font-semibold text-[#555d4e]">
                     Total answered: {data?.answered_count || 0}
                   </span>
