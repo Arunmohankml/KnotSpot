@@ -152,15 +152,7 @@ export default function HomePage() {
     return () => clearInterval(id);
   }, [homeData?.giveaway?.show_timer, homeData?.giveaway?.timer_end_time]);
 
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-[#f7f9f2]">
-        <div className="w-9 h-9 rounded-full border-3 border-[#e8f0d6] border-t-[#131512] animate-spin" />
-      </div>
-    );
-  }
-
-  if (!authenticated) {
+  if (!loading && !authenticated) {
     return <LoginPage />;
   }
 
@@ -471,7 +463,25 @@ export default function HomePage() {
             </Link>
           </div>
 
-          {spotlights.length > 0 ? (
+          {!homeData ? (
+            <div className="flex gap-3 overflow-x-auto scrollbar-hide sm:grid sm:grid-cols-3 sm:overflow-visible">
+              {[1, 2, 3].map((i) => (
+                <div
+                  key={i}
+                  className="min-w-[76%] sm:min-w-0 rounded-[16px] overflow-hidden bg-white border border-[rgba(19,21,18,0.08)] flex flex-col"
+                >
+                  <div className="h-[164px] ks-shimmer" />
+                  <div className="p-3 flex items-center gap-2.5">
+                    <div className="w-9 h-9 rounded-full ks-shimmer shrink-0" />
+                    <div className="space-y-1.5 flex-1">
+                      <div className="h-3.5 w-24 rounded-full ks-shimmer" />
+                      <div className="h-2.5 w-20 rounded-full ks-shimmer" />
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : spotlights.length > 0 ? (
             <div className="flex gap-3 overflow-x-auto scrollbar-hide snap-x snap-mandatory sm:grid sm:grid-cols-3 sm:overflow-visible">
               {spotlights.slice(0, 3).map((sp) => {
                 const href = sp.instagram_handle.startsWith("http")
@@ -561,7 +571,17 @@ export default function HomePage() {
             </Link>
           </div>
 
-          {homeData?.latest_confession ? (
+          {!homeData ? (
+            <div className="rounded-[16px] p-4 bg-white border border-[rgba(19,21,18,0.08)] space-y-2.5">
+              <div className="h-3.5 w-full rounded-full ks-shimmer" />
+              <div className="h-3.5 w-5/6 rounded-full ks-shimmer" />
+              <div className="h-3.5 w-2/3 rounded-full ks-shimmer" />
+              <div className="pt-2 flex items-center justify-between">
+                <div className="h-3 w-16 rounded-full ks-shimmer" />
+                <div className="h-5 w-16 rounded-full ks-shimmer" />
+              </div>
+            </div>
+          ) : homeData?.latest_confession ? (
             <Link
               href={`/confessions/${homeData.latest_confession.id}`}
               className="block no-underline rounded-[16px] p-4 bg-white border border-[rgba(19,21,18,0.1)] hover:border-[#131512]/40 transition-colors"
@@ -618,14 +638,23 @@ export default function HomePage() {
               <FilledIcon name="done_all" size={18} />
             </div>
             <div className="min-w-0 flex-1">
-              <p className="text-[13.5px] font-semibold text-[#131512] leading-snug line-clamp-3">
-                {homeData?.latest_announcement?.text ||
-                  "Welcome to KnotSpot! Check announcements for new campus updates."}
-              </p>
-              {homeData?.latest_announcement?.created_at && (
-                <span className="block text-[11px] font-bold text-[#555d4e] mt-1">
-                  {new Date(homeData.latest_announcement.created_at).toLocaleDateString()}
-                </span>
+              {!homeData ? (
+                <div className="space-y-2 py-0.5">
+                  <div className="h-3.5 w-4/5 rounded-full ks-shimmer" />
+                  <div className="h-3 w-1/3 rounded-full ks-shimmer" />
+                </div>
+              ) : (
+                <>
+                  <p className="text-[13.5px] font-semibold text-[#131512] leading-snug line-clamp-3">
+                    {homeData?.latest_announcement?.text ||
+                      "Welcome to KnotSpot! Check announcements for new campus updates."}
+                  </p>
+                  {homeData?.latest_announcement?.created_at && (
+                    <span className="block text-[11px] font-bold text-[#555d4e] mt-1">
+                      {new Date(homeData.latest_announcement.created_at).toLocaleDateString()}
+                    </span>
+                  )}
+                </>
               )}
             </div>
           </Link>

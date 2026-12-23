@@ -181,11 +181,24 @@ export default function MatchPage() {
         </header>
 
         {loading ? (
-          <div className="ks-card p-10 text-center">
-            <div className="w-10 h-10 rounded-full border-3 border-[#e8f0d6] border-t-[#131512] animate-spin mx-auto mb-3" />
-            <p className="text-[14px] font-bold text-[#555d4e]">
-              Loading your match feed...
-            </p>
+          <div className="ks-card flex-1 min-h-0 flex flex-col p-4 sm:p-6">
+            <div className="flex items-center gap-2.5 mb-3">
+              <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-full ks-shimmer shrink-0" />
+              <div className="space-y-1.5 flex-1">
+                <div className="h-3 w-24 rounded-full ks-shimmer" />
+                <div className="h-3.5 w-48 rounded-full ks-shimmer" />
+              </div>
+            </div>
+            <div className="mb-4 space-y-1.5">
+              <div className="h-3 w-40 rounded-full ks-shimmer" />
+              <div className="w-full h-2 rounded-full ks-shimmer" />
+            </div>
+            <div className="my-auto py-2 space-y-3">
+              <div className="h-6 w-3/4 rounded-full ks-shimmer mb-4" />
+              {[1, 2, 3, 4].map((i) => (
+                <div key={i} className="h-12 w-full rounded-[14px] ks-shimmer" />
+              ))}
+            </div>
           </div>
         ) : data?.not_discoverable ? (
           <div className="ks-card p-6 space-y-5">

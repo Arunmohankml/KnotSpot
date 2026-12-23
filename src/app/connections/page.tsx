@@ -140,8 +140,20 @@ export default function ConnectionsPage() {
         </div>
 
         {loading ? (
-          <div className="py-12 text-center">
-            <div className="w-9 h-9 rounded-full border-3 border-[#e8f0d6] border-t-[#131512] animate-spin mx-auto" />
+          <div className="divide-y divide-[rgba(19,21,18,0.08)] bg-white border-y border-x-0 sm:border border-[rgba(19,21,18,0.1)] sm:rounded-[18px] md:border-0 md:bg-transparent md:divide-y-0 md:grid md:grid-cols-2 md:gap-3.5">
+            {[1, 2, 3, 4].map((i) => (
+              <div
+                key={i}
+                className="p-4 flex items-center gap-3 md:ks-card md:rounded-[18px] md:border md:border-[rgba(19,21,18,0.09)] bg-white"
+              >
+                <div className="w-12 h-12 rounded-full ks-shimmer shrink-0" />
+                <div className="space-y-2 flex-1">
+                  <div className="h-3.5 w-32 rounded-full ks-shimmer" />
+                  <div className="h-2.5 w-24 rounded-full ks-shimmer" />
+                </div>
+                <div className="h-8 w-20 rounded-full ks-shimmer shrink-0" />
+              </div>
+            ))}
           </div>
         ) : tab === "requests" ? (
           requests.length === 0 ? (

@@ -366,8 +366,17 @@ export default function CommunityChatPage() {
           </div>
         )}
         {loading ? (
-          <div className="py-12 text-center">
-            <div className="w-8 h-8 rounded-full border-3 border-[#e8f0d6] border-t-[#131512] animate-spin mx-auto" />
+          <div className="space-y-3 py-4">
+            {[false, true, false, false, true, false].map((mine, idx) => (
+              <div key={idx} className={`flex items-end gap-2 ${mine ? "justify-end" : "justify-start"}`}>
+                {!mine && <div className="w-7 h-7 rounded-full ks-shimmer shrink-0" />}
+                <div
+                  className={`h-11 rounded-[18px] ks-shimmer ${
+                    idx % 2 === 0 ? "w-52" : "w-64"
+                  }`}
+                />
+              </div>
+            ))}
           </div>
         ) : (
           messages.map((m, idx) => {
