@@ -122,17 +122,13 @@ function VisualInterestPicker({
   onChange: (next: string[]) => void;
   maxTags?: number;
 }) {
+  const [modalOpen, setModalOpen] = useState(false);
   const [filter, setFilter] = useState("");
-  const [showAll, setShowAll] = useState(false);
   const allItems = Array.from(new Set([...tags, ...INTEREST_OPTIONS]));
   const query = filter.trim().toLowerCase();
-  const visible = query
+  const modalVisible = query
     ? allItems.filter((i) => i.toLowerCase().includes(query))
-    : showAll
-    ? allItems
-    : tags.length > 0
-    ? tags
-    : INTEREST_OPTIONS.slice(0, 6);
+    : allItems;
 
   const toggle = (item: string) => {
     const exists = tags.some((t) => t.toLowerCase() === item.toLowerCase());
@@ -140,82 +136,157 @@ function VisualInterestPicker({
       onChange(tags.filter((t) => t.toLowerCase() !== item.toLowerCase()));
     } else if (tags.length < maxTags) {
       onChange([...tags, item]);
-      if (query) setFilter("");
     }
   };
 
   return (
     <div>
-      <div className="mb-2 flex items-center justify-between gap-2">
+      <div className="mb-2.5 flex items-center justify-between gap-2">
         <label className="text-xs font-extrabold uppercase tracking-wider text-[var(--muted)]">
-          Interests &amp; Vibes ({tags.length}/{maxTags})
+          Interests &amp; Hobbies ({tags.length}/{maxTags})
         </label>
         <button
           type="button"
-          onClick={() => setShowAll((v) => !v)}
-          className="rounded-full bg-[#eff4e4] px-3 py-1 text-[11px] font-extrabold text-[#131512] hover:bg-[#c5eb52] cursor-pointer"
+          onClick={() => {
+            setFilter("");
+            setModalOpen(true);
+          }}
+          className="inline-flex items-center gap-1 rounded-full bg-[#c5eb52] border border-[#9dc236] px-3.5 py-1 text-xs font-extrabold text-[#131512] hover:bg-[#b5df3c] cursor-pointer"
         >
-          {showAll ? "Selected Only" : `Browse All (${INTEREST_OPTIONS.length})`}
+          <FilledIcon name="add" size={15} />
+          Add Hobbies
         </button>
       </div>
 
-      <div className="relative mb-2.5">
-        <FilledIcon
-          name="search"
-          size={17}
-          className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#7a8272]"
-        />
-        <input
-          value={filter}
-          onChange={(e) => setFilter(e.target.value)}
-          placeholder="Type to search interests (e.g. Music, F1, Coffee)..."
-          className="h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] pl-9 pr-3 text-xs font-semibold outline-none focus:border-[#131512]"
-        />
-      </div>
-
-      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-        {visible.map((item) => {
-          const active = tags.some((t) => t.toLowerCase() === item.toLowerCase());
-          return (
-            <button
+      {tags.length === 0 ? (
+        <button
+          type="button"
+          onClick={() => setModalOpen(true)}
+          className="flex w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-[rgba(19,21,18,0.2)] bg-[var(--bg)] py-5 text-xs font-bold text-[var(--muted)] hover:border-[#131512]/40 cursor-pointer"
+        >
+          <FilledIcon name="interests" size={18} className="text-[#466109]" />
+          Tap to search &amp; pick your hobbies
+        </button>
+      ) : (
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+          {tags.map((item) => (
+            <div
               key={item}
-              type="button"
-              onClick={() => toggle(item)}
-              className={`group relative h-24 overflow-hidden rounded-2xl border-2 text-left transition active:scale-[0.97] cursor-pointer ${
-                active
-                  ? "border-[#c5eb52] ring-2 ring-[#c5eb52]/40"
-                  : "border-transparent hover:border-[#131512]/30"
-              }`}
+              className="group relative h-24 overflow-hidden rounded-2xl border-2 border-[#c5eb52]"
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={getInterestImage(item)}
                 alt={item}
                 loading="lazy"
-                className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                className="h-full w-full object-cover"
               />
-              <div
-                className={`absolute inset-0 transition-colors ${
-                  active ? "bg-[#131512]/45" : "bg-[#131512]/55"
-                }`}
-              />
-              {active && (
-                <span className="absolute right-2 top-2 flex h-6 w-6 items-center justify-center rounded-full bg-[#c5eb52] text-[#131512] shadow">
-                  <FilledIcon name="check" size={15} />
-                </span>
-              )}
+              <div className="absolute inset-0 bg-[#131512]/45" />
+              <button
+                type="button"
+                onClick={() => toggle(item)}
+                aria-label={`Remove ${item}`}
+                className="absolute right-2 top-2 flex h-6 w-6 items-center justify-center rounded-full bg-[#131512]/80 text-white hover:bg-[#dc2626] cursor-pointer"
+              >
+                <FilledIcon name="close" size={14} />
+              </button>
               <div className="absolute inset-x-2.5 bottom-2 flex items-center gap-1.5 text-white">
                 <FilledIcon
                   name={INTEREST_ICONS[item] || "star"}
                   size={15}
-                  className={active ? "shrink-0 text-[#c5eb52]" : "shrink-0 text-white/90"}
+                  className="shrink-0 text-[#c5eb52]"
                 />
                 <span className="truncate text-xs font-extrabold">{item}</span>
               </div>
-            </button>
-          );
-        })}
-      </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Hobbies Search Modal Window */}
+      {modalOpen && (
+        <div
+          className="fixed inset-0 z-[10000] flex items-end justify-center bg-black/55 p-0 sm:items-center sm:p-4"
+          onClick={() => setModalOpen(false)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="flex max-h-[85vh] w-full max-w-lg flex-col rounded-t-[26px] border border-[rgba(19,21,18,0.12)] bg-white p-4 sm:rounded-[26px] sm:p-5 shadow-2xl"
+          >
+            <div className="mb-3 flex items-center justify-between">
+              <h3 className="font-heading text-base font-extrabold text-[#131512]">
+                Choose Hobbies ({tags.length}/{maxTags})
+              </h3>
+              <button
+                type="button"
+                onClick={() => setModalOpen(false)}
+                className="rounded-full bg-[#c5eb52] px-4 py-1.5 text-xs font-extrabold text-[#131512] cursor-pointer"
+              >
+                Done
+              </button>
+            </div>
+
+            <div className="relative mb-3">
+              <FilledIcon
+                name="search"
+                size={18}
+                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#7a8272]"
+              />
+              <input
+                value={filter}
+                onChange={(e) => setFilter(e.target.value)}
+                autoFocus
+                placeholder="Search hobbies (Music, F1, Coffee, Anime...)"
+                className="h-10 w-full rounded-xl border border-[rgba(19,21,18,0.14)] bg-[#f7f9f2] pl-9 pr-3 text-xs font-semibold text-[#131512] outline-none focus:border-[#131512]"
+              />
+            </div>
+
+            <div className="grid flex-1 grid-cols-2 gap-2.5 overflow-y-auto pr-0.5 sm:grid-cols-3">
+              {modalVisible.map((item) => {
+                const active = tags.some((t) => t.toLowerCase() === item.toLowerCase());
+                return (
+                  <button
+                    key={item}
+                    type="button"
+                    onClick={() => toggle(item)}
+                    className={`group relative h-22 overflow-hidden rounded-2xl border-2 text-left transition active:scale-[0.97] cursor-pointer ${
+                      active
+                        ? "border-[#c5eb52] ring-2 ring-[#c5eb52]/40"
+                        : "border-transparent hover:border-[#131512]/30"
+                    }`}
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={getInterestImage(item)}
+                      alt={item}
+                      loading="lazy"
+                      className="h-full w-full object-cover"
+                    />
+                    <div
+                      className={`absolute inset-0 ${
+                        active ? "bg-[#131512]/40" : "bg-[#131512]/55"
+                      }`}
+                    />
+                    {active && (
+                      <span className="absolute right-2 top-2 flex h-5 w-5 items-center justify-center rounded-full bg-[#c5eb52] text-[#131512]">
+                        <FilledIcon name="check" size={13} />
+                      </span>
+                    )}
+                    <div className="absolute inset-x-2 bottom-2 flex items-center gap-1.5 text-white">
+                      <FilledIcon
+                        name={INTEREST_ICONS[item] || "star"}
+                        size={14}
+                        className={active ? "shrink-0 text-[#c5eb52]" : "shrink-0 text-white/90"}
+                      />
+                      <span className="truncate text-xs font-extrabold">{item}</span>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -357,20 +428,31 @@ function VisualLanguagePicker({
   locked?: boolean;
   maxTags?: number;
 }) {
-  const allLangs = Array.from(new Set([...tags, ...LANGUAGE_OPTIONS]));
+  const [query, setQuery] = useState("");
+  const [open, setOpen] = useState(false);
 
-  const toggle = (lang: string) => {
-    if (locked) return;
-    const exists = tags.some((t) => t.toLowerCase() === lang.toLowerCase());
-    if (exists) {
-      onChange(tags.filter((t) => t.toLowerCase() !== lang.toLowerCase()));
-    } else if (tags.length < maxTags) {
+  const unselected = LANGUAGE_OPTIONS.filter(
+    (lang) =>
+      !tags.some((t) => t.toLowerCase() === lang.toLowerCase()) &&
+      (!query.trim() || lang.toLowerCase().includes(query.trim().toLowerCase()))
+  );
+
+  const addLang = (lang: string) => {
+    if (locked || tags.length >= maxTags) return;
+    if (!tags.some((t) => t.toLowerCase() === lang.toLowerCase())) {
       onChange([...tags, lang]);
     }
+    setQuery("");
+    setOpen(false);
+  };
+
+  const removeLang = (lang: string) => {
+    if (locked) return;
+    onChange(tags.filter((t) => t.toLowerCase() !== lang.toLowerCase()));
   };
 
   return (
-    <div>
+    <div className="relative">
       <div className="mb-2 flex items-center justify-between">
         <label className="text-xs font-extrabold uppercase tracking-wider text-[var(--muted)]">
           {label} ({tags.length})
@@ -382,28 +464,148 @@ function VisualLanguagePicker({
           </span>
         )}
       </div>
-      <div className={`flex flex-wrap gap-1.5 ${locked ? "opacity-75" : ""}`}>
-        {allLangs.map((lang) => {
-          const active = tags.some((t) => t.toLowerCase() === lang.toLowerCase());
-          return (
-            <button
+
+      {tags.length > 0 && (
+        <div className={`mb-2 flex flex-wrap gap-1.5 ${locked ? "opacity-80" : ""}`}>
+          {tags.map((lang) => (
+            <span
               key={lang}
-              type="button"
-              disabled={locked}
-              onClick={() => toggle(lang)}
-              className={`rounded-full border px-3.5 py-1.5 text-xs font-extrabold transition active:scale-95 ${
-                locked ? "cursor-not-allowed" : "cursor-pointer"
-              } ${
-                active
-                  ? "border-[#9dc236] bg-[#c5eb52] text-[#131512]"
-                  : "border-[rgba(19,21,18,0.1)] bg-[#f7f9f2] text-[#131512] hover:bg-[#e8f0d6]"
-              }`}
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#9dc236] bg-[#c5eb52] px-3 py-1 text-xs font-extrabold text-[#131512]"
             >
               {lang}
-            </button>
-          );
-        })}
+              {!locked && (
+                <button
+                  type="button"
+                  onClick={() => removeLang(lang)}
+                  aria-label={`Remove ${lang}`}
+                  className="flex h-4 w-4 items-center justify-center rounded-full hover:bg-[#131512]/15 cursor-pointer"
+                >
+                  <FilledIcon name="close" size={12} />
+                </button>
+              )}
+            </span>
+          ))}
+        </div>
+      )}
+
+      {!locked && (
+        <div className="relative">
+          <FilledIcon
+            name="search"
+            size={17}
+            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#7a8272]"
+          />
+          <input
+            value={query}
+            onFocus={() => setOpen(true)}
+            onBlur={() => setTimeout(() => setOpen(false), 180)}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setOpen(true);
+            }}
+            placeholder={`Search & choose ${label.toLowerCase()}...`}
+            className="h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] pl-9 pr-3 text-xs font-semibold outline-none focus:border-[#131512]"
+          />
+          {open && unselected.length > 0 && (
+            <div className="absolute left-0 right-0 z-30 mt-1 max-h-48 overflow-y-auto rounded-2xl border border-[rgba(19,21,18,0.12)] bg-white p-1.5 shadow-xl">
+              {unselected.map((lang) => (
+                <button
+                  key={lang}
+                  type="button"
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    addLang(lang);
+                  }}
+                  className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-xs font-bold text-[#131512] hover:bg-[#eff4e4] cursor-pointer"
+                >
+                  <span>{lang}</span>
+                  <FilledIcon name="add" size={16} className="text-[#466109]" />
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function SearchableLocationSelect({
+  value,
+  onChange,
+  placeholder,
+}: {
+  value: string;
+  onChange: (val: string) => void;
+  placeholder: string;
+}) {
+  const [query, setQuery] = useState("");
+  const [open, setOpen] = useState(false);
+
+  const allLocations = Array.from(
+    new Set([...(value ? [value] : []), ...LOCATION_CHOICES])
+  );
+  const filtered = query.trim()
+    ? allLocations.filter((l) => l.toLowerCase().includes(query.trim().toLowerCase()))
+    : allLocations;
+
+  return (
+    <div className="relative">
+      <div className="relative">
+        <FilledIcon
+          name="location_on"
+          size={17}
+          className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#466109]"
+        />
+        <input
+          value={open ? query : value}
+          onFocus={() => {
+            setQuery("");
+            setOpen(true);
+          }}
+          onBlur={() => setTimeout(() => setOpen(false), 180)}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            setOpen(true);
+          }}
+          placeholder={value || placeholder}
+          className="h-11 w-full rounded-2xl border border-[var(--border)] bg-[var(--bg)] pl-9 pr-9 text-sm font-bold text-[#131512] placeholder-[#7a8272] outline-none focus:border-[#131512]"
+        />
+        <FilledIcon
+          name={open ? "search" : "expand_more"}
+          size={18}
+          className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#555d4e]"
+        />
       </div>
+
+      {open && (
+        <div className="absolute left-0 right-0 z-30 mt-1 max-h-56 overflow-y-auto rounded-2xl border border-[rgba(19,21,18,0.12)] bg-white p-1.5 shadow-xl">
+          {filtered.length === 0 ? (
+            <p className="px-3 py-2 text-xs font-semibold text-[#555d4e]">No matches</p>
+          ) : (
+            filtered.map((loc) => (
+              <button
+                key={loc}
+                type="button"
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  onChange(loc);
+                  setQuery("");
+                  setOpen(false);
+                }}
+                className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-xs font-bold cursor-pointer ${
+                  value === loc
+                    ? "bg-[#c5eb52] text-[#131512]"
+                    : "text-[#131512] hover:bg-[#eff4e4]"
+                }`}
+              >
+                <span>{loc}</span>
+                {value === loc && <FilledIcon name="check" size={15} />}
+              </button>
+            ))
+          )}
+        </div>
+      )}
     </div>
   );
 }
@@ -1062,14 +1264,13 @@ export default function EditProfilePage() {
                     <label className="mb-1.5 block text-xs font-extrabold uppercase tracking-wider text-[var(--muted)]">
                       Currently Living In
                     </label>
-                    <CustomSelect
+                    <SearchableLocationSelect
                       value={livingPlace}
                       onChange={(v) => {
                         setLivingPlace(v);
                         setDirty(true);
                       }}
-                      options={LOCATION_CHOICES.map((loc) => ({ value: loc, label: loc }))}
-                      placeholder="Select Hostels / PG / Day Scholar"
+                      placeholder="Search city or place..."
                     />
                   </div>
                 </div>
@@ -1078,19 +1279,13 @@ export default function EditProfilePage() {
                   <label className="mb-1.5 block text-xs font-extrabold uppercase tracking-wider text-[var(--muted)]">
                     Native Place / Hometown
                   </label>
-                  <CustomSelect
+                  <SearchableLocationSelect
                     value={nativePlace}
                     onChange={(v) => {
                       setNativePlace(v);
                       setDirty(true);
                     }}
-                    options={[
-                      ...(nativePlace && !LOCATION_CHOICES.includes(nativePlace as (typeof LOCATION_CHOICES)[number])
-                        ? [{ value: nativePlace, label: nativePlace }]
-                        : []),
-                      ...LOCATION_CHOICES.map((loc) => ({ value: loc, label: loc })),
-                    ]}
-                    placeholder="Select Native Place / Hometown"
+                    placeholder="Search native place / hometown..."
                   />
                 </div>
 
