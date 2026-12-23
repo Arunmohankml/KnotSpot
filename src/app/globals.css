@@ -405,6 +405,36 @@ button:not(:disabled):active,
   will-change: transform, opacity;
 }
 
+/* Smooth vanish & collapse transition when items are verified, rejected, or deleted */
+.ks-item-transition {
+  transition: opacity 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+    max-height 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    margin 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    padding 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+}
+
+.ks-item-exiting {
+  opacity: 0 !important;
+  transform: scale(0.92) translateY(-6px) !important;
+  pointer-events: none !important;
+  overflow: hidden !important;
+}
+
+.ks-row-exiting {
+  opacity: 0 !important;
+  transform: scale(0.96) translateX(8px) !important;
+  max-height: 0 !important;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+  border-width: 0 !important;
+  pointer-events: none !important;
+  overflow: hidden !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

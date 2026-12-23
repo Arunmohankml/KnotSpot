@@ -31,21 +31,22 @@ export default function ConnectionsPage() {
   const [requests, setRequests] = useState<RequestItem[]>([]);
   const [matches, setMatches] = useState<MatchItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [exitingReqIds, setExitingReqIds] = useState<Record<number, boolean>>({});
 
-  const loadConnections = async () => {
-    setLoading(true);
+  const loadConnections = async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const res = await fetch("/api/connections");
       const data = await res.json();
       if (data.success) {
         setRequests(data.requests || []);
         setMatches(data.matches || []);
-        if ((data.requests || []).length === 0 && (data.matches || []).length > 0) {
+        if (!silent && (data.requests || []).length === 0 && (data.matches || []).length > 0) {
           setTab("matches");
         }
       }
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   };
 
@@ -58,7 +59,13 @@ export default function ConnectionsPage() {
     const data = await res.json();
     if (data.success) {
       showToast(action === "accept" ? "Connection accepted!" : "Request declined.");
-      loadConnections();
+      setExitingReqIds((prev) => ({ ...prev, [reqId]: true }));
+      setTimeout(() => {
+        setRequests((prev) => prev.filter((r) => r.req_id !== reqId));
+        if (action === "accept") {
+          void loadConnections(true);
+        }
+      }, 260);
     } else {
       showAlert(data.error || "Could not process request.");
     }
@@ -152,7 +159,9 @@ export default function ConnectionsPage() {
               {requests.map((r) => (
                 <div
                   key={r.req_id}
-                  className="px-3.5 py-3 md:ks-card md:p-4 flex items-center justify-between gap-3"
+                  className={`ks-item-transition px-3.5 py-3 md:ks-card md:p-4 flex items-center justify-between gap-3 ${
+                    exitingReqIds[r.req_id] ? "ks-row-exiting" : ""
+                  }`}
                 >
                   <Link
                     href={`/profile/${r.user_id}`}

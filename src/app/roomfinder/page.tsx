@@ -162,8 +162,8 @@ export default function RoomFinderPage() {
     }
   }, [campus, gender, roomType, furnished, minRent, maxRent]);
 
-  const loadData = useCallback(async () => {
-    setLoading(true);
+  const loadData = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const qs = new URLSearchParams();
       if (search.trim()) qs.set("search", search.trim());
@@ -252,7 +252,7 @@ export default function RoomFinderPage() {
       if (data.success) {
         showToast("Room listing published!");
         setCreateRoomOpen(false);
-        void loadData();
+        void loadData(true);
       } else {
         showToast(data.error || "Could not create listing");
       }
@@ -286,7 +286,7 @@ export default function RoomFinderPage() {
         showToast("Room request posted!");
         setCreateReqOpen(false);
         setTab("requests");
-        void loadData();
+        void loadData(true);
       } else if (data.error === "profile_incomplete") {
         showToast(data.message);
         router.push("/edit-profile");

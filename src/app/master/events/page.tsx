@@ -19,6 +19,8 @@ export default function MasterEventsPage() {
   const [events, setEvents] = useState<AdminEventItem[]>([]);
   const [status, setStatus] = useState("");
   const [loading, setLoading] = useState(true);
+  const [exitingIds, setExitingIds] = useState<Record<number, boolean>>({});
+  const [busyIds, setBusyIds] = useState<Record<number, boolean>>({});
 
   const loadEvents = useCallback(async () => {
     setLoading(true);
@@ -36,19 +38,45 @@ export default function MasterEventsPage() {
   }, [loadEvents]);
 
   const handleAction = async (eventId: number, action: "approve" | "reject" | "delete") => {
+    if (busyIds[eventId]) return;
     if (action === "delete") {
       const ok = await showConfirm("Delete this event?", "Delete Event", "Delete");
       if (!ok) return;
     }
-    const res = await fetch("/api/master/events", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ event_id: eventId, action }),
-    });
-    const data = await res.json();
-    if (data.success) {
-      showToast(`Event ${action}d.`);
-      void loadEvents();
+    setBusyIds((prev) => ({ ...prev, [eventId]: true }));
+    try {
+      const res = await fetch("/api/master/events", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ event_id: eventId, action }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        showToast(`Event ${action}d.`);
+        const nextStatus = action === "approve" ? "approved" : action === "reject" ? "rejected" : "";
+        const shouldRemove = action === "delete" || (status !== "" && status !== nextStatus);
+        if (shouldRemove) {
+          setExitingIds((prev) => ({ ...prev, [eventId]: true }));
+          setTimeout(() => {
+            setEvents((prev) => prev.filter((ev) => ev.id !== eventId));
+            setExitingIds((prev) => {
+              const next = { ...prev };
+              delete next[eventId];
+              return next;
+            });
+          }, 260);
+        } else {
+          setEvents((prev) =>
+            prev.map((ev) => (ev.id === eventId ? { ...ev, status: nextStatus } : ev))
+          );
+        }
+      }
+    } finally {
+      setBusyIds((prev) => {
+        const next = { ...prev };
+        delete next[eventId];
+        return next;
+      });
     }
   };
 
@@ -83,7 +111,9 @@ export default function MasterEventsPage() {
             {events.map((ev) => (
               <div
                 key={ev.id}
-                className="bg-white p-4 sm:rounded-2xl sm:border sm:border-[rgba(19,21,18,0.11)]"
+                className={`ks-item-transition bg-white p-4 sm:rounded-2xl sm:border sm:border-[rgba(19,21,18,0.11)] ${
+                  exitingIds[ev.id] ? "ks-item-exiting" : ""
+                } ${busyIds[ev.id] ? "opacity-75" : ""}`}
               >
                 {ev.poster && (
                   // eslint-disable-next-line @next/next/no-img-element

@@ -18,6 +18,7 @@ export default function BlockedUsersPage() {
   const { showToast, showConfirm } = useApp();
   const [users, setUsers] = useState<BlockedItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [exitingIds, setExitingIds] = useState<Record<number, boolean>>({});
 
   const loadBlocked = useCallback(async () => {
     setLoading(true);
@@ -40,8 +41,11 @@ export default function BlockedUsersPage() {
     const res = await fetch(`/api/unblock/${item.id}`, { method: "POST" });
     const data = await res.json();
     if (data.success) {
-      setUsers((prev) => prev.filter((u) => u.id !== item.id));
       showToast(`${item.name} unblocked.`);
+      setExitingIds((prev) => ({ ...prev, [item.id]: true }));
+      setTimeout(() => {
+        setUsers((prev) => prev.filter((u) => u.id !== item.id));
+      }, 260);
     }
   };
 
@@ -82,7 +86,9 @@ export default function BlockedUsersPage() {
             {users.map((u) => (
               <div
                 key={u.id}
-                className="flex items-center justify-between bg-white px-4 py-3.5 sm:rounded-2xl sm:border sm:border-[rgba(19,21,18,0.1)]"
+                className={`ks-item-transition flex items-center justify-between bg-white px-4 py-3.5 sm:rounded-2xl sm:border sm:border-[rgba(19,21,18,0.1)] ${
+                  exitingIds[u.id] ? "ks-row-exiting" : ""
+                }`}
               >
                 <div className="flex items-center gap-3">
                   {/* eslint-disable-next-line @next/next/no-img-element */}

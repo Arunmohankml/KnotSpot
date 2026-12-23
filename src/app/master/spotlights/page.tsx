@@ -17,6 +17,7 @@ export default function MasterSpotlightsPage() {
       coverImage: string;
     }>
   >([]);
+  const [exitingIds, setExitingIds] = useState<Record<number, boolean>>({});
 
   const loadData = useCallback(async () => {
     const res = await fetch("/api/master/spotlights", { cache: "no-store" });
@@ -31,13 +32,18 @@ export default function MasterSpotlightsPage() {
   const handleDelete = async (id: number) => {
     const ok = await showConfirm("Remove this creator spotlight?", "Delete Spotlight", "Delete");
     if (!ok) return;
-    await fetch("/api/master/spotlights", {
+    const res = await fetch("/api/master/spotlights", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ action: "delete", id }),
     });
-    showToast("Spotlight removed.");
-    void loadData();
+    if (res.ok) {
+      showToast("Spotlight removed.");
+      setExitingIds((prev) => ({ ...prev, [id]: true }));
+      setTimeout(() => {
+        setSpotlights((prev) => prev.filter((item) => item.id !== id));
+      }, 260);
+    }
   };
 
   return (
@@ -50,7 +56,9 @@ export default function MasterSpotlightsPage() {
           {spotlights.map((s) => (
             <div
               key={s.id}
-              className="bg-white px-3 py-4 sm:p-4 sm:rounded-2xl sm:border sm:border-[rgba(19,21,18,0.11)]"
+              className={`ks-item-transition bg-white px-3 py-4 sm:p-4 sm:rounded-2xl sm:border sm:border-[rgba(19,21,18,0.11)] ${
+                exitingIds[s.id] ? "ks-item-exiting" : ""
+              }`}
             >
               {s.coverImage && (
                 // eslint-disable-next-line @next/next/no-img-element

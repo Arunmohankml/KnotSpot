@@ -18,15 +18,16 @@ export default function MasterStaffsPage() {
   const [staff, setStaff] = useState<StaffItem[]>([]);
   const [email, setEmail] = useState("");
   const [loading, setLoading] = useState(true);
+  const [exitingIds, setExitingIds] = useState<Record<number, boolean>>({});
 
-  const loadStaff = useCallback(async () => {
-    setLoading(true);
+  const loadStaff = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const res = await fetch("/api/master/staff", { cache: "no-store" });
       const data = await res.json();
       if (data.success) setStaff(data.staff || []);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, []);
 
@@ -45,7 +46,7 @@ export default function MasterStaffsPage() {
     if (data.success) {
       setEmail("");
       showToast("Staff added!");
-      void loadStaff();
+      void loadStaff(true);
     } else {
       showAlert(data.error || "Could not add staff");
     }
@@ -62,7 +63,10 @@ export default function MasterStaffsPage() {
     const data = await res.json();
     if (data.success) {
       showToast("Staff removed.");
-      void loadStaff();
+      setExitingIds((prev) => ({ ...prev, [item.id]: true }));
+      setTimeout(() => {
+        setStaff((prev) => prev.filter((s) => s.id !== item.id));
+      }, 260);
     }
   };
 
@@ -101,7 +105,9 @@ export default function MasterStaffsPage() {
             {staff.map((s) => (
               <div
                 key={s.id}
-                className="flex items-center justify-between bg-white px-3 py-3 sm:rounded-2xl sm:border sm:border-[rgba(19,21,18,0.1)] sm:p-4"
+                className={`ks-item-transition flex items-center justify-between bg-white px-3 py-3 sm:rounded-2xl sm:border sm:border-[rgba(19,21,18,0.1)] sm:p-4 ${
+                  exitingIds[s.id] ? "ks-row-exiting" : ""
+                }`}
               >
                 <div className="flex items-center gap-3">
                   {/* eslint-disable-next-line @next/next/no-img-element */}

@@ -20,6 +20,7 @@ export default function MasterAdsPage() {
   const [linkUrl, setLinkUrl] = useState("");
   const [imageUrl, setImageUrl] = useState("");
   const [file, setFile] = useState<File | null>(null);
+  const [exitingIds, setExitingIds] = useState<Record<number, boolean>>({});
 
   const loadAds = useCallback(async () => {
     const res = await fetch("/api/master/ads", { cache: "no-store" });
@@ -55,12 +56,18 @@ export default function MasterAdsPage() {
   const handleDelete = async (id: number) => {
     const ok = await showConfirm("Delete this advertisement?", "Delete Ad", "Delete");
     if (!ok) return;
-    await fetch("/api/master/ads", {
+    const res = await fetch("/api/master/ads", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ action: "delete", id }),
     });
-    void loadAds();
+    if (res.ok) {
+      showToast("Ad removed.");
+      setExitingIds((prev) => ({ ...prev, [id]: true }));
+      setTimeout(() => {
+        setAds((prev) => prev.filter((item) => item.id !== id));
+      }, 260);
+    }
   };
 
   return (
@@ -111,7 +118,9 @@ export default function MasterAdsPage() {
           {ads.map((ad) => (
             <div
               key={ad.id}
-              className="overflow-hidden rounded-2xl border border-[rgba(19,21,18,0.11)] bg-white"
+              className={`ks-item-transition overflow-hidden rounded-2xl border border-[rgba(19,21,18,0.11)] bg-white ${
+                exitingIds[ad.id] ? "ks-item-exiting" : ""
+              }`}
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={ad.imageUrl} alt={ad.title} className="h-40 w-full object-cover" />

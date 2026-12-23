@@ -96,21 +96,42 @@ export default function MasterDashboardPage() {
   const [banReason, setBanReason] = useState("");
   const [auditingAi, setAuditingAi] = useState(false);
   const [selectedConfessions, setSelectedConfessions] = useState<number[]>([]);
+  const [exitingKeys, setExitingKeys] = useState<Record<string, boolean>>({});
 
-  const loadDash = useCallback(async () => {
-    setLoading(true);
+  const loadDash = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const res = await fetch("/api/master/dashboard", { cache: "no-store" });
       const json = await res.json();
       if (json.success) setData(json);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, []);
 
   useEffect(() => {
     void loadDash();
   }, [loadDash]);
+
+  const animateRemoveKeys = (keys: string[], applyRemoval: () => void) => {
+    setExitingKeys((prev) => {
+      const next = { ...prev };
+      keys.forEach((k) => {
+        next[k] = true;
+      });
+      return next;
+    });
+    setTimeout(() => {
+      applyRemoval();
+      setExitingKeys((prev) => {
+        const next = { ...prev };
+        keys.forEach((k) => {
+          delete next[k];
+        });
+        return next;
+      });
+    }, 260);
+  };
 
   const runAction = async (payload: Record<string, unknown>, confirmMsg?: string) => {
     if (confirmMsg) {
@@ -125,7 +146,140 @@ export default function MasterDashboardPage() {
     const json = await res.json();
     if (json.success) {
       showToast(json.message || "Action completed.");
-      void loadDash();
+      const act = String(payload.action || "");
+      if (act === "approve_face" || act === "reject_face") {
+        const uid = Number(payload.user_id);
+        animateRemoveKeys([`face-${uid}`], () => {
+          setData((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  manual_reviews: prev.manual_reviews.filter((r) => r.user_id !== uid),
+                  stats: {
+                    ...prev.stats,
+                    pending_faces: Math.max(0, prev.stats.pending_faces - 1),
+                  },
+                }
+              : prev
+          );
+        });
+      } else if (
+        act === "approve_confession" ||
+        act === "dismiss_confession" ||
+        act === "delete_confession"
+      ) {
+        const cid = Number(payload.confession_id);
+        setSelectedConfessions((prev) => prev.filter((id) => id !== cid));
+        animateRemoveKeys([`conf-${cid}`], () => {
+          setData((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  flagged_confessions: prev.flagged_confessions.filter((c) => c.id !== cid),
+                  stats: {
+                    ...prev.stats,
+                    flagged_confessions: Math.max(0, prev.stats.flagged_confessions - 1),
+                  },
+                }
+              : prev
+          );
+        });
+      } else if (act === "bulk_approve_confessions" || act === "bulk_delete_confessions") {
+        const cids = Array.isArray(payload.confession_ids)
+          ? (payload.confession_ids as number[])
+          : [];
+        const idSet = new Set(cids);
+        setSelectedConfessions([]);
+        animateRemoveKeys(
+          cids.map((id) => `conf-${id}`),
+          () => {
+            setData((prev) =>
+              prev
+                ? {
+                    ...prev,
+                    flagged_confessions: prev.flagged_confessions.filter((c) => !idSet.has(c.id)),
+                    stats: {
+                      ...prev.stats,
+                      flagged_confessions: Math.max(
+                        0,
+                        prev.stats.flagged_confessions - cids.length
+                      ),
+                    },
+                  }
+                : prev
+            );
+          }
+        );
+      } else if (act === "delete_user_report") {
+        const rid = Number(payload.report_id);
+        animateRemoveKeys([`rep-${rid}`], () => {
+          setData((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  user_reports: prev.user_reports.filter((r) => r.id !== rid),
+                  stats: {
+                    ...prev.stats,
+                    user_reports: Math.max(0, prev.stats.user_reports - 1),
+                  },
+                }
+              : prev
+          );
+        });
+      } else if (act === "ban_user" || act === "unban_user") {
+        const uid = Number(payload.user_id);
+        const banned = act === "ban_user";
+        setData((prev) =>
+          prev
+            ? {
+                ...prev,
+                users: prev.users.map((u) =>
+                  u.id === uid ? { ...u, is_banned: banned } : u
+                ),
+              }
+            : prev
+        );
+      } else if (act === "qotd_toggle_active") {
+        const qid = Number(payload.question_id);
+        setData((prev) =>
+          prev && prev.qotd
+            ? {
+                ...prev,
+                qotd: {
+                  ...prev.qotd,
+                  questions: prev.qotd.questions.map((q) =>
+                    q.id === qid ? { ...q, is_active: !q.is_active } : q
+                  ),
+                },
+              }
+            : prev
+        );
+      } else if (act === "qotd_approve_suggestion" || act === "qotd_reject_suggestion") {
+        const sid = Number(payload.suggestion_id);
+        const nextSt = act === "qotd_approve_suggestion" ? "approved" : "rejected";
+        setData((prev) =>
+          prev && prev.qotd
+            ? {
+                ...prev,
+                qotd: {
+                  ...prev.qotd,
+                  suggestions: prev.qotd.suggestions.map((s) =>
+                    s.id === sid ? { ...s, status: nextSt } : s
+                  ),
+                },
+                stats: {
+                  ...prev.stats,
+                  pending_qotd_suggestions: Math.max(0, prev.stats.pending_qotd_suggestions - 1),
+                },
+              }
+            : prev
+        );
+        if (act === "qotd_approve_suggestion") {
+          void loadDash(true);
+        }
+      } else {
+        void loadDash(true);
+      }
     } else {
       showAlert(json.error || "Action failed.");
     }
@@ -148,7 +302,7 @@ export default function MasterDashboardPage() {
       const json = await res.json();
       if (json.success) {
         showToast(json.message || "AI Audit completed.");
-        void loadDash();
+        void loadDash(true);
       } else {
         showAlert(json.error || "Audit failed.");
       }
@@ -270,7 +424,9 @@ export default function MasterDashboardPage() {
                       {data.manual_reviews.map((r) => (
                         <div
                           key={r.user_id}
-                          className="rounded-2xl border border-[rgba(19,21,18,0.1)] bg-[#f7f9f2] p-3.5"
+                          className={`ks-item-transition rounded-2xl border border-[rgba(19,21,18,0.1)] bg-[#f7f9f2] p-3.5 ${
+                            exitingKeys[`face-${r.user_id}`] ? "ks-item-exiting" : ""
+                          }`}
                         >
                           <div className="mb-2 flex items-center gap-2">
                             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -410,11 +566,11 @@ export default function MasterDashboardPage() {
                         return (
                         <div
                           key={c.id}
-                          className={`py-3.5 sm:p-4 sm:rounded-2xl sm:border transition-colors ${
+                          className={`ks-item-transition py-3.5 sm:p-4 sm:rounded-2xl sm:border transition-colors ${
                             isSelected
                               ? "sm:border-[#131512] bg-[#eff4e4]/60 sm:bg-[#eff4e4]"
                               : "sm:border-[rgba(19,21,18,0.1)] sm:bg-[#f7f9f2]"
-                          }`}
+                          } ${exitingKeys[`conf-${c.id}`] ? "ks-row-exiting" : ""}`}
                         >
                           <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-bold">
                             <label className="inline-flex items-center gap-2 cursor-pointer">
@@ -491,7 +647,9 @@ export default function MasterDashboardPage() {
                       {data.user_reports.map((rep) => (
                         <div
                           key={rep.id}
-                          className="flex flex-wrap items-center justify-between gap-3 py-3 sm:rounded-2xl sm:border sm:border-[rgba(19,21,18,0.1)] sm:bg-[#f7f9f2] sm:p-4"
+                          className={`ks-item-transition flex flex-wrap items-center justify-between gap-3 py-3 sm:rounded-2xl sm:border sm:border-[rgba(19,21,18,0.1)] sm:bg-[#f7f9f2] sm:p-4 ${
+                            exitingKeys[`rep-${rep.id}`] ? "ks-row-exiting" : ""
+                          }`}
                         >
                           <div>
                             <p className="text-sm font-extrabold text-[#131512]">

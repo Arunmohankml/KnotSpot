@@ -20,8 +20,8 @@ export default function AnnouncementsPage() {
   const [text, setText] = useState("");
   const [posting, setPosting] = useState(false);
 
-  const loadAnnouncements = useCallback(async () => {
-    setLoading(true);
+  const loadAnnouncements = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const res = await fetch("/api/announcements", { cache: "no-store" });
       const data = await res.json();
@@ -30,7 +30,7 @@ export default function AnnouncementsPage() {
         setCanPost(Boolean(data.can_post));
       }
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, []);
 
@@ -52,7 +52,7 @@ export default function AnnouncementsPage() {
       if (data.success) {
         setText("");
         showToast("Announcement posted!");
-        void loadAnnouncements();
+        void loadAnnouncements(true);
       } else {
         showAlert(data.error || "Could not post announcement");
       }

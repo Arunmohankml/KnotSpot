@@ -41,9 +41,10 @@ export default function EventsPage() {
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<EditableEvent | null>(null);
   const [lightboxSrc, setLightboxSrc] = useState<string | null>(null);
+  const [exitingIds, setExitingIds] = useState<Record<number, boolean>>({});
 
-  const loadEvents = useCallback(async () => {
-    setLoading(true);
+  const loadEvents = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const qs = new URLSearchParams();
       if (q.trim()) qs.set("q", q.trim());
@@ -61,7 +62,7 @@ export default function EventsPage() {
         setTotalPages(data.total_pages || 1);
       }
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, [q, campus, month, fee, sort, page]);
 
@@ -87,7 +88,11 @@ export default function EventsPage() {
     const data = await res.json();
     if (data.success) {
       showToast("Event deleted.");
-      void loadEvents();
+      setExitingIds((prev) => ({ ...prev, [evId]: true }));
+      setTimeout(() => {
+        setEvents((prev) => prev.filter((ev) => ev.id !== evId));
+        setMyPending((prev) => prev.filter((ev) => ev.id !== evId));
+      }, 260);
     } else {
       showToast(data.error || "Could not delete event");
     }
@@ -257,7 +262,9 @@ export default function EventsPage() {
             {events.map((ev) => (
               <article
                 key={ev.id}
-                className="group flex flex-col overflow-hidden bg-white sm:rounded-[22px] sm:border sm:border-[rgba(19,21,18,0.11)] transition hover:border-[rgba(19,21,18,0.28)]"
+                className={`ks-item-transition group flex flex-col overflow-hidden bg-white sm:rounded-[22px] sm:border sm:border-[rgba(19,21,18,0.11)] transition hover:border-[rgba(19,21,18,0.28)] ${
+                  exitingIds[ev.id] ? "ks-item-exiting" : ""
+                }`}
               >
                 <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#eff4e4]">
                   {ev.poster ? (
@@ -490,7 +497,7 @@ export default function EventsPage() {
         onSuccess={() => {
           setFormOpen(false);
           setEditing(null);
-          void loadEvents();
+          void loadEvents(true);
         }}
         editingEvent={editing}
       />

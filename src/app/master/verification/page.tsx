@@ -25,6 +25,8 @@ export default function MasterVerificationPage() {
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [loading, setLoading] = useState(true);
+  const [exitingIds, setExitingIds] = useState<Record<number, boolean>>({});
+  const [busyIds, setBusyIds] = useState<Record<number, boolean>>({});
 
   const loadList = useCallback(async () => {
     setLoading(true);
@@ -55,17 +57,58 @@ export default function MasterVerificationPage() {
     uid: number,
     action: "approve_face" | "reject_face" | "reset_verification"
   ) => {
-    const res = await fetch("/api/master/action", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action, user_id: uid }),
-    });
-    const data = await res.json();
-    if (data.success) {
-      showToast(data.message || "Updated.");
-      void loadList();
-    } else {
-      showAlert(data.error || "Action failed.");
+    if (busyIds[uid]) return;
+    setBusyIds((prev) => ({ ...prev, [uid]: true }));
+    try {
+      const res = await fetch("/api/master/action", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action, user_id: uid }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        showToast(data.message || "Updated.");
+        const nextStatus =
+          action === "approve_face"
+            ? "verified"
+            : action === "reject_face"
+              ? "rejected"
+              : "unverified";
+        const nextVerified = action === "approve_face";
+        const shouldRemove = status !== "" && status !== nextStatus;
+
+        if (shouldRemove) {
+          setExitingIds((prev) => ({ ...prev, [uid]: true }));
+          setTimeout(() => {
+            setItems((prev) => prev.filter((item) => item.user_id !== uid));
+            setExitingIds((prev) => {
+              const next = { ...prev };
+              delete next[uid];
+              return next;
+            });
+          }, 260);
+        } else {
+          setItems((prev) =>
+            prev.map((item) =>
+              item.user_id === uid
+                ? {
+                    ...item,
+                    verification_status: nextStatus,
+                    is_face_verified: nextVerified,
+                  }
+                : item
+            )
+          );
+        }
+      } else {
+        showAlert(data.error || "Action failed.");
+      }
+    } finally {
+      setBusyIds((prev) => {
+        const next = { ...prev };
+        delete next[uid];
+        return next;
+      });
     }
   };
 
@@ -119,7 +162,9 @@ export default function MasterVerificationPage() {
             {items.map((v) => (
               <div
                 key={v.user_id}
-                className="bg-white px-3 py-4 sm:p-4 sm:rounded-[22px] sm:border sm:border-[rgba(19,21,18,0.11)]"
+                className={`ks-item-transition bg-white px-3 py-4 sm:p-4 sm:rounded-[22px] sm:border sm:border-[rgba(19,21,18,0.11)] ${
+                  exitingIds[v.user_id] ? "ks-item-exiting" : ""
+                } ${busyIds[v.user_id] ? "opacity-75" : ""}`}
               >
                 <div className="mb-3 flex items-center justify-between gap-2">
                   <Link
@@ -154,22 +199,25 @@ export default function MasterVerificationPage() {
                 <div className="flex gap-2">
                   <button
                     type="button"
+                    disabled={Boolean(busyIds[v.user_id])}
                     onClick={() => handleDecision(v.user_id, "approve_face")}
-                    className="flex-1 rounded-xl bg-[#c5eb52] py-2 text-xs font-extrabold text-[#131512] cursor-pointer"
+                    className="flex-1 rounded-xl bg-[#c5eb52] py-2 text-xs font-extrabold text-[#131512] cursor-pointer disabled:opacity-50"
                   >
                     Verify
                   </button>
                   <button
                     type="button"
+                    disabled={Boolean(busyIds[v.user_id])}
                     onClick={() => handleDecision(v.user_id, "reject_face")}
-                    className="flex-1 rounded-xl bg-[#dc2626] py-2 text-xs font-extrabold text-white cursor-pointer"
+                    className="flex-1 rounded-xl bg-[#dc2626] py-2 text-xs font-extrabold text-white cursor-pointer disabled:opacity-50"
                   >
                     Reject
                   </button>
                   <button
                     type="button"
+                    disabled={Boolean(busyIds[v.user_id])}
                     onClick={() => handleDecision(v.user_id, "reset_verification")}
-                    className="rounded-xl border border-[rgba(19,21,18,0.14)] bg-[#f7f9f2] px-3 py-2 text-xs font-extrabold text-[#131512] cursor-pointer"
+                    className="rounded-xl border border-[rgba(19,21,18,0.14)] bg-[#f7f9f2] px-3 py-2 text-xs font-extrabold text-[#131512] cursor-pointer disabled:opacity-50"
                   >
                     Reset
                   </button>

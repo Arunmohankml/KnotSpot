@@ -35,7 +35,19 @@ export default function MasterFeedbackPage() {
     const data = await res.json();
     if (data.success) {
       showToast("Updated & notified user.");
-      void loadAll();
+      const patch = (arr: Array<Record<string, unknown>>) =>
+        arr.map((item) =>
+          Number(item.id) === id
+            ? {
+                ...item,
+                ...(payload.status ? { status: payload.status } : {}),
+                ...(payload.admin_reply !== undefined ? { adminReply: payload.admin_reply } : {}),
+              }
+            : item
+        );
+      if (kind === "ticket") setTickets((prev) => patch(prev));
+      else if (kind === "bug") setBugs((prev) => patch(prev));
+      else if (kind === "suggestion") setSuggestions((prev) => patch(prev));
     } else {
       showAlert(data.error || "Failed to update");
     }

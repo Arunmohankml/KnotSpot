@@ -76,9 +76,9 @@ function ConfessionsInner() {
   ];
 
   const loadConfessions = useCallback(
-    async (s: string, col: string, p: number, append = false) => {
+    async (s: string, col: string, p: number, append = false, silent = false) => {
       if (append) setLoadingMore(true);
-      else setLoading(true);
+      else if (!silent) setLoading(true);
       try {
         const qs = new URLSearchParams();
         qs.set("sort", s);
@@ -231,7 +231,7 @@ function ConfessionsInner() {
         setImageFile(null);
         setImagePreview(null);
         setCreateOpen(false);
-        void loadConfessions(sort, college, 1);
+        void loadConfessions(sort, college, 1, false, true);
         setPage(1);
       } else {
         showToast(data.error || "Could not post confession.");

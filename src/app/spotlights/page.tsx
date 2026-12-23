@@ -34,9 +34,10 @@ export default function SpotlightsPage() {
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<EditableSpotlight | null>(null);
   const [lightboxSrc, setLightboxSrc] = useState<string | null>(null);
+  const [exitingIds, setExitingIds] = useState<Record<number, boolean>>({});
 
-  const loadSpotlights = useCallback(async (p = page) => {
-    setLoading(true);
+  const loadSpotlights = useCallback(async (p = page, silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const res = await fetch(`/api/spotlights/list?page=${p}`, { cache: "no-store" });
       const data = await res.json();
@@ -45,7 +46,7 @@ export default function SpotlightsPage() {
         setTotalPages(data.total_pages || 1);
       }
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, [page]);
 
@@ -68,7 +69,10 @@ export default function SpotlightsPage() {
     const data = await res.json();
     if (data.success) {
       showToast("Spotlight removed.");
-      void loadSpotlights(page);
+      setExitingIds((prev) => ({ ...prev, [id]: true }));
+      setTimeout(() => {
+        setItems((prev) => prev.filter((item) => item.id !== id));
+      }, 260);
     } else {
       showToast(data.error || "Could not remove spotlight");
     }
@@ -144,7 +148,9 @@ export default function SpotlightsPage() {
               return (
                 <article
                   key={item.id}
-                  className="flex flex-col overflow-hidden bg-white sm:rounded-[22px] sm:border sm:border-[rgba(19,21,18,0.11)]"
+                  className={`ks-item-transition flex flex-col overflow-hidden bg-white sm:rounded-[22px] sm:border sm:border-[rgba(19,21,18,0.11)] ${
+                    exitingIds[item.id] ? "ks-item-exiting" : ""
+                  }`}
                 >
                   <div className="relative aspect-[16/10] bg-[#eff4e4]">
                     {item.cover_image ? (
@@ -278,7 +284,7 @@ export default function SpotlightsPage() {
         onSuccess={() => {
           setFormOpen(false);
           setEditing(null);
-          void loadSpotlights(page);
+          void loadSpotlights(page, true);
         }}
         editingSpotlight={editing}
       />
