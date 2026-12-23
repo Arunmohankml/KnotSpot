@@ -310,6 +310,7 @@ export const KNOT_CATEGORIES = [
   { value: "information", label: "Information", icon: "info" },
   { value: "discussion", label: "Discussion", icon: "forum" },
   { value: "resources", label: "Resources", icon: "folder" },
+  { value: "other", label: "Other", icon: "category" },
 ] as const;
 
 export const KNOT_FEED_TABS = [
@@ -319,6 +320,7 @@ export const KNOT_FEED_TABS = [
   { value: "placements", label: "Placements", icon: "work" },
   { value: "rants", label: "Rants", icon: "campaign" },
   { value: "lost_found", label: "Lost & Found", icon: "search" },
+  { value: "other", label: "Other", icon: "category" },
 ] as const;
 
 export const KNOT_REPORT_REASONS = [
