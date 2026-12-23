@@ -162,7 +162,7 @@ export default function HomePage() {
 
   return (
     <AppShell>
-      <div className="flex flex-col gap-3.5 lg:grid lg:grid-cols-[1.3fr_0.95fr] lg:gap-5 lg:items-start">
+      <div className="flex flex-col gap-3.5 lg:grid lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1.15fr)] lg:gap-5 lg:items-start">
         {/* Mobile Home App Bar */}
         <header className="sticky top-0 z-30 -mt-1 flex h-13 items-center justify-between gap-2 border-b border-[rgba(19,21,18,0.09)] bg-white/95 px-3 backdrop-blur-md lg:hidden">
           <div className="flex items-center gap-2">
@@ -235,7 +235,7 @@ export default function HomePage() {
         </div>
 
         {/* Row 2 Right: Community Panel (flat on mobile, card on desktop) */}
-        <section className="px-3 pt-3.5 border-t border-[rgba(19,21,18,0.09)] lg:border-t-0 lg:ks-card lg:p-5 flex flex-col justify-between h-full">
+        <section className="min-w-0 px-3 pt-3.5 border-t border-[rgba(19,21,18,0.09)] lg:border-t-0 lg:ks-card lg:p-5 flex flex-col justify-between h-full">
           <div className="flex items-center justify-between gap-2.5 mb-3">
             <h2 className="inline-flex items-center gap-2 text-[17px] font-extrabold tracking-tight text-[#131512]">
               <FilledIcon name="groups" size={20} className="text-[#466109]" />
