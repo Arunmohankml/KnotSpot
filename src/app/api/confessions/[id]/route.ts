@@ -12,7 +12,7 @@ import {
   homeConfessionLike,
   homeProfile,
 } from "@/lib/db/schema";
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { formatCampusDisplay } from "@/lib/campus-config";
 
 export async function GET(
@@ -48,7 +48,7 @@ export async function GET(
       .where(eq(homeConfessionComment.confessionId, confessionId))
       .orderBy(asc(homeConfessionComment.createdAt)),
     db
-      .select({ id: homeConfessionLike.id })
+      .select({ id: homeConfessionLike.id, reaction: homeConfessionLike.reaction })
       .from(homeConfessionLike)
       .where(
         and(
@@ -66,12 +66,28 @@ export async function GET(
       )
     )
   );
-  const [users, profiles] = userIds.length
-    ? await Promise.all([
-        db.select().from(authUser).where(inArray(authUser.id, userIds)),
-        db.select().from(homeProfile).where(inArray(homeProfile.userId, userIds)),
-      ])
-    : [[], []];
+  const [users, profiles, reactionCounts] = await Promise.all([
+    userIds.length ? db.select().from(authUser).where(inArray(authUser.id, userIds)) : [],
+    userIds.length ? db.select().from(homeProfile).where(inArray(homeProfile.userId, userIds)) : [],
+    db
+      .select({
+        reaction: homeConfessionLike.reaction,
+        count: sql<number>`count(*)::int`,
+      })
+      .from(homeConfessionLike)
+      .where(eq(homeConfessionLike.confessionId, confessionId))
+      .groupBy(homeConfessionLike.reaction),
+  ]);
+
+  const reactions = { heart: 0, skull: 0, eyes: 0, cry: 0 };
+  let sum = 0;
+  for (const row of reactionCounts) {
+    if (row.reaction in reactions) {
+      reactions[row.reaction as keyof typeof reactions] = row.count;
+      sum += row.count;
+    }
+  }
+  if (confession.likesCount > sum) reactions.heart += confession.likesCount - sum;
 
   const uMap = new Map(users.map((u) => [u.id, u]));
   const pMap = new Map(profiles.map((p) => [p.userId, p]));
@@ -98,6 +114,8 @@ export async function GET(
       display_pic: displayPic,
       likes_count: confession.likesCount,
       is_liked: likedRows.length > 0,
+      user_reaction: likedRows[0]?.reaction || null,
+      reactions,
       moderation_status: confession.moderationStatus,
       created_at: confession.createdAt.toISOString(),
       author_email: user?.isAdmin && cUser ? cUser.email : undefined,

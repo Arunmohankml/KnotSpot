@@ -161,6 +161,7 @@ export const homeConfessionComment = pgTable("home_confessioncomment", {
 export const homeConfessionLike = pgTable("home_confessionlike", {
   id: bigserial("id", { mode: "number" }).primaryKey(),
   sessionKey: varchar("session_key", { length: 100 }).notNull(),
+  reaction: varchar("reaction", { length: 16 }).notNull().default("heart"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   confessionId: bigint("confession_id", { mode: "number" }).notNull(),
 });
@@ -576,6 +577,7 @@ export const homeKnotPost = pgTable("home_knotpost", {
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   userId: integer("user_id").notNull(),
   isAnonymous: boolean("is_anonymous").notNull().default(false),
+  solvedCommentId: bigint("solved_comment_id", { mode: "number" }),
 });
 
 export const homeKnotVote = pgTable("home_knotvote", {

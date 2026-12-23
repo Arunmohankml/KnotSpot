@@ -9,7 +9,7 @@ import { useApp } from "@/components/providers/AppProvider";
 import { FilledIcon } from "@/components/ui/FilledIcon";
 import { AppFooter } from "@/components/ui/AppFooter";
 import { KnotPostCard, type KnotPostItem } from "@/components/knots/KnotPostCard";
-import { KNOT_REPORT_REASONS, getCampusesByOrg, getOrgGroups } from "@/lib/campus-config";
+import { KNOT_FEED_TABS, KNOT_REPORT_REASONS, getCampusesByOrg, getOrgGroups } from "@/lib/campus-config";
 import { getCached, setCached } from "@/lib/swr-cache";
 
 const SORT_OPTIONS = [
@@ -26,6 +26,7 @@ export default function KnotsFeedPage() {
   const [posts, setPosts] = useState<KnotPostItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [sort, setSort] = useState<string>("newest");
+  const [category, setCategory] = useState<string>("");
   const [q, setQ] = useState("");
   const [debouncedQ, setDebouncedQ] = useState("");
   const [colleges, setColleges] = useState<string[]>([]);
@@ -57,7 +58,7 @@ export default function KnotsFeedPage() {
 
   const fetchPosts = useCallback(async () => {
     const append = page > 1;
-    const isDefaultFeed = !debouncedQ && sort === "newest" && colleges.length === 0 && campuses.length === 0 && page === 1;
+    const isDefaultFeed = !debouncedQ && !category && sort === "newest" && colleges.length === 0 && campuses.length === 0 && page === 1;
     const cached = isDefaultFeed ? getCached<{ posts: KnotPostItem[]; total_pages: number }>("knots_feed_p1", 5 * 60 * 1000) : null;
     if (cached && !append) {
       setPosts(cached.posts);
@@ -71,6 +72,7 @@ export default function KnotsFeedPage() {
     try {
       const qs = new URLSearchParams();
       if (debouncedQ) qs.set("q", debouncedQ);
+      if (category) qs.set("category", category);
       if (sort) qs.set("sort", sort);
       if (colleges.length > 0 || campuses.length > 0) {
         qs.set("filters", "1");
@@ -97,7 +99,7 @@ export default function KnotsFeedPage() {
       setLoading(false);
       setLoadingMore(false);
     }
-  }, [debouncedQ, sort, colleges, campuses, page]);
+  }, [debouncedQ, category, sort, colleges, campuses, page]);
 
   useEffect(() => {
     void fetchPosts();
@@ -210,8 +212,9 @@ export default function KnotsFeedPage() {
           </Link>
         </div>
 
-        {/* Search + Sort + Filter Controls */}
-        <div className="sticky top-[52px] z-20 mb-2 bg-[#f7f9f2]/95 px-2.5 py-2 backdrop-blur-md lg:static lg:mb-3 lg:bg-transparent lg:px-0 lg:py-0 lg:backdrop-blur-none flex flex-nowrap items-center gap-2">
+        {/* Search + Sort + Filter Controls + Sticky Category Tabs */}
+        <div className="sticky top-[52px] lg:top-0 z-20 mb-2 bg-[#f7f9f2]/95 px-2.5 pt-2 pb-1.5 backdrop-blur-md lg:mb-3 lg:px-0 space-y-2">
+          <div className="flex flex-nowrap items-center gap-2">
           <div className="relative min-w-0 flex-1">
             <FilledIcon
               name="search"
@@ -292,6 +295,32 @@ export default function KnotsFeedPage() {
                 </span>
               )}
             </button>
+          </div>
+          </div>
+
+          {/* Sticky Category Tabs */}
+          <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-hide pb-0.5">
+            {KNOT_FEED_TABS.map((t) => {
+              const active = category === t.value;
+              return (
+                <button
+                  key={t.value || "all"}
+                  type="button"
+                  onClick={() => {
+                    setCategory(t.value);
+                    setPage(1);
+                  }}
+                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-extrabold transition-all cursor-pointer ${
+                    active
+                      ? "bg-[#131512] text-[#c5eb52] shadow-sm"
+                      : "bg-white border border-[rgba(19,21,18,0.1)] text-[#555d4e] hover:text-[#131512]"
+                  }`}
+                >
+                  <FilledIcon name={t.icon} size={14} />
+                  <span>{t.label}</span>
+                </button>
+              );
+            })}
           </div>
         </div>
 

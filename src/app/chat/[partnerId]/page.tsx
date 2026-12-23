@@ -81,6 +81,22 @@ export default function ChatDetailPage() {
   const [xoxMySymbol, setXoxMySymbol] = useState<"X" | "O" | null>(null);
   const [xoxInvited, setXoxInvited] = useState(false);
 
+  // Truth or Dare Deck
+  const [todOpen, setTodOpen] = useState(false);
+  const [todType, setTodType] = useState<"truth" | "dare">("truth");
+  const [todPrompt, setTodPrompt] = useState("");
+
+  // Would You Rather (Live Sync)
+  const [wyrOpen, setWyrOpen] = useState(false);
+  const [wyrRound, setWyrRound] = useState<{
+    id: number;
+    question: string;
+    optionA: string;
+    optionB: string;
+  } | null>(null);
+  const [wyrMyPick, setWyrMyPick] = useState<"A" | "B" | null>(null);
+  const [wyrPartnerPick, setWyrPartnerPick] = useState<"A" | "B" | null>(null);
+
   // Report modal
   const [reportOpen, setReportOpen] = useState(false);
   const [reportReasons, setReportReasons] = useState<string[]>([]);
@@ -219,6 +235,13 @@ export default function ChatDetailPage() {
       turn?: "X" | "O";
       angle?: number;
       target_is_sender?: boolean;
+      wyr?: {
+        id: number;
+        question: string;
+        optionA: string;
+        optionB: string;
+        choice?: "A" | "B";
+      };
     }) => {
       if (data.sender_id !== partnerId) return;
       if (data.action === "invite") {
@@ -243,6 +266,18 @@ export default function ChatDetailPage() {
               : "Points at You! Your turn to answer or dare."
           );
         }, 3000);
+      } else if (data.action === "wyr_start" && data.wyr) {
+        setWyrRound({
+          id: data.wyr.id,
+          question: data.wyr.question,
+          optionA: data.wyr.optionA,
+          optionB: data.wyr.optionB,
+        });
+        setWyrMyPick(null);
+        setWyrPartnerPick(null);
+        setWyrOpen(true);
+      } else if (data.action === "wyr_pick" && data.wyr?.choice) {
+        setWyrPartnerPick(data.wyr.choice);
       }
     };
 
@@ -452,6 +487,96 @@ export default function ChatDetailPage() {
     setXoxBoard(nextBoard);
     setXoxTurn(nextTurn);
     void pushXox("move", nextBoard, nextTurn, index);
+  };
+
+  const TRUTHS = [
+    "Who was your very first campus crush and why?",
+    "What's the most embarrassing thing you did during a lecture?",
+    "Have you ever bunked an 8 AM class just to sleep? What excuse did you give?",
+    "What's one secret on your hostel floor or PG that nobody knows?",
+    "If you had to date someone from a different campus, who's your type?",
+    "What's your biggest green flag and biggest red flag?",
+    "What's the last DM you sent that you regretted?",
+    "Who in your friend group is most likely to end up famous?",
+  ];
+
+  const DARES = [
+    "Send a voice-style all-caps hype message right now!",
+    "Share the last meme or screenshot in your gallery (no cheating!).",
+    "Describe me in 3 words — no filtering!",
+    "Type your next message with your eyes closed.",
+    "Confess your weirdest midnight hostel snack combo.",
+    "Pick a song that describes your mood today and drop the title.",
+  ];
+
+  const WYR_DECK = [
+    {
+      question: "Campus life choice:",
+      optionA: "8 AM classes with your crush",
+      optionB: "11 AM classes with zero friends",
+    },
+    {
+      question: "Hostel & food:",
+      optionA: "Unlimited free night canteen",
+      optionB: "100% attendance for a whole sem",
+    },
+    {
+      question: "Weekend vibe:",
+      optionA: "Late-night beach drive with 3 friends",
+      optionB: "Cozy movie marathon + pizza in room",
+    },
+    {
+      question: "College superpowers:",
+      optionA: "Know who has a crush on you",
+      optionB: "Ace every exam without studying",
+    },
+    {
+      question: "Social dilemma:",
+      optionA: "Reply instantly to everyone",
+      optionB: "Leave everyone on read for 2 days",
+    },
+  ];
+
+  const drawTod = (kind: "truth" | "dare") => {
+    const pool = kind === "truth" ? TRUTHS : DARES;
+    const pick = pool[Math.floor(Math.random() * pool.length)];
+    setTodType(kind);
+    setTodPrompt(pick);
+  };
+
+  const openTodDeck = () => {
+    setPlusOpen(false);
+    drawTod("truth");
+    setTodOpen(true);
+  };
+
+  const startWyr = async () => {
+    setPlusOpen(false);
+    const chosen = WYR_DECK[Math.floor(Math.random() * WYR_DECK.length)];
+    const round = { id: Date.now(), ...chosen };
+    setWyrRound(round);
+    setWyrMyPick(null);
+    setWyrPartnerPick(null);
+    setWyrOpen(true);
+    fetch(`/api/chat/xox/${partnerId}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "wyr_start", wyr: round }),
+    }).catch(() => {});
+    await sendMessage("⚡ Started Would You Rather!");
+  };
+
+  const pickWyrOption = (choice: "A" | "B") => {
+    if (!wyrRound || wyrMyPick) return;
+    setWyrMyPick(choice);
+    fetch(`/api/chat/xox/${partnerId}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        action: "wyr_pick",
+        wyr: { ...wyrRound, choice },
+      }),
+    }).catch(() => {});
   };
 
   const resetXox = () => {
@@ -863,6 +988,22 @@ export default function ChatDetailPage() {
               <FilledIcon name="grid_3x3" size={18} className="text-[#466109]" />
               Start XOX
             </button>
+            <button
+              type="button"
+              onClick={openTodDeck}
+              className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-[12px] hover:bg-[#eff4e4] text-[13.5px] font-bold text-[#131512] cursor-pointer"
+            >
+              <FilledIcon name="casino" size={18} className="text-[#466109]" />
+              Truth or Dare
+            </button>
+            <button
+              type="button"
+              onClick={startWyr}
+              className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-[12px] hover:bg-[#eff4e4] text-[13.5px] font-bold text-[#131512] cursor-pointer"
+            >
+              <FilledIcon name="compare_arrows" size={18} className="text-[#466109]" />
+              Would You Rather
+            </button>
             <label className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-[12px] hover:bg-[#eff4e4] text-[13.5px] font-bold text-[#131512] cursor-pointer">
               <FilledIcon name="image" size={18} className="text-[#466109]" />
               Send Image
@@ -978,6 +1119,173 @@ export default function ChatDetailPage() {
             alt="Full view"
             className="max-w-full max-h-[90vh] rounded-[16px] object-contain"
           />
+        </div>
+      )}
+
+      {/* Truth or Dare Deck Modal */}
+      {todOpen && (
+        <div
+          className="fixed inset-0 bg-black/55 backdrop-blur-sm z-[9700] flex items-end sm:items-center justify-center p-0 sm:p-5"
+          onClick={() => setTodOpen(false)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white border border-[rgba(19,21,18,0.14)] rounded-t-[26px] sm:rounded-[24px] p-6 max-w-[380px] w-full space-y-4 animate-slide-up shadow-2xl"
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-[18px] font-extrabold text-[#131512]">Truth or Dare</h3>
+              <button
+                type="button"
+                onClick={() => setTodOpen(false)}
+                className="w-8 h-8 rounded-full bg-[#eff4e4] flex items-center justify-center text-[#131512] cursor-pointer"
+              >
+                <FilledIcon name="close" size={18} />
+              </button>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => drawTod("truth")}
+                className={`py-2.5 rounded-xl text-xs font-extrabold cursor-pointer ${
+                  todType === "truth"
+                    ? "bg-[#131512] text-[#c5eb52]"
+                    : "bg-[#eff4e4] text-[#131512]"
+                }`}
+              >
+                Truth
+              </button>
+              <button
+                type="button"
+                onClick={() => drawTod("dare")}
+                className={`py-2.5 rounded-xl text-xs font-extrabold cursor-pointer ${
+                  todType === "dare"
+                    ? "bg-[#131512] text-[#c5eb52]"
+                    : "bg-[#eff4e4] text-[#131512]"
+                }`}
+              >
+                Dare
+              </button>
+            </div>
+            <div className="rounded-2xl border border-[rgba(19,21,18,0.1)] bg-[#f7f9f2] p-4">
+              <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#466109]">
+                {todType} Card
+              </span>
+              <p className="mt-1.5 text-[15px] font-extrabold text-[#131512] leading-snug">
+                {todPrompt}
+              </p>
+            </div>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => drawTod(todType)}
+                className="px-4 py-3 rounded-full bg-[#eff4e4] text-[#131512] text-xs font-extrabold cursor-pointer"
+              >
+                Shuffle
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  const label = todType === "truth" ? "TRUTH" : "DARE";
+                  setTodOpen(false);
+                  await sendMessage(`🃏 ${label}: ${todPrompt}`);
+                }}
+                className="ks-btn-primary flex-1 py-3 text-xs font-extrabold"
+              >
+                Drop in Chat
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Would You Rather (Live Sync) Modal */}
+      {wyrOpen && wyrRound && (
+        <div
+          className="fixed inset-0 bg-black/55 backdrop-blur-sm z-[9700] flex items-end sm:items-center justify-center p-0 sm:p-5"
+          onClick={() => setWyrOpen(false)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white border border-[rgba(19,21,18,0.14)] rounded-t-[26px] sm:rounded-[24px] p-6 max-w-[400px] w-full space-y-4 animate-slide-up shadow-2xl"
+          >
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="text-[18px] font-extrabold text-[#131512]">Would You Rather</h3>
+                <p className="text-[11.5px] font-semibold text-[#555d4e]">
+                  {wyrMyPick && wyrPartnerPick
+                    ? wyrMyPick === wyrPartnerPick
+                      ? "You both picked the same!"
+                      : "Different vibes!"
+                    : "Reveals when both lock in"}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setWyrOpen(false)}
+                className="w-8 h-8 rounded-full bg-[#eff4e4] flex items-center justify-center text-[#131512] cursor-pointer"
+              >
+                <FilledIcon name="close" size={18} />
+              </button>
+            </div>
+
+            <p className="text-xs font-extrabold uppercase tracking-wider text-[#466109]">
+              {wyrRound.question}
+            </p>
+
+            <div className="space-y-2.5">
+              {(["A", "B"] as const).map((opt) => {
+                const textVal = opt === "A" ? wyrRound.optionA : wyrRound.optionB;
+                const isMine = wyrMyPick === opt;
+                const bothDone = Boolean(wyrMyPick && wyrPartnerPick);
+                const isPartner = bothDone && wyrPartnerPick === opt;
+                return (
+                  <button
+                    key={opt}
+                    type="button"
+                    disabled={Boolean(wyrMyPick)}
+                    onClick={() => pickWyrOption(opt)}
+                    className={`w-full text-left p-3.5 rounded-2xl border transition-all cursor-pointer ${
+                      isMine
+                        ? "border-[#131512] bg-[#c5eb52] text-[#131512]"
+                        : "border-[rgba(19,21,18,0.12)] bg-[#f7f9f2] text-[#131512] hover:border-[#131512]/40"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[13.5px] font-extrabold">{textVal}</span>
+                      <div className="flex items-center gap-1 shrink-0">
+                        {isMine && (
+                          <span className="rounded-full bg-[#131512] text-[#c5eb52] px-2 py-0.5 text-[10px] font-extrabold">
+                            You
+                          </span>
+                        )}
+                        {isPartner && (
+                          <span className="rounded-full bg-white border border-[#131512]/20 text-[#131512] px-2 py-0.5 text-[10px] font-extrabold">
+                            {partner?.name?.split(" ")[0] || "Them"}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            {wyrMyPick && !wyrPartnerPick && (
+              <p className="text-center text-xs font-bold text-[#555d4e]">
+                Locked in! Waiting for {partner?.name?.split(" ")[0] || "partner"}...
+              </p>
+            )}
+
+            {wyrMyPick && wyrPartnerPick && (
+              <button
+                type="button"
+                onClick={startWyr}
+                className="ks-btn-primary w-full py-3 text-xs font-extrabold"
+              >
+                Next Question
+              </button>
+            )}
+          </div>
         </div>
       )}
 

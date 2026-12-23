@@ -23,6 +23,7 @@ import {
   homeMessage,
   homeProfile,
   homeQuestionOption,
+  homeQuestionSuggestion,
   homeQuestionVote,
   homeVoiceParticipant,
   homeVoiceRoom,
@@ -82,6 +83,98 @@ interface GlobalHomeCache {
 let globalHomeCache: GlobalHomeCache | null = null;
 let globalHomeInflight: Promise<GlobalHomeCache> | null = null;
 const GLOBAL_TTL_MS = 30 * 1000;
+let lastAutoQotdDate = "";
+
+const AUTO_QOTD_BANK = [
+  {
+    questionText: "Best cure for surviving an 8 AM lecture?",
+    options: ["Filter coffee ☕", "Backbench nap 😴", "Skipping it 🏃"],
+  },
+  {
+    questionText: "Where is the elite midnight hangout spot on campus?",
+    options: ["Night canteen 🍜", "Hostel terrace 🌙", "Friends' room 🃏"],
+  },
+  {
+    questionText: "Internships vs. CGPA — what stresses you out more?",
+    options: ["CGPA & attendance 😭", "DSA & placements 💻", "Both equally 💀"],
+  },
+  {
+    questionText: "Ideal weekend plan with your campus gang?",
+    options: ["Late-night beach drive 🌊", "Movie marathon in room 🍿", "Street food hopping 🌮"],
+  },
+];
+
+async function maybeAutoScheduleQotd(todayStr: string) {
+  if (lastAutoQotdDate === todayStr) return;
+  const istHour = new Date(Date.now() + 5.5 * 3600 * 1000).getUTCHours();
+  if (istHour < 9) return;
+  lastAutoQotdDate = todayStr;
+
+  try {
+    const [existingToday] = await db
+      .select({ id: homeDailyQuestion.id })
+      .from(homeDailyQuestion)
+      .where(eq(homeDailyQuestion.date, todayStr))
+      .limit(1);
+    if (existingToday) return;
+
+    const [topSuggestion] = await db
+      .select()
+      .from(homeQuestionSuggestion)
+      .where(eq(homeQuestionSuggestion.status, "pending"))
+      .orderBy(desc(homeQuestionSuggestion.createdAt))
+      .limit(1);
+
+    await db.update(homeDailyQuestion).set({ isActive: false });
+
+    if (topSuggestion && Array.isArray(topSuggestion.options) && topSuggestion.options.length >= 2) {
+      await db
+        .update(homeQuestionSuggestion)
+        .set({ status: "approved" })
+        .where(eq(homeQuestionSuggestion.id, topSuggestion.id));
+      const [inserted] = await db
+        .insert(homeDailyQuestion)
+        .values({
+          questionText: topSuggestion.questionText,
+          isAdminQuestion: false,
+          createdById: topSuggestion.suggestedById,
+          date: todayStr,
+          isActive: true,
+          createdAt: new Date(),
+        })
+        .returning();
+      for (let i = 0; i < topSuggestion.options.length; i++) {
+        await db.insert(homeQuestionOption).values({
+          questionId: inserted.id,
+          text: String(topSuggestion.options[i]).slice(0, 200),
+          order: i,
+        });
+      }
+    } else {
+      const pick = AUTO_QOTD_BANK[Math.floor(Math.random() * AUTO_QOTD_BANK.length)];
+      const [inserted] = await db
+        .insert(homeDailyQuestion)
+        .values({
+          questionText: pick.questionText,
+          isAdminQuestion: true,
+          createdById: null,
+          date: todayStr,
+          isActive: true,
+          createdAt: new Date(),
+        })
+        .returning();
+      for (let i = 0; i < pick.options.length; i++) {
+        await db.insert(homeQuestionOption).values({
+          questionId: inserted.id,
+          text: pick.options[i],
+          order: i,
+        });
+      }
+    }
+  } catch {
+    // ignore auto-schedule errors
+  }
+}
 
 async function getGlobalHomeData(todayStr: string): Promise<GlobalHomeCache> {
   if (globalHomeCache && Date.now() - globalHomeCache.ts < GLOBAL_TTL_MS) {
@@ -343,6 +436,18 @@ export async function GET(req: NextRequest) {
     .map((m) => m.senderId);
 
   const vpUserIds = Array.from(new Set(voiceParticipants.map((p) => p.userId)));
+
+  // Auto-schedule QOTD at/after 9:00 AM IST if none is active & none set for today
+  if (!qotdRows[0]) {
+    await maybeAutoScheduleQotd(todayStr);
+    const refreshed = await db
+      .select()
+      .from(homeDailyQuestion)
+      .where(eq(homeDailyQuestion.isActive, true))
+      .orderBy(desc(homeDailyQuestion.date))
+      .limit(1);
+    if (refreshed[0]) qotdRows.push(refreshed[0]);
+  }
 
   // Hydrate voice profiles + QOTD options in parallel
   const [vpProfiles, qotdOptions] = await Promise.all([

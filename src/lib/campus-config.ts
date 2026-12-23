@@ -300,11 +300,25 @@ export const CONFESSION_REPORT_REASONS = [
 ] as const;
 
 export const KNOT_CATEGORIES = [
-  { value: "question", label: "Question" },
-  { value: "advice", label: "Advice" },
-  { value: "information", label: "Information" },
-  { value: "discussion", label: "Discussion" },
-  { value: "resources", label: "Resources" },
+  { value: "doubts", label: "Doubts", icon: "help" },
+  { value: "hostel_mess", label: "Hostel/Mess", icon: "restaurant" },
+  { value: "placements", label: "Placements", icon: "work" },
+  { value: "rants", label: "Rants", icon: "campaign" },
+  { value: "lost_found", label: "Lost & Found", icon: "search" },
+  { value: "question", label: "Question", icon: "quiz" },
+  { value: "advice", label: "Advice", icon: "lightbulb" },
+  { value: "information", label: "Information", icon: "info" },
+  { value: "discussion", label: "Discussion", icon: "forum" },
+  { value: "resources", label: "Resources", icon: "folder" },
+] as const;
+
+export const KNOT_FEED_TABS = [
+  { value: "", label: "All", icon: "apps" },
+  { value: "doubts", label: "Doubts", icon: "help" },
+  { value: "hostel_mess", label: "Hostel/Mess", icon: "restaurant" },
+  { value: "placements", label: "Placements", icon: "work" },
+  { value: "rants", label: "Rants", icon: "campaign" },
+  { value: "lost_found", label: "Lost & Found", icon: "search" },
 ] as const;
 
 export const KNOT_REPORT_REASONS = [

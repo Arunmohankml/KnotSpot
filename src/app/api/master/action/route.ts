@@ -32,6 +32,7 @@ const ADMIN_ONLY_ACTIONS = new Set([
   "qotd_reject_suggestion",
   "qotd_delete_suggestion",
   "qotd_delete_question",
+  "qotd_generate_ai",
 ]);
 
 export async function POST(req: NextRequest) {
@@ -388,6 +389,85 @@ export async function POST(req: NextRequest) {
         await db.delete(homeQuestionOption).where(eq(homeQuestionOption.questionId, qid));
         await db.delete(homeDailyQuestion).where(eq(homeDailyQuestion.id, qid));
         return NextResponse.json({ success: true });
+      }
+      case "qotd_generate_ai": {
+        const CURATED_POLLS = [
+          {
+            question_text: "Best cure for surviving an 8 AM lecture?",
+            options: ["Filter coffee ☕", "Sitting at the back & sleeping 😴", "Skipping it completely 🏃"],
+          },
+          {
+            question_text: "Where is the elite midnight hangout spot on campus?",
+            options: ["Night canteen 🍜", "Hostel terrace 🌙", "Friends' room with Uno 🃏"],
+          },
+          {
+            question_text: "Internships vs. CGPA — what actually stresses you out more?",
+            options: ["CGPA & attendance 😭", "DSA & placements 💻", "Both equally 💀"],
+          },
+          {
+            question_text: "Ideal weekend plan with your campus gang?",
+            options: ["Late-night beach drive 🌊", "Binge-watching in hostel 🍿", "Street food hopping 🌮"],
+          },
+          {
+            question_text: "Worst hostel mess day of the week?",
+            options: ["Monday blues 🤢", "Wednesday mystery curry 🤨", "Actually love mess food 👀"],
+          },
+          {
+            question_text: "Your toxic college trait?",
+            options: ["Starting assignments at 11:55 PM ⏰", "Saying 'next sem pakka' 📈", "Ghosting 8 AM classes 👻"],
+          },
+          {
+            question_text: "If you could delete one thing from college life?",
+            options: ["75% attendance rule 📉", "8 AM labs 🧪", "Surprise quizzes 📝"],
+          },
+        ];
+
+        const apiKey = process.env.OPENAI_API_KEY || process.env.GROQ_API_KEY;
+        const apiUrl = process.env.GROQ_API_KEY
+          ? "https://api.groq.com/openai/v1/chat/completions"
+          : "https://api.openai.com/v1/chat/completions";
+        const model = process.env.GROQ_API_KEY ? "llama-3.1-8b-instant" : "gpt-4o-mini";
+
+        if (apiKey) {
+          try {
+            const aiRes = await fetch(apiUrl, {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${apiKey}`,
+              },
+              body: JSON.stringify({
+                model,
+                temperature: 0.9,
+                messages: [
+                  {
+                    role: "system",
+                    content:
+                      'Return ONLY a JSON array of 5 fun, relatable Indian college student poll objects: [{"question_text": "...", "options": ["...", "...", "..."]}]. Keep each option short (under 35 chars) and engaging.',
+                  },
+                  {
+                    role: "user",
+                    content: "Generate 5 fresh campus QOTD polls for SRM, VIT, and Amrita students.",
+                  },
+                ],
+              }),
+            });
+            const aiJson = await aiRes.json();
+            const rawText = aiJson?.choices?.[0]?.message?.content || "";
+            const match = rawText.match(/\[[\s\S]*\]/);
+            if (match) {
+              const parsed = JSON.parse(match[0]);
+              if (Array.isArray(parsed) && parsed.length >= 3) {
+                return NextResponse.json({ success: true, generated: parsed.slice(0, 5) });
+              }
+            }
+          } catch {
+            // Fall back cleanly to curated college polls
+          }
+        }
+
+        const shuffled = [...CURATED_POLLS].sort(() => Math.random() - 0.5).slice(0, 5);
+        return NextResponse.json({ success: true, generated: shuffled });
       }
       case "ai_audit_confessions": {
         const approvedRows = await db

@@ -109,7 +109,9 @@ export default function UserProfileViewPage() {
   const [reportOpen, setReportOpen] = useState(false);
   const [reportReason, setReportReason] = useState<string>(USER_REPORT_REASONS[0] || "Fake Profile");
   const [reportDetails, setReportDetails] = useState("");
+  const [likedPrompts, setLikedPrompts] = useState<Record<number, boolean>>({});
   const touchStartX = useRef<number | null>(null);
+  const viewNudgedRef = useRef(false);
 
   const loadProfile = useCallback(async () => {
     setLoading(true);
@@ -130,6 +132,16 @@ export default function UserProfileViewPage() {
   useEffect(() => {
     void loadProfile();
   }, [loadProfile]);
+
+  useEffect(() => {
+    if (!data || data.match_status === "self" || viewNudgedRef.current) return;
+    viewNudgedRef.current = true;
+    fetch("/api/profile/nudge", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ target_user_id: data.profile.user_id, type: "profile_view" }),
+    }).catch(() => {});
+  }, [data]);
 
   const photos = useMemo(() => {
     if (!data) return [];
@@ -580,19 +592,51 @@ export default function UserProfileViewPage() {
                 </section>
               )}
 
-              {/* Profile Prompts (Single clean container with dividers) */}
+              {/* Profile Prompts (Single clean container with dividers + prompt like nudge) */}
               {data.profile.prompts && data.profile.prompts.length > 0 && (
                 <section className="border-y border-x-0 sm:border border-[rgba(19,21,18,0.11)] sm:rounded-[24px] bg-white divide-y divide-[rgba(19,21,18,0.08)] overflow-hidden">
-                  {data.profile.prompts.map((pr, idx) => (
-                    <div key={idx} className="px-4 py-4 sm:px-6 sm:py-5">
-                      <p className="text-[11px] font-extrabold uppercase tracking-[0.08em] text-[#466109]">
-                        {pr.prompt}
-                      </p>
-                      <p className="mt-1.5 font-heading text-[18px] font-extrabold leading-snug text-[#131512]">
-                        “{pr.answer}”
-                      </p>
-                    </div>
-                  ))}
+                  {data.profile.prompts.map((pr, idx) => {
+                    const liked = Boolean(likedPrompts[idx]);
+                    return (
+                      <div key={idx} className="px-4 py-4 sm:px-6 sm:py-5 flex items-start justify-between gap-3">
+                        <div className="min-w-0 flex-1">
+                          <p className="text-[11px] font-extrabold uppercase tracking-[0.08em] text-[#466109]">
+                            {pr.prompt}
+                          </p>
+                          <p className="mt-1.5 font-heading text-[18px] font-extrabold leading-snug text-[#131512]">
+                            “{pr.answer}”
+                          </p>
+                        </div>
+                        {data.match_status !== "self" && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (liked) return;
+                              setLikedPrompts((prev) => ({ ...prev, [idx]: true }));
+                              fetch("/api/profile/nudge", {
+                                method: "POST",
+                                headers: { "Content-Type": "application/json" },
+                                body: JSON.stringify({
+                                  target_user_id: data.profile.user_id,
+                                  type: "prompt_like",
+                                  prompt_text: pr.prompt,
+                                }),
+                              }).catch(() => {});
+                              showToast(`Liked ${data.profile.name}'s prompt!`);
+                            }}
+                            aria-label="Like prompt"
+                            className={`shrink-0 flex h-9 w-9 items-center justify-center rounded-full border transition-all active:scale-90 cursor-pointer ${
+                              liked
+                                ? "border-[#fca5a5] bg-[#fdecec] text-[#d9383a]"
+                                : "border-[rgba(19,21,18,0.1)] bg-[#f7f9f2] text-[#555d4e] hover:text-[#d9383a]"
+                            }`}
+                          >
+                            <FilledIcon name={liked ? "favorite" : "favorite_border"} size={18} />
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })}
                 </section>
               )}
 

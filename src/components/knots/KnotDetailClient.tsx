@@ -51,6 +51,20 @@ export function KnotDetailClient({ postId }: { postId: string }) {
   const [editingCommentId, setEditingCommentId] = useState<number | null>(null);
   const [editingText, setEditingText] = useState("");
 
+  const handleToggleSolved = async (commentId: number) => {
+    if (!post) return;
+    const res = await fetch(`/api/knots/${post.id}/solve`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ comment_id: commentId }),
+    });
+    const data = await res.json();
+    if (data.success) {
+      setPost((prev) => (prev ? { ...prev, solved_comment_id: data.solved_comment_id } : prev));
+      showToast(data.solved_comment_id ? "Marked as Best Answer!" : "Unmarked Best Answer");
+    }
+  };
+
   const [reportTarget, setReportTarget] = useState<{
     type: "post" | "comment";
     id: number;
@@ -283,11 +297,19 @@ export function KnotDetailClient({ postId }: { postId: string }) {
 
         <div
           className={`${
-            node.depth === 0
+            post?.solved_comment_id === node.id
+              ? "border-y border-x-0 sm:border sm:rounded-2xl border-[#22c55e] bg-[#f4fbf5] px-3 py-3 sm:p-4 ring-1 ring-[#22c55e]/20"
+              : node.depth === 0
               ? "border-y border-x-0 sm:border sm:rounded-2xl border-[rgba(19,21,18,0.1)] bg-white px-3 py-3 sm:p-4"
               : "rounded-2xl border border-[rgba(19,21,18,0.09)] bg-white px-3 py-2.5 sm:p-3"
           }`}
         >
+          {post?.solved_comment_id === node.id && (
+            <div className="mb-2 inline-flex items-center gap-1 rounded-full bg-[#dcfce7] px-2.5 py-0.5 text-[10.5px] font-extrabold text-[#15803d]">
+              <FilledIcon name="check_circle" size={13} />
+              Best Answer
+            </div>
+          )}
           <div className="flex items-start justify-between gap-2">
             <div className="flex items-center gap-2">
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -442,6 +464,20 @@ export function KnotDetailClient({ postId }: { postId: string }) {
                     : totalReplies === 1
                     ? "View reply"
                     : `View ${totalReplies} replies`}
+                </button>
+              )}
+              {(post?.is_owner || post?.can_edit) && (
+                <button
+                  type="button"
+                  onClick={() => handleToggleSolved(node.id)}
+                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-extrabold cursor-pointer ${
+                    post?.solved_comment_id === node.id
+                      ? "bg-[#dcfce7] text-[#15803d]"
+                      : "bg-[#eff4e4] text-[#555d4e] hover:text-[#131512]"
+                  }`}
+                >
+                  <FilledIcon name="check_circle" size={13} />
+                  {post?.solved_comment_id === node.id ? "Best Answer" : "Mark Solved"}
                 </button>
               )}
             </div>

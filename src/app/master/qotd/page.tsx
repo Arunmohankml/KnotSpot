@@ -5,6 +5,7 @@ import { AppShell } from "@/components/layout/AppShell";
 import { useApp } from "@/components/providers/AppProvider";
 import { MasterNav } from "@/components/master/MasterNav";
 import { MasterLoadingSkeleton } from "@/components/master/MasterLoadingSkeleton";
+import { FilledIcon } from "@/components/ui/FilledIcon";
 
 interface QotdData {
   questions: Array<{
@@ -30,6 +31,10 @@ export default function MasterQotdPage() {
   const [publishing, setPublishing] = useState(false);
   const [questionText, setQuestionText] = useState("");
   const [options, setOptions] = useState(["Yes", "No", "Maybe"]);
+  const [generatingAi, setGeneratingAi] = useState(false);
+  const [aiSuggestions, setAiSuggestions] = useState<
+    Array<{ question_text: string; options: string[] }>
+  >([]);
 
   const loadQotd = useCallback(async (silent = false) => {
     if (!silent) setLoading(true);
@@ -110,6 +115,26 @@ export default function MasterQotdPage() {
     }
   };
 
+  const handleGenerateAi = async () => {
+    setGeneratingAi(true);
+    try {
+      const res = await fetch("/api/master/action", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "qotd_generate_ai" }),
+      });
+      const json = await res.json();
+      if (json.success && Array.isArray(json.generated)) {
+        setAiSuggestions(json.generated);
+        showToast("Generated 5 campus QOTDs!");
+      } else {
+        showAlert(json.error || "Could not generate QOTDs.");
+      }
+    } finally {
+      setGeneratingAi(false);
+    }
+  };
+
   return (
     <AppShell requireAuth>
       <div className="mx-auto w-full max-w-[1200px] pb-16 pt-0 sm:pt-1">
@@ -177,7 +202,84 @@ export default function MasterQotdPage() {
                     + Add Option
                   </button>
                 )}
+                <button
+                  type="button"
+                  disabled={generatingAi}
+                  onClick={handleGenerateAi}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[#131512] px-4 py-2 text-xs font-extrabold text-[#c5eb52] cursor-pointer disabled:opacity-60"
+                >
+                  <FilledIcon name="auto_awesome" size={15} />
+                  {generatingAi ? "Generating..." : "Generate 5 College QOTDs with AI"}
+                </button>
               </div>
+
+              {aiSuggestions.length > 0 && (
+                <div className="mt-4 space-y-2 border-t border-[rgba(19,21,18,0.08)] pt-4">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#466109]">
+                      AI Generated Polls — Tap to Publish or Load
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setAiSuggestions([])}
+                      className="text-[11px] font-bold text-[#555d4e] hover:text-[#131512] cursor-pointer"
+                    >
+                      Clear
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    {aiSuggestions.map((item, idx) => (
+                      <div
+                        key={idx}
+                        className="rounded-2xl border border-[rgba(19,21,18,0.1)] bg-[#f7f9f2] p-3 flex flex-col justify-between gap-2"
+                      >
+                        <div>
+                          <p className="text-xs font-extrabold text-[#131512] leading-snug">
+                            {item.question_text}
+                          </p>
+                          <div className="mt-1.5 flex flex-wrap gap-1">
+                            {item.options.map((opt, oi) => (
+                              <span
+                                key={oi}
+                                className="rounded-full bg-white border border-[rgba(19,21,18,0.08)] px-2 py-0.5 text-[10.5px] font-bold text-[#555d4e]"
+                              >
+                                {opt}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                        <div className="flex gap-1.5 pt-1">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setQuestionText(item.question_text);
+                              setOptions(item.options);
+                              showToast("Loaded into editor");
+                            }}
+                            className="flex-1 rounded-full bg-white border border-[rgba(19,21,18,0.14)] py-1.5 text-[11px] font-extrabold text-[#131512] cursor-pointer"
+                          >
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              await runQotdAction({
+                                action: "qotd_post_question",
+                                question_text: item.question_text,
+                                options: item.options,
+                              });
+                              setAiSuggestions([]);
+                            }}
+                            className="flex-1 rounded-full bg-[#c5eb52] py-1.5 text-[11px] font-extrabold text-[#131512] cursor-pointer"
+                          >
+                            Publish Live
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </form>
 
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">

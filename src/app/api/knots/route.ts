@@ -24,12 +24,25 @@ import {
 } from "@/lib/knots-sanitize";
 
 const VALID_SORTS = new Set(["newest", "hot", "top", "oldest"]);
-const VALID_CATEGORIES = new Set(["question", "advice", "information", "discussion", "resources", ""]);
+const VALID_CATEGORIES = new Set([
+  "doubts",
+  "hostel_mess",
+  "placements",
+  "rants",
+  "lost_found",
+  "question",
+  "advice",
+  "information",
+  "discussion",
+  "resources",
+  "",
+]);
 
 export async function GET(req: NextRequest) {
   const user = await getCurrentUser();
   const params = req.nextUrl.searchParams;
   const q = (params.get("q") || "").trim().slice(0, 120);
+  const category = (params.get("category") || "").trim();
   const page = Math.max(1, Number(params.get("page") || 1));
   const perPage = 12;
   const hasFiltersParam = params.get("filters") === "1";
@@ -81,6 +94,11 @@ export async function GET(req: NextRequest) {
   if (q) {
     whereParts.push(`(p.title ILIKE $${idx} OR p.content ILIKE $${idx})`);
     values.push(`%${q}%`);
+    idx++;
+  }
+  if (category && VALID_CATEGORIES.has(category)) {
+    whereParts.push(`p.category = $${idx}`);
+    values.push(category);
     idx++;
   }
   if (colleges.length > 0) {
@@ -201,6 +219,7 @@ export async function GET(req: NextRequest) {
       upvote_count: Number(p.upvote_count || 0),
       comment_count: Number(p.comment_count || 0),
       is_voted: votedSet.has(Number(p.id)),
+      solved_comment_id: p.solved_comment_id ? Number(p.solved_comment_id) : null,
       can_edit: Boolean(user && (uid === user.id || user.isModerator)),
     };
   });

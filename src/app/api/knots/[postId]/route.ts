@@ -160,6 +160,8 @@ export async function GET(
       upvote_count: votes.length,
       comment_count: allComments.filter((c) => !c.isDeleted).length,
       is_voted: Boolean(user && votes.some((v) => v.userId === user.id)),
+      solved_comment_id: post.solvedCommentId ?? null,
+      is_owner: Boolean(user && post.userId === user.id),
       can_edit: Boolean(user && (post.userId === user.id || user.isModerator)),
     },
     comments: pagedTop.map((c) => buildNode(c, 0)),

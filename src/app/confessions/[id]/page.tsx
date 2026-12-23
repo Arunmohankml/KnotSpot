@@ -20,6 +20,8 @@ interface ConfessionDetail {
   display_pic: string;
   likes_count: number;
   is_liked: boolean;
+  user_reaction?: string | null;
+  reactions?: { heart: number; skull: number; eyes: number; cry: number };
   moderation_status: string;
   created_at: string;
   author_email?: string;
@@ -328,21 +330,57 @@ export default function ConfessionDetailPage() {
               )}
 
               <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-[rgba(19,21,18,0.08)] pt-4">
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={handleLike}
-                    className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-extrabold transition cursor-pointer ${
-                      confession.is_liked
-                        ? "bg-[#c5eb52] text-[#131512]"
-                        : "bg-[#eff4e4] text-[#131512] hover:bg-[#e8f0d6]"
-                    }`}
-                  >
-                    <FilledIcon name="favorite" size={17} />
-                    {confession.likes_count} Likes
-                  </button>
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#eff4e4] px-4 py-2 text-xs font-extrabold text-[#555d4e]">
-                    <FilledIcon name="chat_bubble" size={16} />
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  {(
+                    [
+                      { key: "heart", emoji: "❤️" },
+                      { key: "skull", emoji: "💀" },
+                      { key: "eyes", emoji: "👀" },
+                      { key: "cry", emoji: "😭" },
+                    ] as const
+                  ).map((rx) => {
+                    const active = confession.user_reaction === rx.key;
+                    const count =
+                      confession.reactions?.[rx.key] ??
+                      (rx.key === "heart" ? confession.likes_count : 0);
+                    return (
+                      <button
+                        key={rx.key}
+                        type="button"
+                        onClick={async () => {
+                          const res = await fetch(`/api/confessions/${confession.id}/like`, {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({ reaction: rx.key }),
+                          });
+                          const d = await res.json();
+                          if (d.success) {
+                            setConfession((prev) =>
+                              prev
+                                ? {
+                                    ...prev,
+                                    likes_count: d.likes_count,
+                                    is_liked: Boolean(d.user_reaction),
+                                    user_reaction: d.user_reaction,
+                                    reactions: d.reactions,
+                                  }
+                                : null
+                            );
+                          }
+                        }}
+                        className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-extrabold transition-all active:scale-90 cursor-pointer ${
+                          active
+                            ? "bg-[#c5eb52] text-[#131512] ring-1 ring-[#131512]/25"
+                            : "bg-[#eff4e4] text-[#131512] hover:bg-[#e8f0d6]"
+                        }`}
+                      >
+                        <span className="text-[14px] leading-none">{rx.emoji}</span>
+                        <span>{count}</span>
+                      </button>
+                    );
+                  })}
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#eff4e4] px-3.5 py-1.5 text-xs font-extrabold text-[#555d4e]">
+                    <FilledIcon name="chat_bubble" size={15} />
                     {comments.length} Replies
                   </span>
                 </div>

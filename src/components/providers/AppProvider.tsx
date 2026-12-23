@@ -456,6 +456,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const msg = data.body ? `${data.title || "New confession activity"} — ${data.body}` : data.title || "New confession activity";
       showToast(msg, data.url || "/confessions");
     });
+    ch.bind(
+      "profile_nudge",
+      (data: { from_name?: string; type?: string; prompt_text?: string; url?: string }) => {
+        const msg =
+          data.type === "prompt_like"
+            ? `❤️ ${data.from_name || "Someone"} liked your prompt${data.prompt_text ? `: "${data.prompt_text}"` : "!"}`
+            : `👀 ${data.from_name || "Someone"} checked out your profile`;
+        showToast(msg, data.url || "/match");
+      }
+    );
     ch.bind("new_connection", (data: { sender_name?: string }) => {
       showToast(
         `Connection request from ${data.sender_name || "someone"}`,

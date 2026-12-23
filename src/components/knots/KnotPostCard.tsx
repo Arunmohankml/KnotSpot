@@ -26,10 +26,17 @@ export interface KnotPostItem {
   upvote_count: number;
   comment_count: number;
   is_voted: boolean;
+  solved_comment_id?: number | null;
+  is_owner?: boolean;
   can_edit: boolean;
 }
 
 const CAT_STYLES: Record<string, string> = {
+  doubts: "bg-[#e8f0d6] text-[#131512]",
+  hostel_mess: "bg-[#fef3c7] text-[#92400e]",
+  placements: "bg-[#dbeafe] text-[#1e40af]",
+  rants: "bg-[#fee2e2] text-[#991b1b]",
+  lost_found: "bg-[#f3e8ff] text-[#6b21a8]",
   question: "bg-[#e8f0d6] text-[#131512]",
   advice: "bg-[#eff4e4] text-[#466109]",
   information: "bg-[#eff4e4] text-[#131512]",
@@ -99,6 +106,12 @@ export function KnotPostCard({ post, onVote, onDelete, onReport, onShare }: Knot
                   }`}
                 >
                   {catLabel}
+                </span>
+              )}
+              {post.solved_comment_id && (
+                <span className="inline-flex items-center gap-0.5 rounded-full bg-[#dcfce7] px-2 py-0.5 text-[10px] font-extrabold text-[#15803d]">
+                  <FilledIcon name="check_circle" size={11} />
+                  Solved
                 </span>
               )}
             </div>

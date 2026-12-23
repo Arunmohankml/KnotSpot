@@ -26,6 +26,8 @@ interface ConfessionItem {
   likes_count: number;
   comments_count: number;
   is_liked: boolean;
+  user_reaction?: string | null;
+  reactions?: { heart: number; skull: number; eyes: number; cry: number };
   created_at: string;
   author_email?: string;
   can_edit: boolean;
@@ -171,26 +173,38 @@ function ConfessionsInner() {
     router.replace(`/confessions?${qs.toString()}`);
   };
 
-  const handleLike = async (item: ConfessionItem) => {
-    if (item.is_liked) {
-      showToast("You already liked this confession.");
-      return;
-    }
+  const CONF_REACTIONS = [
+    { key: "heart", emoji: "❤️" },
+    { key: "skull", emoji: "💀" },
+    { key: "eyes", emoji: "👀" },
+    { key: "cry", emoji: "😭" },
+  ] as const;
+
+  const handleReact = async (item: ConfessionItem, reactionKey: "heart" | "skull" | "eyes" | "cry") => {
     try {
-      const res = await fetch(`/api/confessions/${item.id}/like`, { method: "POST" });
+      const res = await fetch(`/api/confessions/${item.id}/like`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reaction: reactionKey }),
+      });
       const data = await res.json();
       if (data.success) {
         setItems((prev) =>
           prev.map((c) =>
-            c.id === item.id ? { ...c, likes_count: data.likes_count, is_liked: true } : c
+            c.id === item.id
+              ? {
+                  ...c,
+                  likes_count: data.likes_count,
+                  is_liked: Boolean(data.user_reaction),
+                  user_reaction: data.user_reaction,
+                  reactions: data.reactions,
+                }
+              : c
           )
         );
-      } else {
-        showToast(data.error || "Already liked");
-        setItems((prev) => prev.map((c) => (c.id === item.id ? { ...c, is_liked: true } : c)));
       }
     } catch {
-      showToast("Failed to like confession");
+      showToast("Failed to react");
     }
   };
 
@@ -567,25 +581,32 @@ function ConfessionsInner() {
                     )}
 
                     <div className="mt-auto pt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[rgba(19,21,18,0.08)]">
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => handleLike(item)}
-                          className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-extrabold transition cursor-pointer ${
-                            item.is_liked
-                              ? "bg-[#c5eb52] text-[#131512]"
-                              : "bg-[#eff4e4] text-[#131512] hover:bg-[#e8f0d6]"
-                          }`}
-                        >
-                          <FilledIcon name="favorite" size={16} />
-                          {item.likes_count}
-                        </button>
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        {CONF_REACTIONS.map((rx) => {
+                          const active = item.user_reaction === rx.key;
+                          const count = item.reactions?.[rx.key] ?? (rx.key === "heart" ? item.likes_count : 0);
+                          return (
+                            <button
+                              key={rx.key}
+                              type="button"
+                              onClick={() => handleReact(item, rx.key)}
+                              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-extrabold transition-all active:scale-90 cursor-pointer ${
+                                active
+                                  ? "bg-[#c5eb52] text-[#131512] ring-1 ring-[#131512]/25"
+                                  : "bg-[#eff4e4] text-[#131512] hover:bg-[#e8f0d6]"
+                              }`}
+                            >
+                              <span className="text-[13px] leading-none">{rx.emoji}</span>
+                              {count > 0 && <span>{count}</span>}
+                            </button>
+                          );
+                        })}
 
                         <Link
                           href={`/confessions/${item.id}`}
-                          className="inline-flex items-center gap-1.5 rounded-full bg-[#eff4e4] px-3.5 py-1.5 text-xs font-extrabold text-[#131512] transition hover:bg-[#e8f0d6] no-underline"
+                          className="inline-flex items-center gap-1 rounded-full bg-[#eff4e4] px-3 py-1 text-xs font-extrabold text-[#131512] transition hover:bg-[#e8f0d6] no-underline"
                         >
-                          <FilledIcon name="chat_bubble" size={15} />
+                          <FilledIcon name="chat_bubble" size={14} />
                           {item.comments_count}
                         </Link>
                       </div>
