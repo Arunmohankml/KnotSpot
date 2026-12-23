@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { AppShell } from "@/components/layout/AppShell";
 import { FilledIcon } from "@/components/ui/FilledIcon";
 import { useApp } from "@/components/providers/AppProvider";
+import { getInterestImage } from "@/lib/profile-visuals";
 
 interface MatchPopupCandidate {
   user_id: number;
@@ -20,6 +21,7 @@ interface MatchPopupCandidate {
   native_place: string;
   looking_for: string;
   bio: string;
+  prompts?: Array<{ prompt: string; answer: string }>;
   is_face_verified: boolean;
   photos: string[];
   interest_tags_list: string[];
@@ -39,6 +41,51 @@ interface MatchPopupCandidate {
   }>;
 }
 
+function normalizePosterUrl(src: string | null | undefined, kind: "movie" | "song"): string | null {
+  const raw = (src || "").trim();
+  if (!raw) return null;
+  if (
+    kind === "movie" &&
+    raw.startsWith("/") &&
+    !raw.startsWith("//") &&
+    !raw.startsWith("/media/")
+  ) {
+    return `https://image.tmdb.org/t/p/w300${raw}`;
+  }
+  return raw;
+}
+
+function ShelfCover({
+  src,
+  alt,
+  kind,
+}: {
+  src: string | null | undefined;
+  alt: string;
+  kind: "movie" | "song";
+}) {
+  const [failed, setFailed] = useState(false);
+  const resolved = normalizePosterUrl(src, kind);
+
+  if (!resolved || failed) {
+    return (
+      <div className="flex h-40 w-28 items-center justify-center rounded-2xl border border-[rgba(19,21,18,0.08)] bg-[#e8f0d6] text-[#466109]">
+        <FilledIcon name={kind === "movie" ? "movie" : "music_note"} size={34} />
+      </div>
+    );
+  }
+
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={resolved}
+      alt={alt}
+      onError={() => setFailed(true)}
+      className="h-40 w-28 rounded-2xl border border-[rgba(19,21,18,0.09)] object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+    />
+  );
+}
+
 export default function CheckMatchPage() {
   const router = useRouter();
   const { showAlert, showToast } = useApp();
@@ -46,7 +93,6 @@ export default function CheckMatchPage() {
   const [loading, setLoading] = useState(true);
   const [noMatch, setNoMatch] = useState(false);
   const [score, setScore] = useState(0);
-  const [reasons, setReasons] = useState<string[]>([]);
   const [dailyRemaining, setDailyRemaining] = useState(0);
   const [dailyLimit, setDailyLimit] = useState(8);
   const [candidate, setCandidate] = useState<MatchPopupCandidate | null>(null);
@@ -58,7 +104,7 @@ export default function CheckMatchPage() {
   const loadCandidate = async () => {
     setLoading(true);
     try {
-      const res = await fetch("/api/check-match");
+      const res = await fetch("/api/check-match", { cache: "no-store" });
       const data = await res.json();
       if (data.no_match || !data.candidate) {
         setNoMatch(true);
@@ -66,7 +112,6 @@ export default function CheckMatchPage() {
       } else {
         setNoMatch(false);
         setScore(data.score || 0);
-        setReasons(data.reasons || []);
         setDailyRemaining(data.daily_remaining || 0);
         setDailyLimit(data.daily_limit || 8);
         setCandidate(data.candidate);
@@ -78,20 +123,13 @@ export default function CheckMatchPage() {
   };
 
   useEffect(() => {
-    loadCandidate();
+    void loadCandidate();
   }, []);
 
-  const nextPhoto = () => {
+  const stepPhoto = (delta: number) => {
     if (!candidate) return;
-    setPhotoIdx((p) => (p + 1) % Math.max(1, candidate.photos.length));
-  };
-  const prevPhoto = () => {
-    if (!candidate) return;
-    setPhotoIdx(
-      (p) =>
-        (p - 1 + Math.max(1, candidate.photos.length)) %
-        Math.max(1, candidate.photos.length)
-    );
+    const total = Math.max(1, candidate.photos.length);
+    setPhotoIdx((p) => (p + delta + total) % total);
   };
 
   const handleAction = async (type: "connect" | "skip") => {
@@ -120,15 +158,49 @@ export default function CheckMatchPage() {
     }
   };
 
+  const photos = candidate?.photos || [];
+  const activePhoto = photos[photoIdx] || photos[0] || "";
+
+  const infoFacts = candidate
+    ? [
+        candidate.campus_display
+          ? { icon: "school", label: "Campus", value: candidate.campus_display }
+          : null,
+        candidate.course
+          ? {
+              icon: "menu_book",
+              label: "Studying",
+              value: candidate.clg_year
+                ? `${candidate.course} · Year ${candidate.clg_year}`
+                : candidate.course,
+            }
+          : null,
+        candidate.living_place
+          ? { icon: "location_on", label: "Lives in", value: candidate.living_place }
+          : null,
+        candidate.native_place
+          ? { icon: "home", label: "Hometown", value: candidate.native_place }
+          : null,
+        candidate.looking_for
+          ? { icon: "favorite", label: "Looking for", value: candidate.looking_for }
+          : null,
+      ].filter((x): x is { icon: string; label: string; value: string } => Boolean(x))
+    : [];
+
+  const allLanguages = candidate
+    ? Array.from(new Set([...candidate.mother_tongues_list, ...candidate.languages_list]))
+    : [];
+
   return (
     <AppShell forceHideNav requireAuth>
-      <div className="max-w-[920px] mx-auto pb-10">
+      <div className="mx-auto w-full max-w-[1040px] pb-24 pt-0 sm:pt-2">
         {loading ? (
-          <div className="ks-card p-12 text-center mt-8">
-            <div className="w-10 h-10 rounded-full border-3 border-[#e8f0d6] border-t-[#131512] animate-spin mx-auto mb-3" />
-            <p className="text-[14px] font-bold text-[#555d4e]">
-              Finding your top match...
-            </p>
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-[390px_minmax(0,1fr)]">
+            <div className="h-[460px] animate-pulse bg-white sm:rounded-[28px] border-y border-x-0 sm:border border-[rgba(19,21,18,0.08)]" />
+            <div className="space-y-4">
+              <div className="h-36 animate-pulse bg-white sm:rounded-[24px] border-y border-x-0 sm:border border-[rgba(19,21,18,0.08)]" />
+              <div className="h-44 animate-pulse bg-white sm:rounded-[24px] border-y border-x-0 sm:border border-[rgba(19,21,18,0.08)]" />
+            </div>
           </div>
         ) : noMatch || !candidate ? (
           <div className="ks-card p-10 text-center space-y-4 mt-8 max-w-[460px] mx-auto">
@@ -150,322 +222,402 @@ export default function CheckMatchPage() {
             </Link>
           </div>
         ) : (
-          <div className="space-y-5">
-            {/* Header */}
-            <div className="flex items-center justify-between px-2.5 sm:px-0">
-              <Link
-                href="/match"
-                className="w-10 h-10 rounded-full bg-white border border-[rgba(19,21,18,0.12)] flex items-center justify-center text-[#131512] no-underline hover:bg-[#eff4e4]"
-              >
-                <FilledIcon name="arrow_back" size={20} />
-              </Link>
-              <div className="text-center">
-                <span className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#c5eb52] text-[#131512] text-[13px] font-extrabold">
-                  <FilledIcon name="favorite" size={15} />
-                  It&apos;s a Match!
-                </span>
-              </div>
-              <div className="w-10" />
-            </div>
-
-            {/* PC 2-column split */}
-            <div className="grid grid-cols-1 lg:grid-cols-[380px_minmax(0,1fr)] gap-5 items-start">
-              {/* Left Sticky Photo Card (3:4) */}
-              <div className="lg:sticky lg:top-6">
+          <div className="grid grid-cols-1 gap-3.5 sm:gap-5 lg:grid-cols-[390px_minmax(0,1fr)] lg:items-start">
+            {/* LEFT COLUMN: Full Profile Photo Card + Thumbnail Rail + Connect/Skip Dock */}
+            <div className="space-y-3 lg:sticky lg:top-6">
+              <div className="overflow-hidden border-y border-x-0 sm:border border-[rgba(19,21,18,0.12)] sm:rounded-[28px] bg-[#131512]">
                 <div
-                  className="relative w-full aspect-[3/4] max-h-[480px] rounded-[20px] overflow-hidden border border-[rgba(19,21,18,0.12)] bg-[#131512] select-none"
+                  className="relative aspect-[4/5] max-h-[490px] w-full overflow-hidden bg-[#1e211c] select-none"
                   onTouchStart={(e) => {
-                    touchStartX.current = e.touches[0].clientX;
+                    touchStartX.current = e.touches[0]?.clientX ?? null;
                   }}
                   onTouchEnd={(e) => {
-                    if (touchStartX.current === null) return;
-                    const diff = e.changedTouches[0].clientX - touchStartX.current;
-                    if (diff > 40) prevPhoto();
-                    else if (diff < -40) nextPhoto();
+                    if (touchStartX.current === null || photos.length <= 1) return;
+                    const diff = (e.changedTouches[0]?.clientX ?? 0) - touchStartX.current;
                     touchStartX.current = null;
+                    if (Math.abs(diff) > 40) {
+                      stepPhoto(diff < 0 ? 1 : -1);
+                    }
                   }}
                 >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
-                    src={candidate.photos[photoIdx]}
+                    src={activePhoto}
                     alt={candidate.name}
-                    className="w-full h-full object-cover"
+                    className="h-full w-full object-cover transition-opacity duration-200"
                   />
 
-                  {/* Top photo progress bars */}
-                  {candidate.photos.length > 1 && (
-                    <div className="absolute top-3 left-3 right-3 flex gap-1.5 z-10">
-                      {candidate.photos.map((_, idx) => (
-                        <div
+                  {/* Top Story Progress Bars */}
+                  {photos.length > 1 && (
+                    <div className="absolute inset-x-3 top-2.5 z-20 flex gap-1.5">
+                      {photos.map((_, idx) => (
+                        <button
                           key={idx}
-                          className={`h-1 flex-1 rounded-full transition-all ${
-                            idx === photoIdx ? "bg-[#c5eb52]" : "bg-white/45"
+                          type="button"
+                          aria-label={`View photo ${idx + 1}`}
+                          onClick={() => setPhotoIdx(idx)}
+                          className={`h-1.5 flex-1 rounded-full transition-all cursor-pointer ${
+                            idx === photoIdx
+                              ? "bg-[#c5eb52] ring-1 ring-[#131512]/30"
+                              : "bg-[#131512]/30 hover:bg-[#131512]/55"
                           }`}
                         />
                       ))}
                     </div>
                   )}
 
-                  {/* Left / Right tap zones */}
-                  <button
-                    type="button"
-                    aria-label="Previous photo"
-                    onClick={prevPhoto}
-                    className="absolute inset-y-0 left-0 w-[45%] z-10 cursor-pointer bg-transparent"
-                  />
-                  <button
-                    type="button"
-                    aria-label="Next photo"
-                    onClick={nextPhoto}
-                    className="absolute inset-y-0 right-0 w-[45%] z-10 cursor-pointer bg-transparent"
-                  />
+                  {/* Top Overlay Nav Controls */}
+                  <div className="absolute inset-x-3 top-6 z-20 flex items-center justify-between gap-2">
+                    <Link
+                      href="/match"
+                      className="inline-flex h-9 items-center gap-1 rounded-full bg-[#131512]/80 px-3 text-xs font-extrabold text-white backdrop-blur-sm transition hover:bg-[#131512] no-underline"
+                    >
+                      <FilledIcon name="arrow_back" size={16} />
+                      Back
+                    </Link>
 
-                  {/* Solid dark caption footer (high contrast) */}
-                  <div className="absolute inset-x-0 bottom-0 p-4 bg-[#131512]/90 border-t border-[rgba(232,240,214,0.12)] text-[#e8f0d6] pointer-events-none">
-                    <div className="flex items-center gap-2">
-                      <h2 className="text-[24px] font-extrabold tracking-tight">
-                        {candidate.name}
-                        {candidate.age ? `, ${candidate.age}` : ""}
-                      </h2>
-                      {candidate.is_face_verified && (
-                        <FilledIcon name="verified" size={20} className="text-[#c5eb52]" />
-                      )}
+                    <span className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#c5eb52] px-3 text-[11px] font-extrabold text-[#131512]">
+                      <FilledIcon name="favorite" size={14} />
+                      It&apos;s a Match!
+                    </span>
+                  </div>
+
+                  {/* Tap Left/Right Photo Switch Zones */}
+                  {photos.length > 1 && (
+                    <>
+                      <button
+                        type="button"
+                        aria-label="Previous photo"
+                        onClick={() => stepPhoto(-1)}
+                        className="group absolute inset-y-16 left-0 z-10 flex w-1/3 items-center justify-start pl-2 focus:outline-none cursor-pointer"
+                      >
+                        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#131512]/55 text-white opacity-0 transition group-hover:opacity-100">
+                          <FilledIcon name="chevron_left" size={20} />
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="Next photo"
+                        onClick={() => stepPhoto(1)}
+                        className="group absolute inset-y-16 right-0 z-10 flex w-1/3 items-center justify-end pr-2 focus:outline-none cursor-pointer"
+                      >
+                        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#131512]/55 text-white opacity-0 transition group-hover:opacity-100">
+                          <FilledIcon name="chevron_right" size={20} />
+                        </span>
+                      </button>
+                    </>
+                  )}
+
+                  {/* Photo Index Pill */}
+                  {photos.length > 1 && (
+                    <div className="absolute bottom-3 right-3 z-20 inline-flex items-center gap-1 rounded-full bg-[#131512]/80 px-2.5 py-1 text-[11px] font-extrabold text-[#e8f0d6] backdrop-blur-sm">
+                      <FilledIcon name="photo_library" size={13} />
+                      {photoIdx + 1}/{photos.length}
                     </div>
-                    <p className="text-[13px] font-semibold text-[#9dc236]">
-                      {candidate.campus_display}
-                    </p>
+                  )}
+                </div>
+
+                {/* Obsidian Identity Footer Block */}
+                <div className="bg-[#131512] px-4 py-4 text-[#f7f9f2]">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5">
+                        <h1 className="truncate font-heading text-2xl font-extrabold tracking-tight text-white">
+                          {candidate.name}
+                          {candidate.age ? `, ${candidate.age}` : ""}
+                        </h1>
+                        {candidate.is_face_verified && (
+                          <FilledIcon
+                            name="verified"
+                            size={22}
+                            className="shrink-0 text-[#c5eb52]"
+                          />
+                        )}
+                      </div>
+                      <p className="mt-0.5 text-xs font-bold text-[#c5eb52]">
+                        {candidate.campus_display}
+                        {candidate.course ? ` · ${candidate.course}` : ""}
+                        {candidate.clg_year ? ` (Yr ${candidate.clg_year})` : ""}
+                      </p>
+                    </div>
+
+                    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#c5eb52] px-2.5 py-1 text-xs font-extrabold text-[#131512]">
+                      <FilledIcon name="auto_awesome" size={13} />
+                      {score}%
+                    </span>
                   </div>
                 </div>
               </div>
 
-              {/* Right Details Column */}
-              <div className="space-y-4">
-                {/* Compatibility banner */}
-                <div className="p-4 rounded-[16px] bg-[#e8f0d6] border border-[#c5eb52] flex items-center justify-between">
-                  <div className="flex items-center gap-2 text-[#131512]">
-                    <FilledIcon name="auto_awesome" size={21} className="text-[#466109]" />
-                    <span className="text-[16px] font-extrabold">
-                      {score}% Compatible
-                    </span>
-                  </div>
-                  <Link
-                    href={`/profile/${candidate.user_id}`}
-                    className="text-[13px] font-extrabold text-[#131512] no-underline hover:underline"
+              {/* Thumbnail Strip */}
+              {photos.length > 1 && (
+                <div className="flex gap-2 overflow-x-auto px-2.5 sm:px-0 pb-1 scrollbar-hide">
+                  {photos.map((url, idx) => (
+                    <button
+                      key={idx}
+                      type="button"
+                      onClick={() => setPhotoIdx(idx)}
+                      className={`h-14 w-14 shrink-0 overflow-hidden rounded-xl border-2 transition cursor-pointer ${
+                        idx === photoIdx
+                          ? "border-[#131512] ring-2 ring-[#c5eb52]"
+                          : "border-transparent opacity-60 hover:opacity-100"
+                      }`}
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={url} alt="" className="h-full w-full object-cover" />
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {/* Desktop Connect & Skip Dock */}
+              <div className="hidden lg:block space-y-2">
+                <div className="flex items-center gap-2.5">
+                  <button
+                    type="button"
+                    disabled={acting}
+                    onClick={() => handleAction("skip")}
+                    className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-full border border-[rgba(19,21,18,0.14)] bg-white py-3.5 text-xs font-extrabold text-[#131512] hover:bg-[#eff4e4] disabled:opacity-50 cursor-pointer"
                   >
-                    Full profile →
-                  </Link>
+                    <FilledIcon name="close" size={18} />
+                    Skip
+                  </button>
+                  <button
+                    type="button"
+                    disabled={acting}
+                    onClick={() => handleAction("connect")}
+                    className="ks-btn-primary flex-[1.6] inline-flex items-center justify-center gap-1.5 py-3.5 text-xs font-extrabold disabled:opacity-50"
+                  >
+                    <FilledIcon name="favorite" size={18} />
+                    {acting ? "Sending..." : "Connect"}
+                  </button>
                 </div>
+                <p className="text-center text-[11px] font-bold text-[#555d4e]">
+                  Daily checks left: {dailyRemaining}/{dailyLimit}
+                </p>
+              </div>
+            </div>
 
-                {/* Details Pills */}
-                <div className="flex flex-wrap gap-2">
-                  {candidate.age && (
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-[rgba(19,21,18,0.1)] text-[12.5px] font-bold text-[#131512]">
-                      <FilledIcon name="cake" size={15} className="text-[#466109]" />
-                      {candidate.age} yrs
-                    </span>
-                  )}
-                  {candidate.campus_display && (
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-[rgba(19,21,18,0.1)] text-[12.5px] font-bold text-[#131512]">
-                      <FilledIcon name="school" size={15} className="text-[#466109]" />
-                      {candidate.campus_display}
-                    </span>
-                  )}
-                  {candidate.course && (
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-[rgba(19,21,18,0.1)] text-[12.5px] font-bold text-[#131512]">
-                      <FilledIcon name="menu_book" size={15} className="text-[#466109]" />
-                      {candidate.course}
-                    </span>
-                  )}
-                  {candidate.clg_year && (
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-[rgba(19,21,18,0.1)] text-[12.5px] font-bold text-[#131512]">
-                      <FilledIcon name="calendar_today" size={15} className="text-[#466109]" />
-                      Year {candidate.clg_year}
-                    </span>
-                  )}
-                  {candidate.living_place && (
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-[rgba(19,21,18,0.1)] text-[12.5px] font-bold text-[#131512]">
-                      <FilledIcon name="location_on" size={15} className="text-[#466109]" />
-                      Lives in {candidate.living_place}
-                    </span>
-                  )}
-                  {candidate.native_place && (
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-[rgba(19,21,18,0.1)] text-[12.5px] font-bold text-[#131512]">
-                      <FilledIcon name="home" size={15} className="text-[#466109]" />
-                      From {candidate.native_place}
-                    </span>
-                  )}
-                  {candidate.looking_for && (
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#c5eb52] text-[12.5px] font-extrabold text-[#131512]">
-                      <FilledIcon name="favorite" size={15} />
-                      {candidate.looking_for}
-                    </span>
-                  )}
+            {/* RIGHT COLUMN: Full Profile Sections */}
+            <div className="space-y-3.5 sm:space-y-4">
+              {/* Bio Quote Card */}
+              {candidate.bio && (
+                <section className="border-y border-x-0 sm:border border-[rgba(19,21,18,0.11)] sm:rounded-[24px] bg-white px-4 py-4 sm:p-6">
+                  <div className="mb-2 flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-[0.08em] text-[#466109]">
+                    <FilledIcon name="format_quote" size={16} />
+                    About {candidate.name}
+                  </div>
+                  <p className="border-l-4 border-[#c5eb52] pl-3.5 whitespace-pre-wrap text-[15px] font-medium leading-relaxed text-[#131512]">
+                    {candidate.bio}
+                  </p>
+                </section>
+              )}
+
+              {/* Profile Prompts */}
+              {candidate.prompts && candidate.prompts.length > 0 && (
+                <div className="space-y-3">
+                  {candidate.prompts.map((pr, idx) => (
+                    <section
+                      key={idx}
+                      className={`border-y border-x-0 sm:border sm:rounded-[24px] px-4 py-5 sm:p-6 ${
+                        idx === 0
+                          ? "border-[#131512] bg-[#131512] text-white"
+                          : "border-[rgba(19,21,18,0.11)] bg-white text-[#131512]"
+                      }`}
+                    >
+                      <p
+                        className={`text-[11px] font-extrabold uppercase tracking-[0.08em] ${
+                          idx === 0 ? "text-[#c5eb52]" : "text-[#466109]"
+                        }`}
+                      >
+                        {pr.prompt}
+                      </p>
+                      <p className="mt-2 font-heading text-[19px] font-extrabold leading-snug">
+                        “{pr.answer}”
+                      </p>
+                    </section>
+                  ))}
                 </div>
+              )}
 
-                {/* Bio */}
-                {candidate.bio && (
-                  <div className="ks-card p-5">
-                    <h3 className="text-[12px] font-extrabold uppercase tracking-[0.06em] text-[#466109] mb-2">
-                      About
-                    </h3>
-                    <p className="text-[14.5px] text-[#131512] leading-relaxed whitespace-pre-wrap">
-                      {candidate.bio}
-                    </p>
-                  </div>
-                )}
-
-                {/* Interests */}
-                {candidate.interest_tags_list.length > 0 && (
-                  <div className="ks-card p-5">
-                    <h3 className="text-[12px] font-extrabold uppercase tracking-[0.06em] text-[#466109] mb-2.5">
-                      Interests
-                    </h3>
-                    <div className="flex flex-wrap gap-2">
-                      {candidate.interest_tags_list.map((tag) => (
-                        <span
-                          key={tag}
-                          className="px-3 py-1.5 rounded-full bg-[#eff4e4] text-[#131512] text-[12.5px] font-bold"
-                        >
-                          {tag}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {/* Languages */}
-                {(candidate.mother_tongues_list.length > 0 ||
-                  candidate.languages_list.length > 0) && (
-                  <div className="ks-card p-5">
-                    <h3 className="text-[12px] font-extrabold uppercase tracking-[0.06em] text-[#466109] mb-2.5">
-                      Languages
-                    </h3>
-                    <div className="flex flex-wrap gap-2">
-                      {candidate.mother_tongues_list.map((l) => (
-                        <span
-                          key={`mt-${l}`}
-                          className="px-3 py-1.5 rounded-full bg-[#e8f0d6] text-[#131512] text-[12.5px] font-extrabold"
-                        >
-                          {l} (Mother Tongue)
-                        </span>
-                      ))}
-                      {candidate.languages_list.map((l) => (
-                        <span
-                          key={`l-${l}`}
-                          className="px-3 py-1.5 rounded-full bg-[#f7f9f2] border border-[rgba(19,21,18,0.1)] text-[#131512] text-[12.5px] font-bold"
-                        >
-                          {l}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {/* My Vibe: Movies & Songs */}
-                {(candidate.favorite_movies.length > 0 ||
-                  candidate.favorite_songs.length > 0) && (
-                  <div className="ks-card p-5 space-y-4">
-                    <h3 className="text-[12px] font-extrabold uppercase tracking-[0.06em] text-[#466109]">
-                      My Vibe
-                    </h3>
-                    {candidate.favorite_movies.length > 0 && (
-                      <div>
-                        <div className="text-[12px] font-bold text-[#555d4e] mb-2">
-                          Top Movies
-                        </div>
-                        <div className="flex gap-3 overflow-x-auto scrollbar-hide">
-                          {candidate.favorite_movies.map((m) => (
-                            <div key={m.id} className="w-[84px] shrink-0 text-center">
-                              <img
-                                src={
-                                  m.poster_url ||
-                                  "https://placehold.co/80x80/e8f0d6/131512?text=Movie"
-                                }
-                                alt={m.title}
-                                className="w-[76px] h-[76px] rounded-[12px] object-cover mx-auto border border-[rgba(19,21,18,0.08)]"
-                              />
-                              <div className="text-[11px] font-bold text-[#131512] truncate mt-1">
-                                {m.title}
-                              </div>
+              {/* Quick Info, Languages & Interests */}
+              {(infoFacts.length > 0 ||
+                allLanguages.length > 0 ||
+                candidate.interest_tags_list.length > 0) && (
+                <section className="border-y border-x-0 sm:border border-[rgba(19,21,18,0.11)] sm:rounded-[24px] bg-white px-4 py-4 sm:p-6 space-y-4">
+                  {infoFacts.length > 0 && (
+                    <div>
+                      <h2 className="mb-1 text-[11px] font-extrabold uppercase tracking-[0.08em] text-[#466109]">
+                        The Essentials
+                      </h2>
+                      <div className="divide-y divide-[rgba(19,21,18,0.07)]">
+                        {infoFacts.map((fact) => (
+                          <div
+                            key={fact.label}
+                            className="flex items-start gap-3 py-3 first:pt-2 last:pb-1"
+                          >
+                            <FilledIcon
+                              name={fact.icon}
+                              size={20}
+                              className="mt-0.5 shrink-0 text-[#466109]"
+                            />
+                            <div className="min-w-0 flex-1">
+                              <p className="text-[11px] font-bold uppercase tracking-wide text-[#555d4e]">
+                                {fact.label}
+                              </p>
+                              <p className="mt-0.5 text-[14.5px] font-extrabold leading-snug text-[#131512]">
+                                {fact.value}
+                              </p>
                             </div>
-                          ))}
-                        </div>
+                          </div>
+                        ))}
                       </div>
-                    )}
-                    {candidate.favorite_songs.length > 0 && (
-                      <div>
-                        <div className="text-[12px] font-bold text-[#555d4e] mb-2">
-                          On Repeat
-                        </div>
-                        <div className="flex gap-3 overflow-x-auto scrollbar-hide">
-                          {candidate.favorite_songs.map((s) => (
-                            <div key={s.id} className="w-[84px] shrink-0 text-center">
-                              <img
-                                src={
-                                  s.artwork_url ||
-                                  "https://placehold.co/80x80/e8f0d6/131512?text=Song"
-                                }
-                                alt={s.title}
-                                className="w-[76px] h-[76px] rounded-[12px] object-cover mx-auto border border-[rgba(19,21,18,0.08)]"
-                              />
-                              <div className="text-[11px] font-bold text-[#131512] truncate mt-1">
-                                {s.title}
-                              </div>
-                              <div className="text-[10px] text-[#555d4e] truncate">
-                                {s.artist}
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                {/* Admin Match Analysis */}
-                {reasons.length > 0 && (
-                  <div className="p-4 rounded-[16px] bg-[#131512] text-[#e8f0d6] font-mono text-[12px] space-y-1">
-                    <div className="text-[#c5eb52] font-bold mb-1">
-                      Admin Match Analysis
                     </div>
-                    {reasons.map((r, i) => (
-                      <div key={i}>• {r}</div>
+                  )}
+
+                  {allLanguages.length > 0 && (
+                    <div
+                      className={
+                        infoFacts.length > 0
+                          ? "border-t border-[rgba(19,21,18,0.08)] pt-4"
+                          : undefined
+                      }
+                    >
+                      <h2 className="mb-2.5 text-[11px] font-extrabold uppercase tracking-[0.08em] text-[#466109]">
+                        Languages
+                      </h2>
+                      <div className="flex flex-wrap gap-2">
+                        {allLanguages.map((lang) => (
+                          <span
+                            key={lang}
+                            className="rounded-full bg-[#e8f0d6] px-3.5 py-1.5 text-xs font-extrabold text-[#131512]"
+                          >
+                            {lang}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {candidate.interest_tags_list.length > 0 && (
+                    <div
+                      className={
+                        infoFacts.length > 0
+                          ? "border-t border-[rgba(19,21,18,0.08)] pt-4"
+                          : undefined
+                      }
+                    >
+                      <h2 className="mb-3 text-[11px] font-extrabold uppercase tracking-[0.08em] text-[#466109]">
+                        Interests &amp; Vibes
+                      </h2>
+                      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+                        {candidate.interest_tags_list.map((tag) => (
+                          <div
+                            key={tag}
+                            className="relative h-24 overflow-hidden rounded-2xl bg-[#131512]"
+                          >
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={getInterestImage(tag)}
+                              alt={tag}
+                              loading="lazy"
+                              className="h-full w-full object-cover"
+                            />
+                            <div className="absolute inset-0 bg-[#131512]/50" />
+                            <span className="absolute inset-x-3 bottom-2.5 truncate text-sm font-extrabold text-white">
+                              {tag}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </section>
+              )}
+
+              {/* Visual Movies Shelf */}
+              {candidate.favorite_movies.length > 0 && (
+                <section className="border-y border-x-0 sm:border border-[rgba(19,21,18,0.11)] sm:rounded-[24px] bg-white px-4 py-4 sm:p-6">
+                  <div className="mb-3 flex items-center justify-between">
+                    <h2 className="inline-flex items-center gap-2 font-heading text-base font-extrabold text-[#131512]">
+                      <FilledIcon name="movie" size={19} className="text-[#466109]" />
+                      Favorite Movies
+                    </h2>
+                    <span className="text-[11px] font-bold text-[#555d4e]">
+                      {candidate.favorite_movies.length} picks
+                    </span>
+                  </div>
+                  <div className="flex gap-3 overflow-x-auto pb-1 snap-x snap-mandatory scrollbar-hide">
+                    {candidate.favorite_movies.map((m) => (
+                      <div key={m.id} title={m.title} className="group w-28 shrink-0 snap-start">
+                        <ShelfCover src={m.poster_url} alt={m.title} kind="movie" />
+                        <p className="mt-1.5 truncate text-center text-xs font-extrabold text-[#131512]">
+                          {m.title}
+                        </p>
+                      </div>
                     ))}
                   </div>
-                )}
+                </section>
+              )}
 
-                {/* Action Footer */}
-                <div className="ks-card p-5 space-y-3">
-                  <div className="flex items-center justify-center gap-1.5 text-[12.5px] font-bold text-[#555d4e]">
-                    <FilledIcon name="schedule" size={16} className="text-[#466109]" />
-                    <span>
-                      {dailyRemaining} of {dailyLimit} match actions left today
+              {/* Visual Songs Shelf */}
+              {candidate.favorite_songs.length > 0 && (
+                <section className="border-y border-x-0 sm:border border-[rgba(19,21,18,0.11)] sm:rounded-[24px] bg-white px-4 py-4 sm:p-6">
+                  <div className="mb-3 flex items-center justify-between">
+                    <h2 className="inline-flex items-center gap-2 font-heading text-base font-extrabold text-[#131512]">
+                      <FilledIcon name="music_note" size={19} className="text-[#466109]" />
+                      On Repeat
+                    </h2>
+                    <span className="text-[11px] font-bold text-[#555d4e]">
+                      {candidate.favorite_songs.length} tracks
                     </span>
                   </div>
-                  <div className="flex gap-3">
-                    <button
-                      type="button"
-                      disabled={acting}
-                      onClick={() => handleAction("skip")}
-                      className="flex-1 py-3.5 rounded-full bg-[#eff4e4] text-[#131512] font-extrabold text-[15px] cursor-pointer hover:bg-[#e8f0d6]"
-                    >
-                      Skip
-                    </button>
-                    <button
-                      type="button"
-                      disabled={acting}
-                      onClick={() => handleAction("connect")}
-                      className="ks-btn-primary flex-[1.6] py-3.5 text-[15px] flex items-center justify-center gap-2"
-                    >
-                      <FilledIcon name="bolt" size={19} />
-                      <span>{acting ? "Connecting..." : "Connect"}</span>
-                    </button>
+                  <div className="flex gap-3 overflow-x-auto pb-1 snap-x snap-mandatory scrollbar-hide">
+                    {candidate.favorite_songs.map((s) => (
+                      <div
+                        key={s.id}
+                        title={s.artist ? `${s.title} — ${s.artist}` : s.title}
+                        className="group w-28 shrink-0 snap-start"
+                      >
+                        <ShelfCover src={s.artwork_url} alt={s.title} kind="song" />
+                        <p className="mt-1.5 truncate text-center text-xs font-extrabold text-[#131512]">
+                          {s.title}
+                        </p>
+                      </div>
+                    ))}
                   </div>
-                </div>
-              </div>
+                </section>
+              )}
             </div>
           </div>
         )}
       </div>
+
+      {/* Fixed Mobile Bottom Connect & Skip Dock */}
+      {!loading && !noMatch && candidate && (
+        <div className="fixed bottom-0 left-0 right-0 z-30 border-t border-[rgba(19,21,18,0.1)] bg-white/95 px-3 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-md lg:hidden">
+          <div className="mx-auto flex max-w-md items-center gap-2.5">
+            <button
+              type="button"
+              disabled={acting}
+              onClick={() => handleAction("skip")}
+              className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-full border border-[rgba(19,21,18,0.14)] bg-white py-3 text-xs font-extrabold text-[#131512] disabled:opacity-50 cursor-pointer"
+            >
+              <FilledIcon name="close" size={18} />
+              Skip
+            </button>
+            <button
+              type="button"
+              disabled={acting}
+              onClick={() => handleAction("connect")}
+              className="ks-btn-primary flex-[1.6] inline-flex items-center justify-center gap-1.5 py-3 text-xs font-extrabold disabled:opacity-50"
+            >
+              <FilledIcon name="favorite" size={18} />
+              {acting ? "Sending..." : "Connect"}
+            </button>
+          </div>
+        </div>
+      )}
     </AppShell>
   );
 }
