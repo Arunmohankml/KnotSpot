@@ -702,7 +702,6 @@ export function VoiceProvider({ children }: { children: React.ReactNode }) {
           }
         });
       }
-      showToast("Microphone switched");
     } catch {
       showAlert("Could not switch to that microphone.");
     }
@@ -734,7 +733,7 @@ export function VoiceProvider({ children }: { children: React.ReactNode }) {
     document.querySelectorAll<HTMLAudioElement>("audio[data-voice-peer]").forEach((el) => {
       el.muted = next;
     });
-    showToast(next ? "Audio deafened" : "Audio restored");
+    playCue(next ? "mute.mp3" : "unmute.mp3");
   };
 
   const handleConnect = async (targetId: number) => {
