@@ -213,71 +213,73 @@ export default function KnotsFeedPage() {
             />
           </div>
 
-          {/* Sort Dropdown */}
-          <div className="relative">
+          <div className="flex shrink-0 items-center gap-2">
+            {/* Sort Dropdown */}
+            <div className="relative shrink-0">
+              <button
+                type="button"
+                onClick={() => setSortOpen((v) => !v)}
+                aria-label="Sort knots"
+                title={SORT_OPTIONS.find((s) => s.code === sort)?.label || "Sort"}
+                className="inline-flex h-11 shrink-0 whitespace-nowrap items-center justify-center gap-1.5 rounded-2xl border border-[rgba(19,21,18,0.14)] bg-white px-3 text-xs font-extrabold text-[#131512] sm:px-3.5 cursor-pointer"
+              >
+                <FilledIcon name="sort" size={19} className="text-[#466109]" />
+                <span className="hidden sm:inline">
+                  {SORT_OPTIONS.find((s) => s.code === sort)?.label || "Newest"}
+                </span>
+              </button>
+              {sortOpen && (
+                <>
+                  <div className="fixed inset-0 z-20" onClick={() => setSortOpen(false)} />
+                  <div className="absolute right-0 top-12 z-30 w-44 rounded-2xl border border-[rgba(19,21,18,0.12)] bg-white p-1.5 shadow-xl">
+                    {SORT_OPTIONS.map((opt) => (
+                      <button
+                        key={opt.code}
+                        type="button"
+                        onClick={() => {
+                          setSort(opt.code);
+                          setPage(1);
+                          setSortOpen(false);
+                        }}
+                        className={`flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs font-extrabold cursor-pointer ${
+                          sort === opt.code
+                            ? "bg-[#c5eb52] text-[#131512]"
+                            : "text-[#131512] hover:bg-[#eff4e4]"
+                        }`}
+                      >
+                        <FilledIcon name={opt.icon} size={16} />
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
+            </div>
+
             <button
               type="button"
-              onClick={() => setSortOpen((v) => !v)}
-              aria-label="Sort knots"
-              title={SORT_OPTIONS.find((s) => s.code === sort)?.label || "Sort"}
-              className="inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-2xl border border-[rgba(19,21,18,0.14)] bg-white px-3 text-xs font-extrabold text-[#131512] sm:px-3.5 cursor-pointer"
+              onClick={() => {
+                setDraftColleges(colleges);
+                setDraftCampuses(campuses);
+                setFilterOpen(true);
+              }}
+              aria-label="Filter knots"
+              title="Filter"
+              className={`relative inline-flex h-11 shrink-0 whitespace-nowrap items-center justify-center gap-1.5 rounded-2xl border px-3 text-xs font-extrabold sm:px-3.5 cursor-pointer ${
+                activeFilterCount > 0
+                  ? "border-[#c5eb52] bg-[#c5eb52] text-[#131512]"
+                  : "border-[rgba(19,21,18,0.14)] bg-white text-[#131512]"
+              }`}
             >
-              <FilledIcon name="sort" size={19} className="text-[#466109]" />
-              <span className="hidden sm:inline">
-                {SORT_OPTIONS.find((s) => s.code === sort)?.label || "Newest"}
-              </span>
+              <FilledIcon name="tune" size={19} className="text-[#466109]" />
+              <span className="hidden sm:inline">Filter</span>
+              {activeFilterCount > 0 && (
+                <span className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#131512] px-1 text-[10px] text-[#c5eb52] sm:static sm:h-auto sm:min-w-0 sm:px-1.5 sm:py-0.5">
+                  {activeFilterCount}
+                </span>
+              )}
             </button>
-            {sortOpen && (
-              <>
-                <div className="fixed inset-0 z-20" onClick={() => setSortOpen(false)} />
-                <div className="absolute right-0 top-12 z-30 w-44 rounded-2xl border border-[rgba(19,21,18,0.12)] bg-white p-1.5 shadow-xl">
-                  {SORT_OPTIONS.map((opt) => (
-                    <button
-                      key={opt.code}
-                      type="button"
-                      onClick={() => {
-                        setSort(opt.code);
-                        setPage(1);
-                        setSortOpen(false);
-                      }}
-                      className={`flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs font-extrabold cursor-pointer ${
-                        sort === opt.code
-                          ? "bg-[#c5eb52] text-[#131512]"
-                          : "text-[#131512] hover:bg-[#eff4e4]"
-                      }`}
-                    >
-                      <FilledIcon name={opt.icon} size={16} />
-                      {opt.label}
-                    </button>
-                  ))}
-                </div>
-              </>
-            )}
           </div>
-
-          <button
-            type="button"
-            onClick={() => {
-              setDraftColleges(colleges);
-              setDraftCampuses(campuses);
-              setFilterOpen(true);
-            }}
-            aria-label="Filter knots"
-            title="Filter"
-            className={`relative inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-2xl border px-3 text-xs font-extrabold sm:px-3.5 cursor-pointer ${
-              activeFilterCount > 0
-                ? "border-[#c5eb52] bg-[#c5eb52] text-[#131512]"
-                : "border-[rgba(19,21,18,0.14)] bg-white text-[#131512]"
-            }`}
-          >
-            <FilledIcon name="tune" size={19} className="text-[#466109]" />
-            <span className="hidden sm:inline">Filter</span>
-            {activeFilterCount > 0 && (
-              <span className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#131512] px-1 text-[10px] text-[#c5eb52] sm:static sm:h-auto sm:min-w-0 sm:px-1.5 sm:py-0.5">
-                {activeFilterCount}
-              </span>
-            )}
-          </button>
         </div>
 
         {/* Active Filter Chips */}
