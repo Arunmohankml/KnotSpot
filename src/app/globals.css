@@ -222,12 +222,12 @@ a, button, label, summary, select, textarea, [role="button"], [role="tab"] {
   position: fixed;
   left: 12px;
   right: 12px;
-  bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(8px + env(safe-area-inset-bottom, 0px));
   z-index: 1000;
   width: auto;
   max-width: 520px;
   margin: 0 auto;
-  padding: 6px 8px;
+  padding: 4px 6px;
   border-radius: 9999px;
   background-color: rgba(255, 255, 255, 0.94);
   backdrop-filter: blur(16px);

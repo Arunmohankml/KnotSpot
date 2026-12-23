@@ -236,15 +236,15 @@ export function PersistentChrome({ children }: { children: React.ReactNode }) {
               <Link
                 key={item.label}
                 href={item.href}
-                className={`flex flex-col items-center justify-center flex-1 no-underline rounded-full transition-all duration-150 active:scale-[0.94] ${
-                  canInstallPwa ? "gap-0.5 text-[10px] py-1 px-0.5" : "gap-1 text-[11px] py-1 px-0.5"
+                className={`flex flex-col items-center justify-center flex-1 no-underline rounded-full transition-all duration-150 active:scale-[0.94] gap-[1px] py-0.5 px-0.5 leading-none ${
+                  canInstallPwa ? "text-[9.5px]" : "text-[10px]"
                 } font-bold tracking-[0.01em] ${
                   item.active ? "text-[#131512]" : "text-[#555d4e]"
                 }`}
               >
                 <div
                   className={`relative rounded-full flex items-center justify-center transition-colors duration-150 ${
-                    canInstallPwa ? "w-[44px] h-[28px]" : "w-[48px] h-[28px]"
+                    canInstallPwa ? "w-[36px] h-[22px]" : "w-[40px] h-[23px]"
                   } ${item.active ? "bg-[#c5eb52] text-[#131512]" : "bg-transparent"}`}
                 >
                   {item.isProfile && profilePic ? (
@@ -252,14 +252,14 @@ export function PersistentChrome({ children }: { children: React.ReactNode }) {
                       src={profilePic}
                       alt="Profile"
                       className={`rounded-full object-cover ${
-                        canInstallPwa ? "w-5 h-5" : "w-[22px] h-[22px]"
+                        canInstallPwa ? "w-4 h-4" : "w-[18px] h-[18px]"
                       } ${item.active ? "ring-2 ring-[#131512]" : ""}`}
                     />
                   ) : (
-                    <FilledIcon name={item.icon} size={canInstallPwa ? 18 : 20} />
+                    <FilledIcon name={item.icon} size={canInstallPwa ? 16 : 17} />
                   )}
                   {item.badge && (
-                    <span className="absolute top-0 right-2 w-2.5 h-2.5 rounded-full bg-[#d9383a] border-2 border-white" />
+                    <span className="absolute top-0 right-1.5 w-2 h-2 rounded-full bg-[#d9383a] border border-white" />
                   )}
                 </div>
                 <span className="whitespace-nowrap">{item.label}</span>
@@ -270,10 +270,10 @@ export function PersistentChrome({ children }: { children: React.ReactNode }) {
               <button
                 type="button"
                 onClick={triggerPwaInstall}
-                className="flex flex-col items-center justify-center flex-1 gap-0.5 text-[10px] font-bold tracking-[0.01em] py-1 px-0.5 text-[#466109] cursor-pointer active:scale-[0.94]"
+                className="flex flex-col items-center justify-center flex-1 gap-[1px] text-[9.5px] leading-none font-bold tracking-[0.01em] py-0.5 px-0.5 text-[#466109] cursor-pointer active:scale-[0.94]"
               >
-                <div className="w-[44px] h-[28px] rounded-full flex items-center justify-center text-[#466109]">
-                  <FilledIcon name="download" size={18} />
+                <div className="w-[36px] h-[22px] rounded-full flex items-center justify-center text-[#466109]">
+                  <FilledIcon name="download" size={16} />
                 </div>
                 <span className="whitespace-nowrap">Install</span>
               </button>
