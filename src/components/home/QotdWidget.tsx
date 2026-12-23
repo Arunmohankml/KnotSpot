@@ -54,11 +54,15 @@ export function QotdWidget({
 
   if (!qotd) {
     return (
-      <div className="hidden lg:inline-flex items-center gap-2 px-3.5 py-2 bg-white border border-[rgba(19,21,18,0.1)] rounded-full text-[12px] font-bold text-[#131512]">
-        <FilledIcon name="group" size={17} className="text-[#466109]" />
-        <span>
-          <span className="text-[#131512] font-extrabold">{totalUsers}</span> users
-        </span>
+      <div className="w-full bg-white border-y border-x-0 sm:border border-[rgba(19,21,18,0.1)] sm:rounded-[18px] px-3.5 py-3 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3 flex-1 min-w-0">
+          <div className="w-9 h-9 rounded-full ks-shimmer shrink-0" />
+          <div className="space-y-1.5 flex-1">
+            <div className="h-2.5 w-28 rounded-full ks-shimmer" />
+            <div className="h-3.5 w-52 max-w-full rounded-full ks-shimmer" />
+          </div>
+        </div>
+        <div className="w-6 h-6 rounded-full ks-shimmer shrink-0" />
       </div>
     );
   }
@@ -183,8 +187,8 @@ export function QotdWidget({
           </div>
         </div>
 
-        {expanded && (
-          <div className="px-3.5 pb-4 pt-1 border-t border-[rgba(19,21,18,0.08)] animate-fade-in">
+        <div className="ks-collapse" data-open={expanded ? "true" : "false"}>
+          <div className="px-3.5 pb-4 pt-1 border-t border-[rgba(19,21,18,0.08)]">
             <p className="text-[14px] font-bold text-[#131512] mb-3 mt-2 leading-snug">
               {qotd.text}
             </p>
@@ -240,7 +244,7 @@ export function QotdWidget({
               </button>
             </div>
           </div>
-        )}
+        </div>
       </div>
 
       {/* Suggest QOTD Modal */}
