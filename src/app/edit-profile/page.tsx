@@ -145,7 +145,7 @@ function VisualInterestPicker({
     <div>
       <div className="mb-2.5 flex items-center justify-between gap-2">
         <label className="text-xs font-extrabold uppercase tracking-wider text-[var(--muted)]">
-          Interests &amp; Hobbies ({tags.length}/{maxTags})
+          Interests ({tags.length}/{maxTags})
         </label>
         <button
           type="button"
@@ -153,10 +153,11 @@ function VisualInterestPicker({
             setFilter("");
             setModalOpen(true);
           }}
-          className="inline-flex items-center gap-1 rounded-full bg-[#c5eb52] border border-[#9dc236] px-3.5 py-1 text-xs font-extrabold text-[#131512] hover:bg-[#b5df3c] cursor-pointer"
+          aria-label="Add Interests"
+          title="Add Interests"
+          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#c5eb52] border border-[#9dc236] text-[#131512] hover:bg-[#b5df3c] cursor-pointer"
         >
-          <FilledIcon name="add" size={15} />
-          Add Hobbies
+          <FilledIcon name="add" size={20} />
         </button>
       </div>
 
