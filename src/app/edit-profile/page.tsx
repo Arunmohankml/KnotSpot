@@ -175,7 +175,7 @@ function VisualInterestPicker({
           {tags.map((item) => (
             <div
               key={item}
-              className="group relative h-24 overflow-hidden rounded-2xl border-2 border-[#c5eb52]"
+              className="group relative h-24 lg:h-36 overflow-hidden rounded-2xl border-2 border-[#c5eb52]"
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
@@ -336,7 +336,7 @@ function CourseCardPicker({
           role="button"
           tabIndex={0}
           onKeyDown={(e) => e.key === "Enter" && setOpen(true)}
-          className="group relative h-28 w-full overflow-hidden rounded-2xl border-2 border-[#c5eb52] cursor-pointer"
+          className="group relative h-28 lg:h-44 w-full overflow-hidden rounded-2xl border-2 border-[#c5eb52] cursor-pointer"
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
@@ -1836,7 +1836,7 @@ export default function EditProfilePage() {
                   <label className="mb-2 block text-xs font-extrabold uppercase tracking-wider text-[var(--muted)]">
                     Year of Study
                   </label>
-                  <div className="grid grid-cols-5 gap-2">
+                  <div className="flex gap-2.5">
                     {[
                       { value: "1", num: "1st", sub: "Year" },
                       { value: "2", num: "2nd", sub: "Year" },
@@ -1853,14 +1853,14 @@ export default function EditProfilePage() {
                             setClgYear(yr.value);
                             setDirty(true);
                           }}
-                          className={`flex flex-col items-center justify-center rounded-2xl border py-2.5 transition active:scale-95 cursor-pointer ${
+                          className={`flex flex-1 flex-col items-center justify-center rounded-2xl border py-3 lg:py-5 transition active:scale-95 cursor-pointer ${
                             active
                               ? "border-[#9dc236] bg-[#c5eb52] text-[#131512]"
                               : "border-[rgba(19,21,18,0.1)] bg-[#f7f9f2] text-[#131512] hover:bg-[#e8f0d6]"
                           }`}
                         >
-                          <span className="text-sm font-black">{yr.num}</span>
-                          <span className="text-[10px] font-bold opacity-75">{yr.sub}</span>
+                          <span className="text-sm lg:text-base font-black">{yr.num}</span>
+                          <span className="text-[10px] lg:text-xs font-bold opacity-75">{yr.sub}</span>
                         </button>
                       );
                     })}
@@ -1882,7 +1882,7 @@ export default function EditProfilePage() {
                             setLookingFor(item.value);
                             setDirty(true);
                           }}
-                          className={`group relative h-28 overflow-hidden rounded-2xl border-2 text-left transition active:scale-[0.98] cursor-pointer ${
+                          className={`group relative h-28 lg:h-40 overflow-hidden rounded-2xl border-2 text-left transition active:scale-[0.98] cursor-pointer ${
                             active
                               ? "border-[#c5eb52] ring-2 ring-[#c5eb52]/40"
                               : "border-transparent hover:border-[#131512]/30"
@@ -1958,7 +1958,7 @@ export default function EditProfilePage() {
                             setPrefGender(g.value);
                             setDirty(true);
                           }}
-                          className={`group relative h-28 overflow-hidden rounded-2xl border-2 text-center transition active:scale-95 cursor-pointer ${
+                          className={`group relative h-28 lg:h-40 overflow-hidden rounded-2xl border-2 text-center transition active:scale-95 cursor-pointer ${
                             active
                               ? "border-[#c5eb52] ring-2 ring-[#c5eb52]/40"
                               : "border-transparent hover:border-[#131512]/30"

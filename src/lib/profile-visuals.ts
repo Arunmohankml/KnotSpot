@@ -61,7 +61,7 @@ export function getCourseImage(course: string): string {
   if (low.includes("des")) {
     return "https://images.unsplash.com/photo-1561070791-2526d30994b5?auto=format&fit=crop&w=400&q=75";
   }
-  return "https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&w=400&q=75";
+  return "https://images.unsplash.com/photo-1541339907198-e08756dedf3f?auto=format&fit=crop&w=600&q=75";
 }
 
 export const LOOKING_FOR_CARDS = [
