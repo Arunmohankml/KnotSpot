@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getCurrentUser } from "@/lib/auth";
+import { getCurrentUser, getDisplayName, getProfilePicThumbUrl } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { homeConfession, homeConfessionReport } from "@/lib/db/schema";
-import { desc } from "drizzle-orm";
+import { authUser, homeConfession, homeConfessionReport, homeProfile } from "@/lib/db/schema";
+import { desc, inArray } from "drizzle-orm";
 
 export async function GET(req: NextRequest) {
   const user = await getCurrentUser();
@@ -53,6 +53,18 @@ export async function GET(req: NextRequest) {
   const totalPages = Math.max(1, Math.ceil(total / perPage));
   const slice = filtered.slice((page - 1) * perPage, page * perPage);
 
+  const authorIds = Array.from(
+    new Set(slice.map((c) => c.userId).filter((id): id is number => id !== null))
+  );
+  const [authorUsers, authorProfiles] = authorIds.length
+    ? await Promise.all([
+        db.select().from(authUser).where(inArray(authUser.id, authorIds)),
+        db.select().from(homeProfile).where(inArray(homeProfile.userId, authorIds)),
+      ])
+    : [[], []];
+  const uMap = new Map(authorUsers.map((u) => [u.id, u]));
+  const pMap = new Map(authorProfiles.map((p) => [p.userId, p]));
+
   return NextResponse.json({
     success: true,
     is_full_admin: Boolean(user.isSuperuser),
@@ -61,16 +73,29 @@ export async function GET(req: NextRequest) {
     total,
     page,
     total_pages: totalPages,
-    items: slice.map((c) => ({
-      id: c.id,
-      content: c.content,
-      college: c.campus,
-      moderation_status: c.moderationStatus,
-      moderation_reason: c.moderationReason,
-      is_flagged: c.isFlagged,
-      likes_count: c.likesCount,
-      report_count: reportMap.get(c.id) || 0,
-      created_at: c.createdAt.toISOString(),
-    })),
+    items: slice.map((c) => {
+      const u = c.userId ? uMap.get(c.userId) : undefined;
+      const p = c.userId ? pMap.get(c.userId) : undefined;
+      const authorName = c.userId ? getDisplayName(p?.name, u?.email) : null;
+      return {
+        id: c.id,
+        content: c.content,
+        college: c.campus,
+        moderation_status: c.moderationStatus,
+        moderation_reason: c.moderationReason,
+        is_flagged: c.isFlagged,
+        likes_count: c.likesCount,
+        report_count: reportMap.get(c.id) || 0,
+        created_at: c.createdAt.toISOString(),
+        author:
+          c.userId && authorName
+            ? {
+                user_id: c.userId,
+                name: authorName,
+                profile_pic: getProfilePicThumbUrl(p?.profilePic, authorName),
+              }
+            : null,
+      };
+    }),
   });
 }

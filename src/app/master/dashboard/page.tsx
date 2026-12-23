@@ -48,6 +48,11 @@ interface DashboardData {
     poster_fingerprint: string | null;
     report_count: number;
     report_reasons: string[];
+    author?: {
+      user_id: number;
+      name: string;
+      profile_pic: string;
+    } | null;
   }>;
   users: Array<{
     id: number;
@@ -574,23 +579,39 @@ export default function MasterDashboardPage() {
                           } ${exitingKeys[`conf-${c.id}`] ? "ks-row-exiting" : ""}`}
                         >
                           <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-bold">
-                            <label className="inline-flex items-center gap-2 cursor-pointer">
-                              <input
-                                type="checkbox"
-                                checked={isSelected}
-                                onChange={(e) => {
-                                  setSelectedConfessions((prev) =>
-                                    e.target.checked
-                                      ? [...prev, c.id]
-                                      : prev.filter((id) => id !== c.id)
-                                  );
-                                }}
-                                className="h-4 w-4 accent-[#131512]"
-                              />
-                              <span className="inline-flex items-center gap-1.5 rounded-md bg-[#e8f0d6] px-2.5 py-0.5 text-[#131512]">
-                                #{c.id} · {c.moderation_status} · {c.moderation_reason || "flagged"}
-                              </span>
-                            </label>
+                            <div className="flex flex-wrap items-center gap-2">
+                              <label className="inline-flex items-center gap-2 cursor-pointer">
+                                <input
+                                  type="checkbox"
+                                  checked={isSelected}
+                                  onChange={(e) => {
+                                    setSelectedConfessions((prev) =>
+                                      e.target.checked
+                                        ? [...prev, c.id]
+                                        : prev.filter((id) => id !== c.id)
+                                    );
+                                  }}
+                                  className="h-4 w-4 accent-[#131512]"
+                                />
+                                <span className="inline-flex items-center gap-1.5 rounded-md bg-[#e8f0d6] px-2.5 py-0.5 text-[#131512]">
+                                  #{c.id} · {c.moderation_status} · {c.moderation_reason || "flagged"}
+                                </span>
+                              </label>
+                              {c.author && (
+                                <Link
+                                  href={`/master/user/${c.author.user_id}`}
+                                  className="inline-flex items-center gap-1.5 rounded-full border border-[rgba(19,21,18,0.12)] bg-white py-0.5 pl-1 pr-2.5 text-[11px] font-extrabold text-[#131512] hover:bg-[#c5eb52] no-underline"
+                                >
+                                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                                  <img
+                                    src={c.author.profile_pic}
+                                    alt={c.author.name}
+                                    className="h-5 w-5 rounded-full object-cover"
+                                  />
+                                  <span className="max-w-[140px] truncate">{c.author.name}</span>
+                                </Link>
+                              )}
+                            </div>
                             <span className="text-[#555d4e]">Reports: {c.report_count}</span>
                           </div>
                           <p className="mt-2.5 whitespace-pre-wrap text-sm font-medium text-[#131512]">

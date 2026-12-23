@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { AppShell } from "@/components/layout/AppShell";
 import { useApp } from "@/components/providers/AppProvider";
 import { MasterNav } from "@/components/master/MasterNav";
@@ -17,6 +18,11 @@ interface AdminConfessionItem {
   likes_count: number;
   report_count: number;
   created_at: string;
+  author: {
+    user_id: number;
+    name: string;
+    profile_pic: string;
+  } | null;
 }
 
 export default function MasterConfessionsPage() {
@@ -339,24 +345,44 @@ export default function MasterConfessionsPage() {
                   } ${exitingIds[c.id] ? "ks-row-exiting" : ""}`}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-bold">
-                    <label className="inline-flex items-center gap-2 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={isSelected}
-                        onChange={(e) =>
-                          setSelected((prev) =>
-                            e.target.checked
-                              ? [...prev, c.id]
-                              : prev.filter((id) => id !== c.id)
-                          )
-                        }
-                        className="h-4 w-4 accent-[#131512]"
-                      />
-                      <span className="rounded-md bg-[#e8f0d6] px-2.5 py-0.5 text-[#131512]">
-                        #{c.id} · {c.moderation_status}
-                        {c.moderation_reason ? ` · ${c.moderation_reason}` : ""}
-                      </span>
-                    </label>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <label className="inline-flex items-center gap-2 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={isSelected}
+                          onChange={(e) =>
+                            setSelected((prev) =>
+                              e.target.checked
+                                ? [...prev, c.id]
+                                : prev.filter((id) => id !== c.id)
+                            )
+                          }
+                          className="h-4 w-4 accent-[#131512]"
+                        />
+                        <span className="rounded-md bg-[#e8f0d6] px-2.5 py-0.5 text-[#131512]">
+                          #{c.id} · {c.moderation_status}
+                          {c.moderation_reason ? ` · ${c.moderation_reason}` : ""}
+                        </span>
+                      </label>
+                      {c.author ? (
+                        <Link
+                          href={`/master/user/${c.author.user_id}`}
+                          className="inline-flex items-center gap-1.5 rounded-full border border-[rgba(19,21,18,0.12)] bg-[#f7f9f2] py-0.5 pl-1 pr-2.5 text-[11px] font-extrabold text-[#131512] hover:bg-[#c5eb52] no-underline"
+                        >
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={c.author.profile_pic}
+                            alt={c.author.name}
+                            className="h-5 w-5 rounded-full object-cover"
+                          />
+                          <span className="max-w-[140px] truncate">{c.author.name}</span>
+                        </Link>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-[#f7f9f2] px-2.5 py-0.5 text-[11px] font-semibold text-[#555d4e]">
+                          Guest
+                        </span>
+                      )}
+                    </div>
                     <span className="text-[#555d4e]">
                       {c.college || "General"} · Reports: {c.report_count} · Likes: {c.likes_count}
                     </span>

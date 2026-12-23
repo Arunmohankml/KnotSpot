@@ -4,6 +4,8 @@ import { db, pool } from "@/lib/db";
 import {
   homeBannedIdentifier,
   homeConfession,
+  homeConfessionComment,
+  homeConfessionLike,
   homeConfessionReport,
   homeDailyQuestion,
   homeProfile,
@@ -58,6 +60,8 @@ export async function POST(req: NextRequest) {
       case "reject_confession":
       case "delete_confession": {
         const cid = Number(body.confession_id);
+        await db.delete(homeConfessionComment).where(eq(homeConfessionComment.confessionId, cid));
+        await db.delete(homeConfessionLike).where(eq(homeConfessionLike.confessionId, cid));
         await db.delete(homeConfessionReport).where(eq(homeConfessionReport.confessionId, cid));
         await db.delete(homeConfession).where(eq(homeConfession.id, cid));
         return NextResponse.json({ success: true, message: "Confession deleted." });
@@ -69,6 +73,8 @@ export async function POST(req: NextRequest) {
         if (ids.length === 0) {
           return NextResponse.json({ success: false, error: "No confessions selected." }, { status: 400 });
         }
+        await db.delete(homeConfessionComment).where(inArray(homeConfessionComment.confessionId, ids));
+        await db.delete(homeConfessionLike).where(inArray(homeConfessionLike.confessionId, ids));
         await db.delete(homeConfessionReport).where(inArray(homeConfessionReport.confessionId, ids));
         await db.delete(homeConfession).where(inArray(homeConfession.id, ids));
         return NextResponse.json({

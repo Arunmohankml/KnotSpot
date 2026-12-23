@@ -151,6 +151,9 @@ export async function GET() {
     }),
     flagged_confessions: flaggedConfessions.map((c) => {
       const reps = cReportMap.get(c.id) || [];
+      const u = c.userId ? uMap.get(c.userId) : undefined;
+      const p = c.userId ? pMap.get(c.userId) : undefined;
+      const authorName = c.userId ? getDisplayName(p?.name, u?.email) : null;
       return {
         id: c.id,
         content: c.content,
@@ -163,6 +166,14 @@ export async function GET() {
         report_count: reps.length,
         report_reasons: reps.flatMap((r) => r.reasons),
         created_at: c.createdAt.toISOString(),
+        author:
+          c.userId && authorName
+            ? {
+                user_id: c.userId,
+                name: authorName,
+                profile_pic: getProfilePicThumbUrl(p?.profilePic, authorName),
+              }
+            : null,
       };
     }),
     users: user.isAdmin
