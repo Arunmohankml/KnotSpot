@@ -197,20 +197,12 @@ export default function KnotsFeedPage() {
         <MobilePageHeader title="Knots" />
 
         {/* Top Banner */}
-        <div className="hidden lg:flex mb-4 items-center justify-between gap-3">
+        <div className="hidden lg:flex mb-3 items-center justify-between gap-3">
           <div>
             <h1 className="font-heading text-2xl font-extrabold tracking-tight text-[#131512] sm:text-3xl">
               Campus Threads &amp; Discussions
             </h1>
           </div>
-
-          <Link
-            href={authenticated ? "/knots/create" : "/login?next=/knots/create"}
-            className="ks-btn-primary hidden sm:inline-flex items-center gap-2 px-4 py-2.5 text-xs font-extrabold no-underline"
-          >
-            <FilledIcon name="add_circle" size={18} />
-            Create Knot
-          </Link>
         </div>
 
         {/* Search + Sort + Filter Controls + Sticky Category Tabs */}
@@ -297,6 +289,14 @@ export default function KnotsFeedPage() {
                 </span>
               )}
             </button>
+
+            <Link
+              href={authenticated ? "/knots/create" : "/login?next=/knots/create"}
+              className="hidden lg:inline-flex h-11 shrink-0 whitespace-nowrap items-center justify-center gap-1.5 rounded-2xl bg-[#c5eb52] px-4 text-xs font-extrabold text-[#131512] shadow-sm transition hover:brightness-95 active:scale-95 no-underline"
+            >
+              <FilledIcon name="add_circle" size={18} />
+              <span>Create Knot</span>
+            </Link>
           </div>
           </div>
         </div>
