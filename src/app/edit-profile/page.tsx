@@ -314,16 +314,6 @@ function CourseCardPicker({
         <label className="text-xs font-extrabold uppercase tracking-wider text-[var(--muted)]">
           Course / Branch
         </label>
-        <button
-          type="button"
-          onClick={() => {
-            setQuery("");
-            setOpen(true);
-          }}
-          className="rounded-full bg-[#c5eb52] border border-[#9dc236] px-3.5 py-1 text-xs font-extrabold text-[#131512] hover:bg-[#b5df3c] cursor-pointer"
-        >
-          {course ? "Change" : "Choose Branch"}
-        </button>
       </div>
 
       {/* Selected Course Preview Card */}
