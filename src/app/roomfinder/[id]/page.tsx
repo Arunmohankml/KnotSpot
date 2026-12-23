@@ -317,45 +317,37 @@ export default function RoomListingDetailPage() {
                   <p className="mt-1 text-[10px] font-bold uppercase tracking-wider text-white/75">
                     per month
                   </p>
+                  {listing.advance > 0 && (
+                    <p className="mt-1 text-[10.5px] font-extrabold text-[#e8f0d6] border-t border-white/15 pt-1">
+                      + ₹{listing.advance.toLocaleString("en-IN")} deposit
+                    </p>
+                  )}
                 </div>
               </div>
 
-              {/* Quick Specs Row (Single Clean Container) */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 divide-x divide-y sm:divide-y-0 divide-[rgba(19,21,18,0.08)] rounded-[18px] border border-[rgba(19,21,18,0.09)] bg-[#f7f9f2] overflow-hidden">
+              {/* Compact App-Style Spec Pills */}
+              <div className="flex flex-wrap gap-2">
                 {[
-                  { label: "Room", value: listing.room_type, icon: "bed" },
-                  { label: "Setup", value: listing.furnished_status, icon: "chair" },
-                  {
-                    label: "Spots",
-                    value: `${listing.needed_occupants} needed`,
-                    icon: "group",
-                  },
-                  { label: "For", value: listing.gender_preference, icon: "wc" },
+                  { label: listing.room_type, icon: "bed" },
+                  { label: `${listing.furnished_status} furnished`, icon: "chair" },
+                  { label: `${listing.needed_occupants} spot(s) left`, icon: "group" },
+                  { label: `For ${listing.gender_preference}`, icon: "wc" },
                 ].map((spec) => (
-                  <div key={spec.label} className="px-3.5 py-3">
-                    <div className="flex items-center gap-1 text-[10.5px] font-extrabold uppercase tracking-wider text-[#555d4e]">
-                      <FilledIcon name={spec.icon} size={14} className="text-[#466109]" />
-                      {spec.label}
-                    </div>
-                    <p className="mt-1 text-[13.5px] font-extrabold capitalize text-[#131512] truncate">
-                      {spec.value}
-                    </p>
-                  </div>
+                  <span
+                    key={spec.label}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[rgba(19,21,18,0.09)] bg-[#f7f9f2] px-3.5 py-1.5 text-[12.5px] font-extrabold capitalize text-[#131512]"
+                  >
+                    <FilledIcon name={spec.icon} size={15} className="text-[#466109]" />
+                    {spec.label}
+                  </span>
                 ))}
               </div>
 
-              {/* Extra Metadata Pills (Deposit, Food, Lifestyle, Languages) */}
-              {(listing.advance > 0 ||
-                listing.food_preference ||
+              {/* Extra Metadata Pills (Food, Lifestyle, Languages) */}
+              {(listing.food_preference ||
                 listing.smoking_drinking_preference ||
                 listing.languages_preferred) && (
                 <div className="flex flex-wrap gap-2">
-                  {listing.advance > 0 && (
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#e8f0d6] px-3 py-1 text-[12px] font-bold text-[#131512]">
-                      <FilledIcon name="account_balance_wallet" size={14} className="text-[#466109]" />
-                      Deposit ₹{listing.advance.toLocaleString("en-IN")}
-                    </span>
-                  )}
                   {listing.food_preference && (
                     <span className="inline-flex items-center gap-1.5 rounded-full bg-[#eff4e4] px-3 py-1 text-[12px] font-bold text-[#131512] capitalize">
                       <FilledIcon name="restaurant" size={14} className="text-[#466109]" />
@@ -377,25 +369,47 @@ export default function RoomListingDetailPage() {
                 </div>
               )}
 
-              {/* Notes & Contact */}
+              {/* Notes & Smart Contact Action (Call vs Instagram) */}
               {(listing.custom_note || listing.contact_info) && (
-                <div className="border-t border-[rgba(19,21,18,0.08)] pt-4 space-y-2.5">
+                <div className="border-t border-[rgba(19,21,18,0.08)] pt-4 space-y-3">
                   {listing.custom_note && (
-                    <>
-                      <h2 className="text-[11px] font-extrabold uppercase tracking-wider text-[#466109]">
-                        About this room
-                      </h2>
-                      <p className="whitespace-pre-wrap text-[14px] font-medium leading-relaxed text-[#2b2e29]">
-                        {listing.custom_note}
-                      </p>
-                    </>
+                    <p className="whitespace-pre-wrap text-[14px] font-medium leading-relaxed text-[#2b2e29]">
+                      {listing.custom_note}
+                    </p>
                   )}
-                  {listing.contact_info && (
-                    <div className="inline-flex items-center gap-2 rounded-xl bg-[#f7f9f2] border border-[rgba(19,21,18,0.08)] px-3.5 py-2 text-[12.5px] font-bold text-[#131512]">
-                      <FilledIcon name="call" size={15} className="text-[#466109]" />
-                      <span>{listing.contact_info}</span>
-                    </div>
-                  )}
+                  {listing.contact_info && (() => {
+                    const raw = listing.contact_info.trim();
+                    const digits = raw.replace(/[\s\-()]/g, "");
+                    const isPhone = /^\+?\d{7,15}$/.test(digits);
+                    const igHandle = raw.replace(/^@/, "").replace(/^https?:\/\/(www\.)?instagram\.com\//i, "").replace(/\/$/, "");
+                    if (isPhone) {
+                      return (
+                        <a
+                          href={`tel:${digits}`}
+                          className="inline-flex items-center gap-2.5 rounded-2xl bg-[#eff4e4] border border-[#cfe0ad] px-4 py-2.5 text-[13px] font-extrabold text-[#131512] no-underline hover:bg-[#e8f0d6] transition-colors"
+                        >
+                          <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#c5eb52] text-[#131512]">
+                            <FilledIcon name="call" size={15} />
+                          </span>
+                          <span>Call {raw}</span>
+                        </a>
+                      );
+                    }
+                    return (
+                      <a
+                        href={`https://instagram.com/${igHandle}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-2.5 rounded-2xl bg-gradient-to-r from-[#fdf2f8] to-[#eff4e4] border border-[rgba(19,21,18,0.1)] px-4 py-2.5 text-[13px] font-extrabold text-[#131512] no-underline hover:border-[#131512]/30 transition-colors"
+                      >
+                        <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#131512] text-[#c5eb52]">
+                          <FilledIcon name="alternate_email" size={15} />
+                        </span>
+                        <span>Instagram @{igHandle}</span>
+                        <FilledIcon name="open_in_new" size={14} className="text-[#555d4e]" />
+                      </a>
+                    );
+                  })()}
                 </div>
               )}
 
