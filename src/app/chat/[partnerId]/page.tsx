@@ -362,9 +362,10 @@ export default function ChatDetailPage() {
     };
   }, [pusher, user?.id, partnerId, isAnonChat, anonConvId, loadChat, scrollToBottom, setUnreadCount]);
 
-  // Fallback polling every 6s for deletions & sync
+  // Fallback polling every 10s for deletions & sync (skip when tab is hidden)
   useEffect(() => {
     const id = setInterval(async () => {
+      if (typeof document !== "undefined" && document.hidden) return;
       try {
         const realMsgs = messages.filter((m) => m.id > 0);
         const lastId = realMsgs.length > 0 ? realMsgs[realMsgs.length - 1].id : 0;
@@ -386,7 +387,7 @@ export default function ChatDetailPage() {
       } catch {
         // ignore
       }
-    }, 6000);
+    }, 10000);
     return () => clearInterval(id);
   }, [chatApiBase, isAnonChat, messages]);
 

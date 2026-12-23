@@ -18,7 +18,7 @@ function createPool(): Pool {
   return new Pool({
     connectionString,
     max: 2,
-    idleTimeoutMillis: 2000,
+    idleTimeoutMillis: 1000,
     connectionTimeoutMillis: 10000,
     allowExitOnIdle: true,
     ssl: isLocal ? undefined : { rejectUnauthorized: false },
@@ -26,8 +26,6 @@ function createPool(): Pool {
 }
 
 export const pool = globalForDb.pgPool ?? createPool();
-if (process.env.NODE_ENV !== "production") {
-  globalForDb.pgPool = pool;
-}
+globalForDb.pgPool = pool;
 
 export const db = drizzle(pool, { schema });

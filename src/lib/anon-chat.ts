@@ -1,10 +1,12 @@
 import { pool } from "@/lib/db";
 
-let anonTablesReady: Promise<void> | null = null;
+const globalForAnon = globalThis as unknown as {
+  anonTablesReady?: Promise<void> | null;
+};
 
 export function ensureAnonChatTables(): Promise<void> {
-  if (!anonTablesReady) {
-    anonTablesReady = (async () => {
+  if (!globalForAnon.anonTablesReady) {
+    globalForAnon.anonTablesReady = (async () => {
       await pool.query(`
         CREATE TABLE IF NOT EXISTS home_anon_conversation (
           id BIGSERIAL PRIMARY KEY,
@@ -36,9 +38,9 @@ export function ensureAnonChatTables(): Promise<void> {
           ON home_anon_message (conversation_id, id DESC);
       `);
     })().catch((err) => {
-      anonTablesReady = null;
+      globalForAnon.anonTablesReady = null;
       throw err;
     });
   }
-  return anonTablesReady;
+  return globalForAnon.anonTablesReady;
 }
