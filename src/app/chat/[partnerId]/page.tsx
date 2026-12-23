@@ -777,7 +777,7 @@ export default function ChatDetailPage() {
                       )}
                     </button>
                   </div>
-                  <div className="text-[11px] font-semibold text-[#555d4e] truncate">
+                  <div className="hidden sm:block text-[11px] font-semibold text-[#555d4e] truncate">
                     Identity hidden
                   </div>
                 </div>
@@ -841,9 +841,9 @@ export default function ChatDetailPage() {
                     showToast(d.error || "Could not reveal");
                   }
                 }}
-                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#c5eb52] text-[#131512] text-[11.5px] font-extrabold cursor-pointer active:scale-95 transition"
+                className="inline-flex items-center gap-1 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full bg-[#c5eb52] text-[#131512] text-[10.5px] sm:text-[11.5px] font-extrabold cursor-pointer active:scale-95 transition"
               >
-                <FilledIcon name="visibility" size={15} />
+                <FilledIcon name="visibility" size={13} />
                 Reveal Yourself
               </button>
             )

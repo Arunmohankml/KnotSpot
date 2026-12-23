@@ -42,7 +42,7 @@ export function shouldHideNav(pathname: string): boolean {
 }
 
 export function shouldHideMobileNav(pathname: string): boolean {
-  return /^\/chat\/\d+/.test(pathname) || /^\/community\/[^/]+/.test(pathname);
+  return /^\/chat\/[^/]+/.test(pathname) || /^\/community\/[^/]+/.test(pathname);
 }
 
 export function PersistentChrome({ children }: { children: React.ReactNode }) {
