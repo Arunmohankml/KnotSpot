@@ -328,27 +328,20 @@ export function KnotComposer({ mode, postId, initial }: KnotComposerProps) {
           </div>
         </div>
 
-        {/* Category Pills */}
+        {/* Category Dropdown */}
         <div className="mb-4">
-          <label className="mb-2 block text-xs font-extrabold uppercase tracking-wider text-[#555d4e]">
+          <label className="mb-1.5 block text-xs font-extrabold uppercase tracking-wider text-[#555d4e]">
             Category
           </label>
-          <div className="flex flex-wrap gap-2">
-            {KNOT_CATEGORIES.map((cat) => (
-              <button
-                key={cat.value}
-                type="button"
-                onClick={() => setCategory(cat.value)}
-                className={`rounded-full px-3.5 py-1.5 text-xs font-extrabold transition cursor-pointer ${
-                  category === cat.value
-                    ? "bg-[#c5eb52] text-[#131512]"
-                    : "border border-[rgba(19,21,18,0.14)] bg-[#f7f9f2] text-[#555d4e] hover:text-[#131512]"
-                }`}
-              >
-                {cat.label}
-              </button>
-            ))}
-          </div>
+          <CustomSelect
+            value={category}
+            onChange={setCategory}
+            options={KNOT_CATEGORIES.map((cat) => ({
+              value: cat.value,
+              label: cat.label,
+            }))}
+            placeholder="Select category"
+          />
         </div>
 
         {/* College & Campus Audience */}
