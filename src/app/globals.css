@@ -185,7 +185,7 @@ a, button, label, summary, select, textarea, [role="button"], [role="tab"] {
 .app-shell-container {
   width: 100%;
   max-width: var(--shell-width);
-  padding: 6px 0 96px;
+  padding: 6px 0 104px;
   margin: 0 auto;
   min-height: 100vh;
   position: relative;
@@ -217,17 +217,23 @@ a, button, label, summary, select, textarea, [role="button"], [role="tab"] {
   }
 }
 
-/* Mobile Bottom Nav — Flat Crisp White with Solid Top Border (zero side gap) */
+/* Mobile Bottom Nav — Floating Rounded Pill Bar (Instagram-style) */
 .mobile-bottom-nav {
   position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  left: 12px;
+  right: 12px;
+  bottom: calc(10px + env(safe-area-inset-bottom, 0px));
   z-index: 1000;
-  width: 100%;
-  padding: 8px 6px calc(10px + env(safe-area-inset-bottom, 0px));
-  background-color: #ffffff;
-  border-top: 1px solid rgba(19, 21, 18, 0.1);
+  width: auto;
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 6px 8px;
+  border-radius: 9999px;
+  background-color: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(19, 21, 18, 0.11);
+  box-shadow: 0 10px 30px rgba(19, 21, 18, 0.12);
 }
 
 @media (min-width: 1024px) {
