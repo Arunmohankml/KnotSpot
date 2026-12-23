@@ -104,6 +104,18 @@ export function compactAge(dateInput: Date | string): string {
   const remMin = minutes % 60;
   if (hours < 24) return remMin ? `${hours}h ${remMin}m ago` : `${hours}h ago`;
   const days = Math.floor(hours / 24);
-  const remHours = hours % 24;
-  return remHours ? `${days}d ${remHours}h ago` : `${days}d ago`;
+  if (days < 7) {
+    const remHours = hours % 24;
+    return remHours ? `${days}d ${remHours}h ago` : `${days}d ago`;
+  }
+  if (days < 30) {
+    const weeks = Math.floor(days / 7);
+    return `${weeks}w ago`;
+  }
+  if (days < 365) {
+    const months = Math.floor(days / 30);
+    return `${months}mo ago`;
+  }
+  const years = Math.floor(days / 365);
+  return `${years}y ago`;
 }
