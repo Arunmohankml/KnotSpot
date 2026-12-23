@@ -6,6 +6,7 @@ import { useParams, useRouter } from "next/navigation";
 import { AppShell } from "@/components/layout/AppShell";
 import { useApp } from "@/components/providers/AppProvider";
 import { FilledIcon } from "@/components/ui/FilledIcon";
+import { clampConsecutiveNewlines } from "@/lib/knots-suggestion";
 
 interface DeepComment {
   id: number;
@@ -128,11 +129,17 @@ export default function KnotRepliesPage() {
               onSubmit={handleReply}
               className="mt-3 flex gap-2 border-y border-x-0 sm:border sm:rounded-2xl border-[rgba(19,21,18,0.11)] bg-white p-2.5 sm:p-3"
             >
-              <input
+              <textarea
+                autoFocus
+                rows={1}
                 value={replyText}
-                onChange={(e) => setReplyText(e.target.value)}
+                onChange={(e) => {
+                  setReplyText(clampConsecutiveNewlines(e.target.value, 4));
+                  e.currentTarget.style.height = "auto";
+                  e.currentTarget.style.height = `${Math.min(e.currentTarget.scrollHeight, 96)}px`;
+                }}
                 placeholder="Write a reply to this comment..."
-                className="h-10 min-w-0 flex-1 rounded-xl border border-[rgba(19,21,18,0.14)] bg-[#f7f9f2] px-3.5 text-sm text-[#131512] outline-none focus:border-[#131512]"
+                className="min-h-[40px] max-h-24 min-w-0 flex-1 resize-none rounded-xl border border-[rgba(19,21,18,0.14)] bg-[#f7f9f2] px-3.5 py-2 text-sm text-[#131512] outline-none focus:border-[#131512] leading-snug"
               />
               <button
                 type="submit"

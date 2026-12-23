@@ -7,6 +7,7 @@ import { AppShell } from "@/components/layout/AppShell";
 import { useApp, getFingerprint } from "@/components/providers/AppProvider";
 import { FilledIcon } from "@/components/ui/FilledIcon";
 import { CONFESSION_REPORT_REASONS } from "@/lib/campus-config";
+import { clampConsecutiveNewlines } from "@/lib/knots-suggestion";
 
 interface ConfessionDetail {
   id: number;
@@ -457,11 +458,17 @@ export default function ConfessionDetailPage() {
                     <span className="hidden sm:inline">{commentAnon ? "Anon" : "Named"}</span>
                   </button>
                 )}
-                <input
+                <textarea
+                  autoFocus
+                  rows={1}
                   value={commentText}
-                  onChange={(e) => setCommentText(e.target.value)}
+                  onChange={(e) => {
+                    setCommentText(clampConsecutiveNewlines(e.target.value, 4));
+                    e.currentTarget.style.height = "auto";
+                    e.currentTarget.style.height = `${Math.min(e.currentTarget.scrollHeight, 112)}px`;
+                  }}
                   placeholder="Write an anonymous reply..."
-                  className="h-10 min-w-0 flex-1 rounded-full border border-[rgba(19,21,18,0.14)] bg-[#f7f9f2] px-4 text-sm font-medium text-[#131512] placeholder-[#7a8272] outline-none focus:border-[#131512] focus:bg-white"
+                  className="min-h-[40px] max-h-28 min-w-0 flex-1 resize-none rounded-[20px] border border-[rgba(19,21,18,0.14)] bg-[#f7f9f2] px-4 py-2 text-sm font-medium text-[#131512] placeholder-[#7a8272] outline-none focus:border-[#131512] focus:bg-white leading-snug"
                 />
                 <button
                   type="submit"

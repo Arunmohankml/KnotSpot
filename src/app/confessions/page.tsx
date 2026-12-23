@@ -11,7 +11,7 @@ import { CustomSelect } from "@/components/ui/CustomSelect";
 import { SegmentedTabs } from "@/components/ui/SegmentedTabs";
 import { AppFooter } from "@/components/ui/AppFooter";
 import { CAMPUS_CHOICES, getOrgGroups } from "@/lib/campus-config";
-import { shouldSuggestKnots, type KnotsSuggestionResult } from "@/lib/knots-suggestion";
+import { clampConsecutiveNewlines, shouldSuggestKnots, type KnotsSuggestionResult } from "@/lib/knots-suggestion";
 
 interface ConfessionItem {
   id: number;
@@ -299,8 +299,9 @@ function ConfessionsInner() {
       </div>
 
       <textarea
+        autoFocus
         value={content}
-        onChange={(e) => setContent(e.target.value)}
+        onChange={(e) => setContent(clampConsecutiveNewlines(e.target.value, 4))}
         placeholder="Confess a crush, secret, or unspoken thought — no friend/date ads or Q&A..."
         rows={4}
         maxLength={2000}

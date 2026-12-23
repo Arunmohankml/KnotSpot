@@ -5,6 +5,15 @@ export interface KnotsSuggestionResult {
 }
 
 /**
+ * Limits consecutive newlines so Confessions and Knots cannot be spammed with blank lines.
+ */
+export function clampConsecutiveNewlines(text: string, max = 4): string {
+  const normalized = text.replace(/\r\n/g, "\n");
+  const rx = new RegExp(`\\n{${max + 1},}`, "g");
+  return normalized.replace(rx, "\n".repeat(max));
+}
+
+/**
  * Pure client-safe detector for doubts, campus Q&A, useful resources, PSAs, lost & found,
  * or informative stories that belong in the Knots forum rather than Confessions.
  */

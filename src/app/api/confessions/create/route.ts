@@ -11,6 +11,7 @@ import {
   recordConfessionRateLimit,
 } from "@/lib/moderation";
 import { analyzeConfessionWithAI } from "@/lib/confession-ai";
+import { clampConsecutiveNewlines } from "@/lib/knots-suggestion";
 
 export async function POST(req: NextRequest) {
   const user = await getCurrentUser();
@@ -44,6 +45,7 @@ export async function POST(req: NextRequest) {
     fingerprint = String(body?.fingerprint || hdrFp || "").slice(0, 100);
   }
 
+  content = clampConsecutiveNewlines(content, 4).trim();
   if (!content) {
     return NextResponse.json({ success: false, error: "Confession cannot be empty." }, { status: 400 });
   }

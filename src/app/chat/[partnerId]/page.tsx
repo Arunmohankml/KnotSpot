@@ -822,11 +822,14 @@ export default function ChatDetailPage() {
             <FilledIcon name="add" size={22} />
           </button>
 
-          <input
-            type="text"
+          <textarea
+            autoFocus
+            rows={1}
             value={text}
             onChange={(e) => {
               setText(e.target.value);
+              e.currentTarget.style.height = "auto";
+              e.currentTarget.style.height = `${Math.min(e.currentTarget.scrollHeight, 112)}px`;
               const now = Date.now();
               if (now - lastTypingSentRef.current > 2000) {
                 lastTypingSentRef.current = now;
@@ -834,7 +837,7 @@ export default function ChatDetailPage() {
               }
             }}
             placeholder="Message..."
-            className="flex-1 px-4 py-2.5 rounded-full bg-[#f7f9f2] border border-[rgba(19,21,18,0.12)] text-[14.5px] font-medium text-[#131512] placeholder-[#555d4e] focus:outline-none focus:border-[#131512]"
+            className="flex-1 min-h-[42px] max-h-28 resize-none px-4 py-2.5 rounded-[22px] bg-[#f7f9f2] border border-[rgba(19,21,18,0.12)] text-[14.5px] font-medium text-[#131512] placeholder-[#555d4e] focus:outline-none focus:border-[#131512] leading-snug"
           />
 
           <button

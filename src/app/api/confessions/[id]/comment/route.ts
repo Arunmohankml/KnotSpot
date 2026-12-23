@@ -5,6 +5,7 @@ import { homeBannedIdentifier, homeConfession, homeConfessionComment } from "@/l
 import { eq } from "drizzle-orm";
 import { triggerPusher } from "@/lib/pusher";
 import { sendPushToUser } from "@/lib/firebase-admin";
+import { clampConsecutiveNewlines } from "@/lib/knots-suggestion";
 
 export async function POST(
   req: NextRequest,
@@ -25,7 +26,7 @@ export async function POST(
   }
 
   const body = await req.json();
-  const content = String(body?.content || "").trim();
+  const content = clampConsecutiveNewlines(String(body?.content || ""), 4).trim();
   const isAnonymous = body?.is_anonymous !== false;
   const fingerprint = String(body?.fingerprint || hdrFp || "").slice(0, 100);
 

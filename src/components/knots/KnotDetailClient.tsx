@@ -7,6 +7,7 @@ import { AppShell } from "@/components/layout/AppShell";
 import { useApp } from "@/components/providers/AppProvider";
 import { FilledIcon } from "@/components/ui/FilledIcon";
 import { KNOT_CATEGORIES, KNOT_REPORT_REASONS } from "@/lib/campus-config";
+import { clampConsecutiveNewlines } from "@/lib/knots-suggestion";
 import type { KnotPostItem } from "./KnotPostCard";
 
 export interface KnotCommentNode {
@@ -423,18 +424,24 @@ export function KnotDetailClient({ postId }: { postId: string }) {
           )}
 
           {isReplying && (
-            <div className="mt-3 flex gap-2">
-              <input
+            <div className="mt-3 flex items-end gap-2">
+              <textarea
+                autoFocus
+                rows={1}
                 value={replyText}
-                onChange={(e) => setReplyText(e.target.value)}
+                onChange={(e) => {
+                  setReplyText(clampConsecutiveNewlines(e.target.value, 4));
+                  e.currentTarget.style.height = "auto";
+                  e.currentTarget.style.height = `${Math.min(e.currentTarget.scrollHeight, 96)}px`;
+                }}
                 placeholder={`Reply to ${node.author_name}...`}
-                className="h-9 min-w-0 flex-1 rounded-xl border border-[rgba(19,21,18,0.14)] bg-[#f7f9f2] px-3 text-xs font-medium text-[#131512] outline-none focus:border-[#131512]"
+                className="min-h-[36px] max-h-24 min-w-0 flex-1 resize-none rounded-xl border border-[rgba(19,21,18,0.14)] bg-[#f7f9f2] px-3 py-2 text-xs font-medium text-[#131512] outline-none focus:border-[#131512] leading-snug"
               />
               <button
                 type="button"
                 disabled={postingReply || !replyText.trim()}
                 onClick={() => handleSubmitReply(node.id)}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#c5eb52] px-3.5 text-xs font-extrabold text-[#131512] cursor-pointer disabled:opacity-50"
+                className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-[#c5eb52] px-3.5 text-xs font-extrabold text-[#131512] cursor-pointer disabled:opacity-50"
               >
                 {postingReply && (
                   <span className="h-3 w-3 animate-spin rounded-full border-2 border-[#131512] border-t-transparent" />
@@ -676,8 +683,9 @@ export function KnotDetailClient({ postId }: { postId: string }) {
               className="mt-2.5 border-y border-x-0 sm:border sm:rounded-[20px] border-[rgba(19,21,18,0.11)] bg-white px-3 py-3.5 sm:p-4"
             >
               <textarea
+                autoFocus
                 value={newComment}
-                onChange={(e) => setNewComment(e.target.value)}
+                onChange={(e) => setNewComment(clampConsecutiveNewlines(e.target.value, 4))}
                 rows={3}
                 placeholder={
                   authenticated

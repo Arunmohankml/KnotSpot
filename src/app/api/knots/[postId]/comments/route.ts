@@ -6,6 +6,7 @@ import { and, eq, gte } from "drizzle-orm";
 import { KNOT_COMMENT_MAX_LENGTH, compactAge, slugifyKnotTitle } from "@/lib/knots-sanitize";
 import { triggerPusher } from "@/lib/pusher";
 import { sendPushToUser } from "@/lib/firebase-admin";
+import { clampConsecutiveNewlines } from "@/lib/knots-suggestion";
 
 export async function POST(
   req: NextRequest,
@@ -28,7 +29,7 @@ export async function POST(
   }
 
   const body = await req.json();
-  const content = String(body?.content || "").trim();
+  const content = clampConsecutiveNewlines(String(body?.content || ""), 4).trim();
   const parentId = body?.parent_id ? Number(body.parent_id) : null;
 
   if (!content || content.length > KNOT_COMMENT_MAX_LENGTH) {
