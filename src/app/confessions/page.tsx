@@ -182,6 +182,37 @@ function ConfessionsInner() {
   ] as const;
 
   const handleReact = async (item: ConfessionItem, reactionKey: "heart" | "skull" | "eyes" | "cry") => {
+    const prevReaction = item.user_reaction ?? null;
+    const prevReactions: Record<"heart" | "skull" | "eyes" | "cry", number> = {
+      heart: item.reactions?.heart ?? item.likes_count ?? 0,
+      skull: item.reactions?.skull ?? 0,
+      eyes: item.reactions?.eyes ?? 0,
+      cry: item.reactions?.cry ?? 0,
+    };
+    const nextReaction = prevReaction === reactionKey ? null : reactionKey;
+    const nextReactions: Record<"heart" | "skull" | "eyes" | "cry", number> = { ...prevReactions };
+    if (prevReaction && prevReaction in nextReactions && nextReactions[prevReaction as keyof typeof nextReactions] > 0) {
+      nextReactions[prevReaction as keyof typeof nextReactions] -= 1;
+    }
+    if (nextReaction) {
+      nextReactions[nextReaction] = (nextReactions[nextReaction] ?? 0) + 1;
+    }
+    const nextLikesCount = Object.values(nextReactions).reduce((a, b) => a + b, 0);
+
+    setItems((prev) =>
+      prev.map((c) =>
+        c.id === item.id
+          ? {
+              ...c,
+              likes_count: nextLikesCount,
+              is_liked: Boolean(nextReaction),
+              user_reaction: nextReaction,
+              reactions: nextReactions,
+            }
+          : c
+      )
+    );
+
     try {
       const res = await fetch(`/api/confessions/${item.id}/like`, {
         method: "POST",
@@ -203,8 +234,12 @@ function ConfessionsInner() {
               : c
           )
         );
+      } else {
+        setItems((prev) => prev.map((c) => (c.id === item.id ? item : c)));
+        showToast(data.error || "Failed to react");
       }
     } catch {
+      setItems((prev) => prev.map((c) => (c.id === item.id ? item : c)));
       showToast("Failed to react");
     }
   };

@@ -127,16 +127,33 @@ export default function KnotsFeedPage() {
       setLoginPromptOpen(true);
       return;
     }
-    const res = await fetch(`/api/knots/${post.id}/vote`, { method: "POST" });
-    const data = await res.json();
-    if (data.success && data.data) {
-      setPosts((prev) =>
-        prev.map((p) =>
-          p.id === post.id
-            ? { ...p, is_voted: data.data.active, upvote_count: data.data.count }
-            : p
-        )
-      );
+    const nextVoted = !post.is_voted;
+    const nextCount = nextVoted
+      ? post.upvote_count + 1
+      : Math.max(0, post.upvote_count - 1);
+
+    setPosts((prev) =>
+      prev.map((p) =>
+        p.id === post.id ? { ...p, is_voted: nextVoted, upvote_count: nextCount } : p
+      )
+    );
+
+    try {
+      const res = await fetch(`/api/knots/${post.id}/vote`, { method: "POST" });
+      const data = await res.json();
+      if (data.success && data.data) {
+        setPosts((prev) =>
+          prev.map((p) =>
+            p.id === post.id
+              ? { ...p, is_voted: data.data.active, upvote_count: data.data.count }
+              : p
+          )
+        );
+      } else {
+        setPosts((prev) => prev.map((p) => (p.id === post.id ? post : p)));
+      }
+    } catch {
+      setPosts((prev) => prev.map((p) => (p.id === post.id ? post : p)));
     }
   };
 

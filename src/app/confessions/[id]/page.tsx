@@ -73,6 +73,63 @@ export default function ConfessionDetailPage() {
 
   const [reportOpen, setReportOpen] = useState(false);
   const [reactionMenuOpen, setReactionMenuOpen] = useState(false);
+
+  const handleDetailReact = async (reactionKey: "heart" | "skull" | "eyes" | "cry") => {
+    if (!confession) return;
+    const snapshot = confession;
+    const prevReaction = confession.user_reaction ?? null;
+    const prevReactions: Record<"heart" | "skull" | "eyes" | "cry", number> = {
+      heart: confession.reactions?.heart ?? confession.likes_count ?? 0,
+      skull: confession.reactions?.skull ?? 0,
+      eyes: confession.reactions?.eyes ?? 0,
+      cry: confession.reactions?.cry ?? 0,
+    };
+    const nextReaction = prevReaction === reactionKey ? null : reactionKey;
+    const nextReactions: Record<"heart" | "skull" | "eyes" | "cry", number> = { ...prevReactions };
+    if (prevReaction && prevReaction in nextReactions && nextReactions[prevReaction as keyof typeof nextReactions] > 0) {
+      nextReactions[prevReaction as keyof typeof nextReactions] -= 1;
+    }
+    if (nextReaction) {
+      nextReactions[nextReaction] = (nextReactions[nextReaction] ?? 0) + 1;
+    }
+    const nextLikesCount = Object.values(nextReactions).reduce((a, b) => a + b, 0);
+
+    setConfession({
+      ...confession,
+      likes_count: nextLikesCount,
+      is_liked: Boolean(nextReaction),
+      user_reaction: nextReaction,
+      reactions: nextReactions,
+    });
+
+    try {
+      const res = await fetch(`/api/confessions/${confession.id}/like`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reaction: reactionKey }),
+      });
+      const d = await res.json();
+      if (d.success) {
+        setConfession((prev) =>
+          prev
+            ? {
+                ...prev,
+                likes_count: d.likes_count,
+                is_liked: Boolean(d.user_reaction),
+                user_reaction: d.user_reaction,
+                reactions: d.reactions,
+              }
+            : null
+        );
+      } else {
+        setConfession(snapshot);
+        showToast(d.error || "Failed to react");
+      }
+    } catch {
+      setConfession(snapshot);
+      showToast("Failed to react");
+    }
+  };
   const [reportReasons, setReportReasons] = useState<string[]>([]);
   const [reportOther, setReportOther] = useState("");
   const [reporting, setReporting] = useState(false);
@@ -355,27 +412,7 @@ export default function ConfessionDetailPage() {
                         <button
                           key={rx.key}
                           type="button"
-                          onClick={async () => {
-                            const res = await fetch(`/api/confessions/${confession.id}/like`, {
-                              method: "POST",
-                              headers: { "Content-Type": "application/json" },
-                              body: JSON.stringify({ reaction: rx.key }),
-                            });
-                            const d = await res.json();
-                            if (d.success) {
-                              setConfession((prev) =>
-                                prev
-                                  ? {
-                                      ...prev,
-                                      likes_count: d.likes_count,
-                                      is_liked: Boolean(d.user_reaction),
-                                      user_reaction: d.user_reaction,
-                                      reactions: d.reactions,
-                                    }
-                                  : null
-                              );
-                            }
-                          }}
+                          onClick={() => void handleDetailReact(rx.key)}
                           className={`inline-flex items-center gap-1.5 rounded-full px-2.5 sm:px-3 py-1.5 text-[11px] sm:text-xs font-extrabold transition-all active:scale-90 cursor-pointer ${
                             active
                               ? "bg-[#c5eb52] text-[#131512] ring-1 ring-[#131512]/25"
@@ -416,27 +453,9 @@ export default function ConfessionDetailPage() {
                             <button
                               key={rx.key}
                               type="button"
-                              onClick={async () => {
+                              onClick={() => {
                                 setReactionMenuOpen(false);
-                                const res = await fetch(`/api/confessions/${confession.id}/like`, {
-                                  method: "POST",
-                                  headers: { "Content-Type": "application/json" },
-                                  body: JSON.stringify({ reaction: rx.key }),
-                                });
-                                const d = await res.json();
-                                if (d.success) {
-                                  setConfession((prev) =>
-                                    prev
-                                      ? {
-                                          ...prev,
-                                          likes_count: d.likes_count,
-                                          is_liked: Boolean(d.user_reaction),
-                                          user_reaction: d.user_reaction,
-                                          reactions: d.reactions,
-                                        }
-                                      : null
-                                  );
-                                }
+                                void handleDetailReact(rx.key);
                               }}
                               className={`flex h-8 w-8 items-center justify-center rounded-full text-[13px] sm:text-[15px] transition active:scale-90 cursor-pointer ${
                                 active ? "bg-[#c5eb52]" : "hover:bg-[#eff4e4]"

@@ -113,10 +113,25 @@ export function KnotDetailClient({ postId }: { postId: string }) {
       router.push(`/login?next=/knots/${post.id}`);
       return;
     }
-    const res = await fetch(`/api/knots/${post.id}/vote`, { method: "POST" });
-    const data = await res.json();
-    if (data.success && data.data) {
-      setPost({ ...post, is_voted: data.data.active, upvote_count: data.data.count });
+    const snapshot = post;
+    const nextVoted = !post.is_voted;
+    const nextCount = nextVoted
+      ? post.upvote_count + 1
+      : Math.max(0, post.upvote_count - 1);
+    setPost({ ...post, is_voted: nextVoted, upvote_count: nextCount });
+
+    try {
+      const res = await fetch(`/api/knots/${post.id}/vote`, { method: "POST" });
+      const data = await res.json();
+      if (data.success && data.data) {
+        setPost((prev) =>
+          prev ? { ...prev, is_voted: data.data.active, upvote_count: data.data.count } : prev
+        );
+      } else {
+        setPost(snapshot);
+      }
+    } catch {
+      setPost(snapshot);
     }
   };
 
@@ -199,9 +214,30 @@ export function KnotDetailClient({ postId }: { postId: string }) {
       router.push(`/login?next=/knots/${postId}`);
       return;
     }
-    const res = await fetch(`/api/knots/comments/${commentId}/like`, { method: "POST" });
-    const data = await res.json();
-    if (data.success) {
+    const toggleNode = (nodes: KnotCommentNode[]): KnotCommentNode[] =>
+      nodes.map((n) => ({
+        ...n,
+        ...(n.id === commentId
+          ? {
+              is_liked: !n.is_liked,
+              like_count: !n.is_liked
+                ? n.like_count + 1
+                : Math.max(0, n.like_count - 1),
+            }
+          : {}),
+        replies: n.replies ? toggleNode(n.replies) : [],
+      }));
+
+    setComments((prev) => toggleNode(prev));
+    try {
+      const res = await fetch(`/api/knots/comments/${commentId}/like`, { method: "POST" });
+      const data = await res.json();
+      if (data.success) {
+        void loadThread(page, true);
+      } else {
+        void loadThread(page, true);
+      }
+    } catch {
       void loadThread(page, true);
     }
   };
