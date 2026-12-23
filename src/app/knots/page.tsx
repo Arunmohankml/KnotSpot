@@ -426,9 +426,9 @@ export default function KnotsFeedPage() {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-t-[24px] bg-white border border-[rgba(19,21,18,0.12)] p-6 sm:rounded-[24px]"
+            className="flex max-h-[85vh] w-full max-w-lg flex-col overflow-hidden rounded-t-[24px] bg-white border border-[rgba(19,21,18,0.12)] sm:rounded-[24px]"
           >
-            <div className="mb-4 flex items-center justify-between">
+            <div className="shrink-0 flex items-center justify-between border-b border-[rgba(19,21,18,0.08)] bg-white px-6 py-4">
               <h3 className="font-heading text-lg font-extrabold text-[#131512]">
                 Filter Knots by Campus
               </h3>
@@ -441,7 +441,7 @@ export default function KnotsFeedPage() {
               </button>
             </div>
 
-            <div className="space-y-4">
+            <div className="scrollbar-hide flex-1 overflow-y-auto px-6 py-4 space-y-4">
               {orgEntries.map(([orgCode]) => {
                 const orgChecked = draftColleges.includes(orgCode);
                 const subCampuses = getCampusesByOrg(orgCode);
@@ -499,7 +499,7 @@ export default function KnotsFeedPage() {
               })}
             </div>
 
-            <div className="mt-5 flex gap-2.5">
+            <div className="shrink-0 flex gap-2.5 border-t border-[rgba(19,21,18,0.08)] bg-white px-6 py-4">
               <button
                 type="button"
                 onClick={() => {
