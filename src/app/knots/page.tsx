@@ -86,6 +86,11 @@ export default function KnotsFeedPage() {
       const data = await res.json();
       if (data.success) {
         const incoming: KnotPostItem[] = data.posts || [];
+        try {
+          incoming.forEach((p) => {
+            sessionStorage.setItem(`ks_knot_preview_${p.id}`, JSON.stringify(p));
+          });
+        } catch {}
         setPosts((prev) => {
           if (!append) return incoming;
           const seen = new Set(prev.map((x) => x.id));

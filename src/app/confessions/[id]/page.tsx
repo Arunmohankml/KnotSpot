@@ -49,6 +49,7 @@ export default function ConfessionDetailPage() {
   const [confession, setConfession] = useState<ConfessionDetail | null>(null);
   const [comments, setComments] = useState<ConfessionComment[]>([]);
   const [loading, setLoading] = useState(true);
+  const [commentsLoading, setCommentsLoading] = useState(true);
 
   const [commentText, setCommentText] = useState("");
   const [commentAnon, setCommentAnon] = useState(true);
@@ -143,17 +144,52 @@ export default function ConfessionDetailPage() {
       if (data.success) {
         setConfession(data.confession);
         setComments(data.comments || []);
+        try {
+          sessionStorage.setItem(`ks_conf_preview_${id}`, JSON.stringify(data.confession));
+        } catch {}
       } else {
         setConfession(null);
       }
     } finally {
       if (!silent) setLoading(false);
+      setCommentsLoading(false);
     }
   }, [id]);
 
   useEffect(() => {
-    void loadDetail();
-  }, [loadDetail]);
+    let seeded = false;
+    try {
+      const raw = sessionStorage.getItem(`ks_conf_preview_${id}`);
+      if (raw) {
+        const p = JSON.parse(raw);
+        if (p && p.id) {
+          setConfession({
+            id: p.id,
+            content: p.content || "",
+            image: p.image ?? null,
+            campus: p.campus || "",
+            campus_display: p.campus_display || "",
+            is_anonymous: Boolean(p.is_anonymous),
+            display_name: p.display_name || "Anonymous",
+            display_pic: p.display_pic || "",
+            likes_count: p.likes_count ?? 0,
+            is_liked: Boolean(p.is_liked),
+            user_reaction: p.user_reaction ?? null,
+            reactions: p.reactions,
+            moderation_status: p.moderation_status || "approved",
+            created_at: p.created_at || new Date().toISOString(),
+            author_email: p.author_email,
+            is_owner: Boolean(p.is_owner),
+            can_delete: Boolean(p.can_delete),
+            can_story: Boolean(p.can_story),
+          });
+          setLoading(false);
+          seeded = true;
+        }
+      }
+    } catch {}
+    void loadDetail(seeded);
+  }, [id, loadDetail]);
 
   const handleLike = async () => {
     if (!confession) return;
@@ -310,7 +346,38 @@ export default function ConfessionDetailPage() {
         </div>
 
         {loading ? (
-          <div className="h-60 animate-pulse rounded-[20px] border border-[rgba(19,21,18,0.08)] bg-white" />
+          <div className="space-y-4">
+            <div className="border-y border-x-0 sm:border border-[rgba(19,21,18,0.1)] sm:rounded-[24px] bg-white p-4 sm:p-6 animate-pulse">
+              <div className="mb-4 flex items-center gap-3">
+                <div className="h-11 w-11 rounded-full bg-[#eff4e4]" />
+                <div className="space-y-1.5 flex-1">
+                  <div className="h-3.5 w-32 rounded-full bg-[#eff4e4]" />
+                  <div className="h-2.5 w-20 rounded-full bg-[#f7f9f2]" />
+                </div>
+              </div>
+              <div className="space-y-2.5">
+                <div className="h-3.5 w-full rounded-full bg-[#eff4e4]" />
+                <div className="h-3.5 w-11/12 rounded-full bg-[#eff4e4]" />
+                <div className="h-3.5 w-3/4 rounded-full bg-[#eff4e4]" />
+              </div>
+              <div className="mt-5 flex items-center gap-2 border-t border-[rgba(19,21,18,0.06)] pt-4">
+                <div className="h-7 w-14 rounded-full bg-[#eff4e4]" />
+                <div className="h-7 w-20 rounded-full bg-[#eff4e4]" />
+                <div className="h-7 w-7 rounded-full bg-[#eff4e4]" />
+              </div>
+            </div>
+            <div className="space-y-2.5 px-2.5 sm:px-0">
+              {[0, 1].map((idx) => (
+                <div key={idx} className="flex items-start gap-3 rounded-2xl border border-[rgba(19,21,18,0.08)] bg-white p-4 animate-pulse">
+                  <div className="h-9 w-9 rounded-full bg-[#eff4e4] shrink-0" />
+                  <div className="flex-1 space-y-2">
+                    <div className="h-3 w-24 rounded-full bg-[#eff4e4]" />
+                    <div className="h-3 w-4/5 rounded-full bg-[#f7f9f2]" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
         ) : !confession ? (
           <div className="ks-card p-10 text-center">
             <h2 className="font-heading text-xl font-extrabold text-[#131512]">
@@ -499,7 +566,22 @@ export default function ConfessionDetailPage() {
               <h2 className="mb-2.5 px-2.5 sm:px-0 font-heading text-base font-extrabold text-[#131512]">
                 Replies ({comments.length})
               </h2>
-              {comments.length === 0 ? (
+              {commentsLoading && comments.length === 0 ? (
+                <div className="space-y-2.5 px-2.5 sm:px-0">
+                  {[0, 1].map((idx) => (
+                    <div
+                      key={idx}
+                      className="flex items-start gap-3 rounded-2xl border border-[rgba(19,21,18,0.08)] bg-white p-4 animate-pulse"
+                    >
+                      <div className="h-9 w-9 rounded-full bg-[#eff4e4] shrink-0" />
+                      <div className="flex-1 space-y-2">
+                        <div className="h-3 w-24 rounded-full bg-[#eff4e4]" />
+                        <div className="h-3 w-4/5 rounded-full bg-[#f7f9f2]" />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : comments.length === 0 ? (
                 <div className="rounded-2xl border border-[rgba(19,21,18,0.1)] bg-white p-6 text-center text-sm text-[#555d4e]">
                   No replies yet. Start the conversation below!
                 </div>

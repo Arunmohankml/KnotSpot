@@ -102,6 +102,11 @@ function ConfessionsInner() {
         const data = await res.json();
         if (data.success) {
           const incoming: ConfessionItem[] = data.confessions || [];
+          try {
+            incoming.forEach((c) => {
+              sessionStorage.setItem(`ks_conf_preview_${c.id}`, JSON.stringify(c));
+            });
+          } catch {}
           setItems((prev) => {
             if (!append) return incoming;
             const seen = new Set(prev.map((x) => x.id));
