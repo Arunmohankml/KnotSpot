@@ -244,17 +244,14 @@ export default function HomePage() {
 
         {/* Row 3 Left: Voice Lounge */}
         <div className="order-3 lg:order-none">
-          {homeData?.voice ? (
-            <VoiceLounge
-              initialRooms={homeData.voice.rooms}
-              initialFriendIds={homeData.voice.friend_ids}
-              initialPendingSentIds={homeData.voice.pending_sent_ids}
-              initialPendingReceivedIds={homeData.voice.pending_received_ids}
-              me={homeData.voice.me}
-            />
-          ) : (
-            <div className="h-[120px] rounded-[18px] bg-white border border-[rgba(19,21,18,0.08)] animate-pulse" />
-          )}
+          <VoiceLounge
+            initialRooms={homeData?.voice?.rooms ?? []}
+            initialFriendIds={homeData?.voice?.friend_ids ?? []}
+            initialPendingSentIds={homeData?.voice?.pending_sent_ids ?? []}
+            initialPendingReceivedIds={homeData?.voice?.pending_received_ids ?? []}
+            me={homeData?.voice?.me}
+            loading={!homeData?.voice}
+          />
         </div>
         </div>
 

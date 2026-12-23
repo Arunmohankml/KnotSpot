@@ -11,12 +11,14 @@ export function VoiceLounge({
   initialFriendIds,
   initialPendingSentIds,
   initialPendingReceivedIds,
+  loading = false,
 }: {
   initialRooms: VoiceRoomSummary[];
   initialFriendIds: number[];
   initialPendingSentIds: number[];
   initialPendingReceivedIds: number[];
-  me: { id: number; name: string; profile_pic: string; is_admin: boolean };
+  me?: { id: number; name: string; profile_pic: string; is_admin: boolean };
+  loading?: boolean;
 }) {
   const {
     rooms: ctxRooms,
@@ -67,12 +69,27 @@ export function VoiceLounge({
         )}
       </div>
 
-      {rooms.length === 0 ? (
+      {loading && rooms.length === 0 ? (
+        <div className="divide-y divide-[rgba(19,21,18,0.07)] bg-white border-y border-x-0 sm:border sm:rounded-[18px] border-[rgba(19,21,18,0.1)] overflow-hidden">
+          {[1, 2, 3].map((i) => (
+            <div key={i} className="flex items-center justify-between gap-3 px-3.5 py-3.5">
+              <div className="flex items-center gap-2.5 flex-1 min-w-0">
+                <div className="w-9 h-9 rounded-[12px] ks-shimmer shrink-0" />
+                <div className="space-y-1.5 flex-1">
+                  <div className="h-3.5 w-28 rounded-full ks-shimmer" />
+                  <div className="h-2.5 w-24 rounded-full ks-shimmer" />
+                </div>
+              </div>
+              <div className="h-8 w-14 rounded-full ks-shimmer shrink-0" />
+            </div>
+          ))}
+        </div>
+      ) : rooms.length === 0 ? (
         <p className="px-2.5 sm:px-0 text-[13px] text-[#555d4e] py-3">
           No voice rooms available right now.
         </p>
       ) : (
-        <div className="divide-y divide-[rgba(19,21,18,0.07)] bg-white border-y border-x-0 sm:border sm:rounded-[18px] border-[rgba(19,21,18,0.1)] overflow-hidden">
+        <div className="divide-y divide-[rgba(19,21,18,0.07)] bg-white border-y border-x-0 sm:border sm:rounded-[18px] border-[rgba(19,21,18,0.1)] overflow-hidden animate-fade-in">
           {rooms.map((r) => {
             const pct = r.max > 0 ? Math.min(100, Math.round((r.count / r.max) * 100)) : 0;
             const isHot = r.count > 0 && r.count === maxRoomCount;
