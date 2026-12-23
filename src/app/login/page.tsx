@@ -140,13 +140,59 @@ export default function LoginPage() {
     }
   };
 
+  const signInCard = (
+    <div className="ks-card p-6 lg:p-7">
+      <h2 className="text-[22px] font-extrabold text-[#131512] tracking-tight mb-1.5">
+        Sign in to KnotSpot
+      </h2>
+      <p className="text-[13.5px] text-[#555d4e] mb-5 leading-relaxed">
+        Create your campus profile in 30 seconds and start matching,
+        chatting, and joining communities.
+      </p>
+
+      <button
+        type="button"
+        disabled={signingIn}
+        onClick={handleGoogleLogin}
+        className="ks-btn-primary w-full py-3.5 px-5 text-[15px] flex items-center justify-center gap-3"
+      >
+        <span className="w-6 h-6 rounded-full bg-white flex items-center justify-center shrink-0">
+          <svg viewBox="0 0 24 24" className="w-4 h-4">
+            <path
+              fill="#EA4335"
+              d="M12 5c1.6 0 3 .6 4.1 1.7l3.1-3.1C17.3 1.8 14.8 1 12 1 7.4 1 3.5 3.6 1.6 7.4l3.7 2.9C6.2 7.2 8.9 5 12 5z"
+            />
+            <path
+              fill="#4285F4"
+              d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.8-2.4 3.6l3.7 2.9c2.2-2 3.7-5 3.7-8.7z"
+            />
+            <path
+              fill="#FBBC05"
+              d="M5.3 14.7c-.2-.8-.4-1.7-.4-2.7s.2-1.9.4-2.7L1.6 6.4C.6 8.3 0 10.1 0 12s.6 3.7 1.6 5.6l3.7-2.9z"
+            />
+            <path
+              fill="#34A853"
+              d="M12 23c3.2 0 6-1.1 8-3l-3.7-2.9c-1.1.7-2.5 1.2-4.3 1.2-3.1 0-5.8-2.1-6.7-5l-3.7 2.9C3.5 20.4 7.4 23 12 23z"
+            />
+          </svg>
+        </span>
+        <span>{signingIn ? "Signing in..." : "Sign in with Google"}</span>
+      </button>
+
+      <div className="mt-4 flex items-center justify-center gap-2 text-[12px] font-semibold text-[#555d4e]">
+        <FilledIcon name="lock" size={15} className="text-[#466109]" />
+        <span>You can use your personal mail to login.</span>
+      </div>
+    </div>
+  );
+
   return (
     <div className="min-h-screen w-full max-w-[1140px] mx-auto px-3 sm:px-5 py-6 lg:py-10">
       {/* Main 2-col split on PC */}
       <div className="grid grid-cols-1 lg:grid-cols-[1.15fr_0.85fr] gap-6 lg:gap-8 items-start">
         {/* Left: Hero & Features */}
         <div className="space-y-5">
-          <div className="rounded-[22px] bg-[#131512] p-5 sm:p-7">
+          <div className="rounded-[22px] bg-gradient-to-br from-[#122616] via-[#18331c] to-[#0f1f12] border border-[#2a4d2f]/40 p-5 sm:p-7">
             <div className="flex items-center gap-3 mb-4">
               <img
                 src="/static/favicon.png"
@@ -173,6 +219,9 @@ export default function LoginPage() {
               <FilledIcon name="north_east" size={17} />
             </button>
           </div>
+
+          {/* Mobile: Sign In Card right below hero */}
+          <div className="lg:hidden">{signInCard}</div>
 
           <p className="text-[15px] text-[#2b2e29] leading-relaxed font-medium">
             Meet students, share anonymous confessions, discuss campus life on
@@ -241,50 +290,8 @@ export default function LoginPage() {
 
         {/* Right Sticky Action Column */}
         <div className="lg:sticky lg:top-8 space-y-4">
-          {/* Sign In Card */}
-          <div className="ks-card p-6 lg:p-7">
-            <h2 className="text-[22px] font-extrabold text-[#131512] tracking-tight mb-1.5">
-              Sign in to KnotSpot
-            </h2>
-            <p className="text-[13.5px] text-[#555d4e] mb-5 leading-relaxed">
-              Create your campus profile in 30 seconds and start matching,
-              chatting, and joining communities.
-            </p>
-
-            <button
-              type="button"
-              disabled={signingIn}
-              onClick={handleGoogleLogin}
-              className="ks-btn-primary w-full py-3.5 px-5 text-[15px] flex items-center justify-center gap-3"
-            >
-              <span className="w-6 h-6 rounded-full bg-white flex items-center justify-center shrink-0">
-                <svg viewBox="0 0 24 24" className="w-4 h-4">
-                  <path
-                    fill="#EA4335"
-                    d="M12 5c1.6 0 3 .6 4.1 1.7l3.1-3.1C17.3 1.8 14.8 1 12 1 7.4 1 3.5 3.6 1.6 7.4l3.7 2.9C6.2 7.2 8.9 5 12 5z"
-                  />
-                  <path
-                    fill="#4285F4"
-                    d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.8-2.4 3.6l3.7 2.9c2.2-2 3.7-5 3.7-8.7z"
-                  />
-                  <path
-                    fill="#FBBC05"
-                    d="M5.3 14.7c-.2-.8-.4-1.7-.4-2.7s.2-1.9.4-2.7L1.6 6.4C.6 8.3 0 10.1 0 12s.6 3.7 1.6 5.6l3.7-2.9z"
-                  />
-                  <path
-                    fill="#34A853"
-                    d="M12 23c3.2 0 6-1.1 8-3l-3.7-2.9c-1.1.7-2.5 1.2-4.3 1.2-3.1 0-5.8-2.1-6.7-5l-3.7 2.9C3.5 20.4 7.4 23 12 23z"
-                  />
-                </svg>
-              </span>
-              <span>{signingIn ? "Signing in..." : "Sign in with Google"}</span>
-            </button>
-
-            <div className="mt-4 flex items-center justify-center gap-2 text-[12px] font-semibold text-[#555d4e]">
-              <FilledIcon name="lock" size={15} className="text-[#466109]" />
-              <span>You can use your personal mail to login.</span>
-            </div>
-          </div>
+          {/* Desktop: Sign In Card */}
+          <div className="hidden lg:block">{signInCard}</div>
 
           {/* Quick Public Entries */}
           <div className="divide-y divide-[rgba(19,21,18,0.08)] rounded-[18px] border border-[rgba(19,21,18,0.1)] bg-white overflow-hidden">
