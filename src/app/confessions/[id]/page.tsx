@@ -50,6 +50,23 @@ export default function ConfessionDetailPage() {
   const [commentText, setCommentText] = useState("");
   const [commentAnon, setCommentAnon] = useState(true);
   const [postingComment, setPostingComment] = useState(false);
+  const [keyboardOffset, setKeyboardOffset] = useState(0);
+
+  useEffect(() => {
+    const vv = typeof window !== "undefined" ? window.visualViewport : null;
+    if (!vv) return;
+    const syncViewport = () => {
+      const offset = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
+      setKeyboardOffset(offset);
+    };
+    syncViewport();
+    vv.addEventListener("resize", syncViewport);
+    vv.addEventListener("scroll", syncViewport);
+    return () => {
+      vv.removeEventListener("resize", syncViewport);
+      vv.removeEventListener("scroll", syncViewport);
+    };
+  }, []);
 
   const [reportOpen, setReportOpen] = useState(false);
   const [reportReasons, setReportReasons] = useState<string[]>([]);
@@ -198,7 +215,7 @@ export default function ConfessionDetailPage() {
   };
 
   return (
-    <AppShell>
+    <AppShell forceHideNav>
       <div className="mx-auto w-full max-w-[760px] pb-28 pt-0 sm:pt-1">
         <div className="mb-3 px-2.5 sm:px-0 flex items-center justify-between">
           <Link
@@ -413,12 +430,15 @@ export default function ConfessionDetailPage() {
               )}
             </section>
 
-            {/* Sticky Comment Input Bar */}
-            <form
-              onSubmit={handleCommentSubmit}
-              className="sticky bottom-20 z-20 mt-4 border-y border-x-0 sm:border sm:rounded-[20px] border-[rgba(19,21,18,0.12)] bg-white/95 p-2.5 sm:p-3 backdrop-blur-md lg:bottom-4"
+            {/* Fixed Bottom Comment Input Bar (lifts with mobile keyboard) */}
+            <div
+              style={{ bottom: `${keyboardOffset}px` }}
+              className="fixed left-0 right-0 z-30 border-t border-[rgba(19,21,18,0.1)] bg-white/95 backdrop-blur-md lg:left-[var(--pc-sidebar-w)] transition-[bottom] duration-150 ease-out"
             >
-              <div className="flex items-center gap-2">
+              <form
+                onSubmit={handleCommentSubmit}
+                className="mx-auto flex w-full max-w-[760px] items-center gap-2 px-3 pt-2.5 pb-[max(0.65rem,env(safe-area-inset-bottom))] sm:px-4"
+              >
                 {authenticated && (
                   <button
                     type="button"
@@ -448,8 +468,8 @@ export default function ConfessionDetailPage() {
                   <FilledIcon name="send" size={16} />
                   Reply
                 </button>
-              </div>
-            </form>
+              </form>
+            </div>
           </>
         )}
       </div>
