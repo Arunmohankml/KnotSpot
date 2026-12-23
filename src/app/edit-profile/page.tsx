@@ -1493,21 +1493,43 @@ export default function EditProfilePage() {
             {tab === "basic" && (
               <div className="space-y-5">
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <div>
-                    <label className="mb-1.5 block text-xs font-extrabold uppercase tracking-wider text-[var(--muted)]">
-                      Age (18-50)
-                    </label>
-                    <input
-                      type="number"
-                      min={18}
-                      max={50}
-                      value={age}
-                      onChange={(e) => {
-                        setAge(e.target.value);
-                        setDirty(true);
-                      }}
-                      className="h-11 w-full rounded-2xl border border-[var(--border)] bg-[var(--bg)] px-4 text-sm font-bold outline-none focus:border-[var(--primary)]"
-                    />
+                  <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg)] px-4 py-3">
+                    <div className="mb-2 flex items-center justify-between gap-2">
+                      <label className="text-xs font-extrabold uppercase tracking-wider text-[var(--muted)]">
+                        Age
+                      </label>
+                      <span className="rounded-full bg-[#e8f0d6] px-3 py-0.5 text-xs font-extrabold text-[#131512]">
+                        {Math.max(18, Math.min(50, Number(age) || 19))} yrs
+                      </span>
+                    </div>
+                    <div className="relative flex h-6 items-center">
+                      <div className="h-2 w-full rounded-full bg-[#e8f0d6]" />
+                      <div
+                        className="absolute left-0 h-2 rounded-full bg-[#131512]"
+                        style={{
+                          width: `${((Math.max(18, Math.min(50, Number(age) || 19)) - 18) / 32) * 100}%`,
+                        }}
+                      />
+                      <input
+                        type="range"
+                        min={18}
+                        max={50}
+                        value={Math.max(18, Math.min(50, Number(age) || 19))}
+                        aria-label="Age"
+                        onChange={(e) => {
+                          setAge(e.target.value);
+                          setDirty(true);
+                        }}
+                        style={{ pointerEvents: "auto" }}
+                        className="dual-range-input absolute inset-0 h-full w-full cursor-pointer"
+                      />
+                    </div>
+                    <div className="mt-1 flex justify-between text-[10px] font-bold text-[var(--muted)]">
+                      <span>18</span>
+                      <span>25</span>
+                      <span>35</span>
+                      <span>50</span>
+                    </div>
                   </div>
                   <div>
                     <label className="mb-1.5 block text-xs font-extrabold uppercase tracking-wider text-[var(--muted)]">
