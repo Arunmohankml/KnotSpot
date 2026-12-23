@@ -7,10 +7,17 @@ import { MasterNav } from "@/components/master/MasterNav";
 import { MasterLoadingSkeleton } from "@/components/master/MasterLoadingSkeleton";
 
 interface QotdData {
-  questions: Array<{ id: number; question_text: string; date: string; is_active: boolean }>;
+  questions: Array<{
+    id: number;
+    question_text: string;
+    date: string;
+    is_active: boolean;
+    options?: Array<{ id: number; text: string; votes: number }>;
+  }>;
   suggestions: Array<{
     id: number;
     question_text: string;
+    options?: string[];
     status: string;
     suggested_by_name: string;
   }>;
@@ -203,6 +210,21 @@ export default function MasterQotdPage() {
                         </button>
                       </div>
                       <p className="mt-1 text-[11px] font-semibold text-[#555d4e]">{q.date}</p>
+                      {q.options && q.options.length > 0 && (
+                        <div className="mt-2 flex flex-wrap gap-1.5">
+                          {q.options.map((opt) => (
+                            <span
+                              key={opt.id}
+                              className="inline-flex items-center gap-1.5 rounded-full border border-[rgba(19,21,18,0.1)] bg-white px-2.5 py-1 text-[11px] font-bold text-[#131512]"
+                            >
+                              <span>{opt.text}</span>
+                              <span className="rounded-full bg-[#e8f0d6] px-1.5 py-0.5 text-[10px] font-extrabold text-[#466109]">
+                                {opt.votes}
+                              </span>
+                            </span>
+                          ))}
+                        </div>
+                      )}
                     </div>
                   ))}
                 </div>
@@ -224,6 +246,18 @@ export default function MasterQotdPage() {
                       <p className="mt-0.5 text-[11px] text-[#555d4e]">
                         By {s.suggested_by_name} • {s.status}
                       </p>
+                      {s.options && s.options.length > 0 && (
+                        <div className="mt-2 flex flex-wrap gap-1.5">
+                          {s.options.map((opt, idx) => (
+                            <span
+                              key={idx}
+                              className="rounded-full border border-[rgba(19,21,18,0.1)] bg-white px-2.5 py-0.5 text-[11px] font-bold text-[#131512]"
+                            >
+                              {opt}
+                            </span>
+                          ))}
+                        </div>
+                      )}
                       {s.status === "pending" && (
                         <div className="mt-2 flex gap-2">
                           <button
