@@ -148,6 +148,24 @@ function EditableValuePill({
 
 const FILTER_KEY = "knotspot_roomfinder_filters_v1";
 
+const ROOM_DETAIL_OPTIONS = [
+  "AC",
+  "WiFi",
+  "Maid",
+  "Washing Machine",
+  "Fridge",
+  "Geyser",
+  "Attached Washroom",
+  "Balcony",
+  "Power Backup",
+  "Parking",
+  "Veg Only",
+  "Non-Veg Allowed",
+  "Chill / No Curfew",
+  "No Smoking",
+  "Study Friendly",
+] as const;
+
 export default function RoomFinderPage() {
   const router = useRouter();
   const { authenticated, user, showToast } = useApp();
@@ -189,6 +207,8 @@ export default function RoomFinderPage() {
   const [rfGender, setRfGender] = useState("any");
   const [rfAvailDate, setRfAvailDate] = useState("");
   const [rfContact, setRfContact] = useState("");
+  const [rfDetailTags, setRfDetailTags] = useState<string[]>([]);
+  const [rfDetailsOpen, setRfDetailsOpen] = useState(false);
   const [rfNote, setRfNote] = useState("");
   const [rfFiles, setRfFiles] = useState<File[]>([]);
 
@@ -321,7 +341,13 @@ export default function RoomFinderPage() {
       form.append("gender_preference", rfGender);
       if (rfAvailDate) form.append("available_from_date", rfAvailDate);
       form.append("contact_info", rfContact.trim());
-      form.append("custom_note", rfNote.trim());
+      const combinedNote = [
+        rfDetailTags.length > 0 ? rfDetailTags.join(" • ") : "",
+        rfNote.trim(),
+      ]
+        .filter(Boolean)
+        .join("\n\n");
+      form.append("custom_note", combinedNote);
       rfFiles.slice(0, 5).forEach((f) => form.append("images", f));
 
       const res = await fetch("/api/roomfinder/create", { method: "POST", body: form });
@@ -329,6 +355,9 @@ export default function RoomFinderPage() {
       if (data.success) {
         showToast("Room listing published!");
         setCreateRoomOpen(false);
+        setRfDetailTags([]);
+        setRfDetailsOpen(false);
+        setRfNote("");
         void loadData(true);
       } else {
         showToast(data.error || "Could not create listing");
@@ -1195,15 +1224,70 @@ export default function RoomFinderPage() {
                 />
               </div>
 
-              <div>
-                <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#555d4e] mb-1">
+              <div className="space-y-2">
+                <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#555d4e]">
                   Room Details &amp; Rules
                 </label>
+
+                <button
+                  type="button"
+                  onClick={() => setRfDetailsOpen((v) => !v)}
+                  className="flex min-h-11 w-full items-center justify-between gap-2 rounded-xl border border-[rgba(19,21,18,0.14)] bg-[#f7f9f2] px-3.5 py-2 text-left transition hover:border-[#131512] cursor-pointer"
+                >
+                  <span
+                    className={`text-xs font-bold truncate ${
+                      rfDetailTags.length > 0 ? "text-[#131512]" : "text-[#7a8272]"
+                    }`}
+                  >
+                    {rfDetailTags.length > 0
+                      ? `${rfDetailTags.length} selected: ${rfDetailTags.join(", ")}`
+                      : "Tap to pick amenities & flat rules..."}
+                  </span>
+                  <FilledIcon
+                    name="expand_more"
+                    size={19}
+                    className={`shrink-0 text-[#555d4e] transition-transform duration-200 ${
+                      rfDetailsOpen ? "rotate-180" : ""
+                    }`}
+                  />
+                </button>
+
+                {rfDetailsOpen && (
+                  <div className="animate-pop-in rounded-2xl border border-[rgba(19,21,18,0.12)] bg-[#f7f9f2] p-3">
+                    <div className="flex flex-wrap gap-1.5">
+                      {ROOM_DETAIL_OPTIONS.map((tag) => {
+                        const active = rfDetailTags.includes(tag);
+                        return (
+                          <button
+                            key={tag}
+                            type="button"
+                            onClick={() =>
+                              setRfDetailTags((prev) =>
+                                prev.includes(tag)
+                                  ? prev.filter((t) => t !== tag)
+                                  : [...prev, tag]
+                              )
+                            }
+                            className={`inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-extrabold transition active:scale-95 cursor-pointer ${
+                              active
+                                ? "bg-[#c5eb52] text-[#131512] ring-1 ring-[#131512]/20"
+                                : "bg-white border border-[rgba(19,21,18,0.1)] text-[#555d4e] hover:text-[#131512]"
+                            }`}
+                          >
+                            {active && <FilledIcon name="check" size={13} />}
+                            <span>{tag}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
                 <textarea
                   value={rfNote}
                   onChange={(e) => setRfNote(e.target.value)}
-                  rows={3}
-                  placeholder="AC, WiFi, maid, veg/non-veg, chill flat rules..."
+                  rows={2}
+                  placeholder="Any extra flat rules or details (optional)..."
                   className="w-full rounded-xl border border-[rgba(19,21,18,0.14)] bg-[#f7f9f2] p-3 text-sm font-medium text-[#131512] placeholder-[#7a8272] outline-none"
                 />
               </div>
