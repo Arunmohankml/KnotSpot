@@ -43,6 +43,7 @@ export const homeProfile = pgTable("home_profile", {
   languages: text("languages").notNull().default(""),
   motherTongues: text("mother_tongues").notNull().default(""),
   bio: text("bio").notNull().default(""),
+  prompts: text("prompts").notNull().default("[]"),
   likedSongs: text("liked_songs").notNull().default(""),
   likedMovies: text("liked_movies").notNull().default(""),
   favShows: text("fav_shows").notNull().default(""),

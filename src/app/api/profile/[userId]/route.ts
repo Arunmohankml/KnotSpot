@@ -23,6 +23,7 @@ import {
 } from "@/lib/db/schema";
 import { and, asc, eq, or } from "drizzle-orm";
 import { formatCampusDisplay } from "@/lib/campus-config";
+import { parseProfilePrompts } from "@/lib/profile-visuals";
 import { calculateIntelligentMatch } from "@/lib/matching";
 
 export async function GET(
@@ -186,6 +187,7 @@ export async function GET(
       living_place: targetProfile.livingPlace,
       native_place: targetProfile.nativePlace,
       bio: targetProfile.bio,
+      prompts: parseProfilePrompts(targetProfile.prompts),
       looking_for: targetProfile.lookingFor,
       is_face_verified: targetProfile.isFaceVerified,
       total_sparks: targetProfile.totalSparks,

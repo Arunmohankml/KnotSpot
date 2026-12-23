@@ -29,6 +29,7 @@ interface ProfileViewData {
     living_place: string;
     native_place: string;
     bio: string;
+    prompts?: Array<{ prompt: string; answer: string }>;
     looking_for: string;
     is_face_verified: boolean;
     total_sparks: number;
@@ -577,6 +578,33 @@ export default function UserProfileViewPage() {
                     {data.profile.bio}
                   </p>
                 </section>
+              )}
+
+              {/* Profile Prompts (Hinge-style editorial cards) */}
+              {data.profile.prompts && data.profile.prompts.length > 0 && (
+                <div className="space-y-3">
+                  {data.profile.prompts.map((pr, idx) => (
+                    <section
+                      key={idx}
+                      className={`border-y border-x-0 sm:border sm:rounded-[24px] px-4 py-5 sm:p-6 ${
+                        idx === 0
+                          ? "border-[#131512] bg-[#131512] text-white"
+                          : "border-[rgba(19,21,18,0.11)] bg-white text-[#131512]"
+                      }`}
+                    >
+                      <p
+                        className={`text-[11px] font-extrabold uppercase tracking-[0.08em] ${
+                          idx === 0 ? "text-[#c5eb52]" : "text-[#466109]"
+                        }`}
+                      >
+                        {pr.prompt}
+                      </p>
+                      <p className="mt-2 font-heading text-[19px] font-extrabold leading-snug">
+                        “{pr.answer}”
+                      </p>
+                    </section>
+                  ))}
+                </div>
               )}
 
               {/* Match Compatibility Reasons (for others) */}

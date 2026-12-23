@@ -10,6 +10,7 @@ import {
 } from "@/lib/db/schema";
 import { and, asc, eq, sql } from "drizzle-orm";
 import { getGalleryImageUrl } from "@/lib/auth";
+import { parseProfilePrompts } from "@/lib/profile-visuals";
 
 export async function GET() {
   const user = await getCurrentUser();
@@ -96,6 +97,7 @@ export async function GET() {
             age: user.profile.age,
             gender: user.profile.gender,
             bio: user.profile.bio,
+            prompts: parseProfilePrompts(user.profile.prompts),
             native_place: user.profile.nativePlace,
             living_place: user.profile.livingPlace,
             course: user.profile.course,

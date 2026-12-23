@@ -108,3 +108,80 @@ export const SHOW_ME_CARDS = [
     image: "https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=400&q=75",
   },
 ] as const;
+
+export interface ProfilePromptItem {
+  prompt: string;
+  answer: string;
+}
+
+export const PROMPT_CATEGORIES = [
+  {
+    id: "about",
+    label: "About Me",
+    icon: "person",
+    prompts: [
+      "Two truths and a lie",
+      "My most controversial opinion",
+      "I'm weirdly good at",
+      "A random fact I love",
+      "Don't hate me if I",
+    ],
+  },
+  {
+    id: "campus",
+    label: "Campus Life",
+    icon: "school",
+    prompts: [
+      "My go-to spot on campus",
+      "Surviving 8 AM lectures by",
+      "Best late-night canteen order",
+      "My toxic college habit",
+      "Weekend plans usually involve",
+    ],
+  },
+  {
+    id: "dating",
+    label: "Vibes & Dating",
+    icon: "favorite",
+    prompts: [
+      "The way to win me over is",
+      "Green flags I look for",
+      "Together, we could",
+      "My ideal first hangout",
+      "I'll fall for you if",
+    ],
+  },
+  {
+    id: "culture",
+    label: "Pop & Fun",
+    icon: "movie",
+    prompts: [
+      "A movie I can quote word for word",
+      "Song currently stuck in my head",
+      "My comfort food is",
+      "Unpopular food take",
+      "Late-night drive playlist starter",
+    ],
+  },
+] as const;
+
+export function parseProfilePrompts(raw: string | null | undefined): ProfilePromptItem[] {
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter(
+        (x): x is ProfilePromptItem =>
+          Boolean(x && typeof x.prompt === "string" && typeof x.answer === "string")
+      )
+      .map((x) => ({
+        prompt: x.prompt.trim().slice(0, 120),
+        answer: x.answer.trim().slice(0, 260),
+      }))
+      .filter((x) => x.prompt && x.answer)
+      .slice(0, 3);
+  } catch {
+    return [];
+  }
+}

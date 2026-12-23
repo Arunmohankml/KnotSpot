@@ -20,9 +20,11 @@ import {
 } from "@/lib/campus-config";
 import {
   LOOKING_FOR_CARDS,
+  PROMPT_CATEGORIES,
   SHOW_ME_CARDS,
   getCourseImage,
   getInterestImage,
+  type ProfilePromptItem,
 } from "@/lib/profile-visuals";
 
 type TabId = "basic" | "gallery" | "academy" | "prefs";
@@ -729,6 +731,208 @@ function AgeRangeSlider({
   );
 }
 
+function ProfilePromptsPicker({
+  prompts,
+  onChange,
+}: {
+  prompts: ProfilePromptItem[];
+  onChange: (next: ProfilePromptItem[]) => void;
+}) {
+  const [modalOpen, setModalOpen] = useState(false);
+  const [activeCat, setActiveCat] = useState<string>(PROMPT_CATEGORIES[0].id);
+  const [selectedPrompt, setSelectedPrompt] = useState<string | null>(null);
+  const [answerText, setAnswerText] = useState("");
+
+  const currentCat =
+    PROMPT_CATEGORIES.find((c) => c.id === activeCat) || PROMPT_CATEGORIES[0];
+  const usedSet = new Set(prompts.map((p) => p.prompt));
+
+  const handleConfirmAdd = () => {
+    if (!selectedPrompt || !answerText.trim()) return;
+    const next = [
+      ...prompts,
+      { prompt: selectedPrompt, answer: answerText.trim().slice(0, 260) },
+    ].slice(0, 3);
+    onChange(next);
+    setSelectedPrompt(null);
+    setAnswerText("");
+    setModalOpen(false);
+  };
+
+  return (
+    <div>
+      <div className="mb-2.5 flex items-center justify-between gap-2">
+        <label className="text-xs font-extrabold uppercase tracking-wider text-[var(--muted)]">
+          Profile Prompts ({prompts.length}/3) · Optional
+        </label>
+        {prompts.length < 3 && (
+          <button
+            type="button"
+            onClick={() => {
+              setSelectedPrompt(null);
+              setAnswerText("");
+              setModalOpen(true);
+            }}
+            className="inline-flex items-center gap-1 rounded-full bg-[#c5eb52] border border-[#9dc236] px-3.5 py-1 text-xs font-extrabold text-[#131512] hover:bg-[#b5df3c] cursor-pointer"
+          >
+            <FilledIcon name="add" size={15} />
+            Add Prompt
+          </button>
+        )}
+      </div>
+
+      {prompts.length === 0 ? (
+        <button
+          type="button"
+          onClick={() => {
+            setSelectedPrompt(null);
+            setAnswerText("");
+            setModalOpen(true);
+          }}
+          className="flex w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-[rgba(19,21,18,0.2)] bg-[var(--bg)] py-5 text-xs font-bold text-[var(--muted)] hover:border-[#131512]/40 cursor-pointer"
+        >
+          <FilledIcon name="chat_bubble" size={17} className="text-[#466109]" />
+          Tap to pick a fun prompt (Optional)
+        </button>
+      ) : (
+        <div className="space-y-2.5">
+          {prompts.map((pr, idx) => (
+            <div
+              key={idx}
+              className="relative rounded-2xl border border-[rgba(19,21,18,0.12)] bg-[#f7f9f2] p-3.5"
+            >
+              <button
+                type="button"
+                onClick={() => onChange(prompts.filter((_, i) => i !== idx))}
+                aria-label="Remove prompt"
+                className="absolute right-2.5 top-2.5 flex h-6 w-6 items-center justify-center rounded-full bg-white text-[#555d4e] hover:bg-[#dc2626] hover:text-white cursor-pointer"
+              >
+                <FilledIcon name="close" size={14} />
+              </button>
+              <p className="pr-8 text-[11px] font-extrabold uppercase tracking-wider text-[#466109]">
+                {pr.prompt}
+              </p>
+              <textarea
+                rows={2}
+                maxLength={260}
+                value={pr.answer}
+                onChange={(e) => {
+                  const next = prompts.map((item, i) =>
+                    i === idx ? { ...item, answer: e.target.value } : item
+                  );
+                  onChange(next);
+                }}
+                placeholder="Write your answer..."
+                className="mt-1.5 w-full rounded-xl border border-[rgba(19,21,18,0.1)] bg-white p-2.5 text-sm font-bold text-[#131512] outline-none focus:border-[#131512]"
+              />
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Categorized Prompt Picker Modal */}
+      {modalOpen && (
+        <div
+          className="fixed inset-0 z-[10000] flex items-end justify-center bg-black/55 p-0 sm:items-center sm:p-4"
+          onClick={() => setModalOpen(false)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="flex max-h-[85vh] w-full max-w-lg flex-col rounded-t-[26px] border border-[rgba(19,21,18,0.12)] bg-white p-4 sm:rounded-[26px] sm:p-5 shadow-2xl"
+          >
+            <div className="mb-3 flex items-center justify-between">
+              <h3 className="font-heading text-base font-extrabold text-[#131512]">
+                {selectedPrompt ? "Answer Prompt" : "Choose a Prompt"}
+              </h3>
+              <button
+                type="button"
+                onClick={() =>
+                  selectedPrompt ? setSelectedPrompt(null) : setModalOpen(false)
+                }
+                className="rounded-full bg-[#eff4e4] px-3.5 py-1.5 text-xs font-extrabold text-[#131512] cursor-pointer"
+              >
+                {selectedPrompt ? "Back" : "Close"}
+              </button>
+            </div>
+
+            {selectedPrompt ? (
+              <div className="space-y-3">
+                <div className="rounded-2xl bg-[#131512] p-4 text-white">
+                  <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#c5eb52]">
+                    Prompt
+                  </p>
+                  <p className="mt-1 font-heading text-base font-extrabold">
+                    {selectedPrompt}
+                  </p>
+                </div>
+                <textarea
+                  rows={3}
+                  maxLength={260}
+                  autoFocus
+                  value={answerText}
+                  onChange={(e) => setAnswerText(e.target.value)}
+                  placeholder="Type a fun, honest answer..."
+                  className="w-full rounded-2xl border border-[rgba(19,21,18,0.14)] bg-[#f7f9f2] p-3.5 text-sm font-bold text-[#131512] outline-none focus:border-[#131512]"
+                />
+                <button
+                  type="button"
+                  disabled={!answerText.trim()}
+                  onClick={handleConfirmAdd}
+                  className="ks-btn-primary w-full py-3 text-xs font-extrabold disabled:opacity-50"
+                >
+                  Add Prompt to Profile
+                </button>
+              </div>
+            ) : (
+              <>
+                <div className="mb-3 flex gap-1.5 overflow-x-auto pb-1 scrollbar-hide">
+                  {PROMPT_CATEGORIES.map((cat) => (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      onClick={() => setActiveCat(cat.id)}
+                      className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-extrabold cursor-pointer ${
+                        activeCat === cat.id
+                          ? "bg-[#131512] text-[#c5eb52]"
+                          : "bg-[#eff4e4] text-[#131512] hover:bg-[#e8f0d6]"
+                      }`}
+                    >
+                      <FilledIcon name={cat.icon} size={15} />
+                      {cat.label}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="flex-1 space-y-2 overflow-y-auto pr-0.5">
+                  {currentCat.prompts.map((pText) => {
+                    const alreadyUsed = usedSet.has(pText);
+                    return (
+                      <button
+                        key={pText}
+                        type="button"
+                        disabled={alreadyUsed}
+                        onClick={() => setSelectedPrompt(pText)}
+                        className="flex w-full items-center justify-between gap-3 rounded-2xl border border-[rgba(19,21,18,0.1)] bg-[#f7f9f2] px-4 py-3 text-left text-xs font-extrabold text-[#131512] hover:border-[#131512]/40 disabled:opacity-45 cursor-pointer"
+                      >
+                        <span>{pText}</span>
+                        <FilledIcon
+                          name={alreadyUsed ? "check" : "chevron_right"}
+                          size={18}
+                          className="shrink-0 text-[#466109]"
+                        />
+                      </button>
+                    );
+                  })}
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function MediaThumb({
   src,
   alt,
@@ -934,6 +1138,7 @@ export default function EditProfilePage() {
   // Basic
   const [age, setAge] = useState("19");
   const [bio, setBio] = useState("");
+  const [prompts, setPrompts] = useState<ProfilePromptItem[]>([]);
   const [livingPlace, setLivingPlace] = useState("");
   const [nativePlace, setNativePlace] = useState("");
   const [interests, setInterests] = useState<string[]>([]);
@@ -983,6 +1188,7 @@ export default function EditProfilePage() {
     const p = user.profile;
     setAge(p.age ? String(p.age) : "19");
     setBio(p.bio || "");
+    setPrompts(p.prompts || []);
     setLivingPlace(p.living_place || "");
     setNativePlace(p.native_place || "");
     setInterests(p.interest_tags_list || []);
@@ -1061,6 +1267,7 @@ export default function EditProfilePage() {
           body: JSON.stringify({
             age: Number(age) || 19,
             bio: bio.trim(),
+            prompts,
             living_place: livingPlace,
             native_place: nativePlace.trim(),
             mother_tongues: motherTongues.join(", "),
@@ -1347,6 +1554,14 @@ export default function EditProfilePage() {
                     className="w-full rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-4 text-sm font-medium outline-none focus:border-[var(--primary)]"
                   />
                 </div>
+
+                <ProfilePromptsPicker
+                  prompts={prompts}
+                  onChange={(next) => {
+                    setPrompts(next);
+                    setDirty(true);
+                  }}
+                />
 
                 <VisualInterestPicker
                   tags={interests}

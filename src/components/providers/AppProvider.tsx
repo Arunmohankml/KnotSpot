@@ -46,6 +46,7 @@ export interface MeUser {
     age: number | null;
     gender: string;
     bio: string;
+    prompts?: Array<{ prompt: string; answer: string }>;
     native_place: string;
     living_place: string;
     course: string;

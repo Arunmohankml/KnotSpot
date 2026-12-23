@@ -8,6 +8,7 @@ import { db } from "@/lib/db";
 import { homeProfile, homeProfileImage } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
 import { uploadBase64ToCloudinary, uploadBufferToCloudinary } from "@/lib/cloudinary";
+import { parseProfilePrompts } from "@/lib/profile-visuals";
 
 function isDisallowedPhotoFilename(name?: string | null): boolean {
   if (!name) return false;
@@ -180,6 +181,16 @@ export async function POST(req: NextRequest) {
 
     const updatedFields = {
       bio: body.bio !== undefined ? String(body.bio) : prof.bio,
+      prompts:
+        body.prompts !== undefined
+          ? JSON.stringify(
+              parseProfilePrompts(
+                typeof body.prompts === "string"
+                  ? body.prompts
+                  : JSON.stringify(body.prompts)
+              )
+            )
+          : prof.prompts,
       age: nextAge,
       livingPlace:
         body.living_place !== undefined
