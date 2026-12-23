@@ -60,8 +60,6 @@ function ConfessionsInner() {
   const [content, setContent] = useState("");
   const [campus, setCampus] = useState("");
   const [isAnonymous, setIsAnonymous] = useState(true);
-  const [imageFile, setImageFile] = useState<File | null>(null);
-  const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [lightboxSrc, setLightboxSrc] = useState<string | null>(null);
 
@@ -193,19 +191,6 @@ function ConfessionsInner() {
     }
   };
 
-  const handleImagePick = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    if (file.size > 8 * 1024 * 1024) {
-      showToast("Image must be under 8 MB.");
-      return;
-    }
-    setImageFile(file);
-    const reader = new FileReader();
-    reader.onload = () => setImagePreview(String(reader.result || ""));
-    reader.readAsDataURL(file);
-  };
-
   const handleCreateSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!content.trim()) {
@@ -220,16 +205,11 @@ function ConfessionsInner() {
       form.append("campus", campus);
       form.append("is_anonymous", isAnonymous ? "true" : "false");
       form.append("fingerprint", fp);
-      if (imageFile) {
-        form.append("image", imageFile);
-      }
       const res = await fetch("/api/confessions/create", { method: "POST", body: form });
       const data = await res.json();
       if (data.success) {
         showToast(data.message || "Confession posted!");
         setContent("");
-        setImageFile(null);
-        setImagePreview(null);
         setCreateOpen(false);
         void loadConfessions(sort, college, 1, false, true);
         setPage(1);
@@ -287,23 +267,6 @@ function ConfessionsInner() {
         className="w-full resize-none rounded-2xl border border-[rgba(19,21,18,0.14)] bg-[#f7f9f2] p-3.5 text-sm font-medium text-[#131512] placeholder-[#7a8272] outline-none transition focus:border-[#131512] focus:bg-white"
       />
 
-      {imagePreview && (
-        <div className="relative mt-3 overflow-hidden rounded-2xl border border-[rgba(19,21,18,0.12)]">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={imagePreview} alt="Upload preview" className="max-h-56 w-full object-cover" />
-          <button
-            type="button"
-            onClick={() => {
-              setImageFile(null);
-              setImagePreview(null);
-            }}
-            className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-full bg-[#131512]/80 text-white cursor-pointer"
-          >
-            <FilledIcon name="close" size={18} />
-          </button>
-        </div>
-      )}
-
       <div className="mt-3 flex flex-wrap items-center gap-2.5">
         <div className="min-w-[160px] flex-1">
           <CustomSelect
@@ -314,11 +277,6 @@ function ConfessionsInner() {
             compact
           />
         </div>
-        <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[rgba(19,21,18,0.14)] bg-[#f7f9f2] px-3 py-2 text-xs font-bold text-[#131512] hover:bg-[#e8f0d6]">
-          <FilledIcon name="add_photo_alternate" size={18} className="text-[#466109]" />
-          Photo
-          <input type="file" accept="image/*" onChange={handleImagePick} className="hidden" />
-        </label>
         <button
           type="submit"
           disabled={submitting || !content.trim()}

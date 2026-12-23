@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser, getRequestFingerprintAndIp } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { homeConfession } from "@/lib/db/schema";
-import { uploadBufferToCloudinary } from "@/lib/cloudinary";
 import {
   checkConfessionRateLimit,
   checkDuplicateConfession,
@@ -21,7 +20,7 @@ export async function POST(req: NextRequest) {
   let campus = "";
   let isAnonymous = true;
   let fingerprint = hdrFp;
-  let imageUrl: string | null = null;
+  const imageUrl: string | null = null;
 
   const ct = req.headers.get("content-type") || "";
   if (ct.includes("multipart/form-data")) {
@@ -32,8 +31,10 @@ export async function POST(req: NextRequest) {
     fingerprint = String(form.get("fingerprint") || hdrFp || "").slice(0, 100);
     const file = form.get("image") as File | null;
     if (file && file.size > 0) {
-      const buf = Buffer.from(await file.arrayBuffer());
-      imageUrl = await uploadBufferToCloudinary(buf, "srm_match/confessions");
+      return NextResponse.json(
+        { success: false, error: "Images are not allowed in confessions." },
+        { status: 400 }
+      );
     }
   } else {
     const body = await req.json();
