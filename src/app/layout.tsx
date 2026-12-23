@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import { AppProvider } from "@/components/providers/AppProvider";
+import { VoiceProvider } from "@/components/providers/VoiceProvider";
 import { PersistentChrome } from "@/components/layout/PersistentChrome";
 
 const jakarta = Plus_Jakarta_Sans({
@@ -76,7 +77,9 @@ export default function RootLayout({
       </head>
       <body>
         <AppProvider>
-          <PersistentChrome>{children}</PersistentChrome>
+          <VoiceProvider>
+            <PersistentChrome>{children}</PersistentChrome>
+          </VoiceProvider>
         </AppProvider>
       </body>
     </html>
