@@ -217,19 +217,21 @@ export default function ConfessionDetailPage() {
   return (
     <AppShell forceHideNav>
       <div className="mx-auto w-full max-w-[760px] pb-28 pt-0 sm:pt-1">
-        <div className="mb-3 px-2.5 sm:px-0 flex items-center justify-between">
+        <div className="mb-3 px-2.5 pt-2 sm:px-0 sm:pt-0 flex items-center justify-between">
           <Link
             href="/confessions"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[rgba(19,21,18,0.14)] bg-white px-3.5 py-2 text-xs font-extrabold text-[#131512] hover:bg-[#eff4e4] no-underline"
+            aria-label="Back to Confessions"
+            title="Back to Confessions"
+            className="flex h-10 w-10 items-center justify-center rounded-full border border-[rgba(19,21,18,0.12)] bg-white text-[#131512] hover:bg-[#eff4e4] no-underline"
           >
-            <FilledIcon name="arrow_back" size={17} />
-            Back to Confessions
+            <FilledIcon name="arrow_back" size={20} />
           </Link>
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={handleShare}
-              className="flex h-9 w-9 items-center justify-center rounded-xl border border-[rgba(19,21,18,0.14)] bg-white text-[#131512] cursor-pointer"
+              aria-label="Share confession"
+              className="flex h-10 w-10 items-center justify-center rounded-full border border-[rgba(19,21,18,0.12)] bg-white text-[#131512] hover:bg-[#eff4e4] cursor-pointer"
               title="Share"
             >
               <FilledIcon name="share" size={18} />
@@ -237,7 +239,8 @@ export default function ConfessionDetailPage() {
             <button
               type="button"
               onClick={() => setReportOpen(true)}
-              className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#fecaca] bg-[#fef2f2] text-[#dc2626] cursor-pointer"
+              aria-label="Report confession"
+              className="flex h-10 w-10 items-center justify-center rounded-full border border-[#fecaca] bg-[#fef2f2] text-[#dc2626] hover:bg-[#fee2e2] cursor-pointer"
               title="Report"
             >
               <FilledIcon name="flag" size={18} />
@@ -443,14 +446,14 @@ export default function ConfessionDetailPage() {
                   <button
                     type="button"
                     onClick={() => setCommentAnon((v) => !v)}
-                    className={`flex h-10 shrink-0 items-center gap-1 rounded-xl px-3 text-xs font-extrabold cursor-pointer ${
+                    className={`flex h-10 w-10 sm:w-auto sm:px-3.5 shrink-0 items-center justify-center gap-1.5 rounded-full text-xs font-extrabold cursor-pointer ${
                       commentAnon
                         ? "bg-[#131512] text-[#c5eb52]"
                         : "border border-[rgba(19,21,18,0.14)] bg-[#f7f9f2] text-[#131512]"
                     }`}
                     title="Toggle anonymity"
                   >
-                    <FilledIcon name={commentAnon ? "visibility_off" : "person"} size={16} />
+                    <FilledIcon name={commentAnon ? "visibility_off" : "person"} size={17} />
                     <span className="hidden sm:inline">{commentAnon ? "Anon" : "Named"}</span>
                   </button>
                 )}
@@ -458,15 +461,16 @@ export default function ConfessionDetailPage() {
                   value={commentText}
                   onChange={(e) => setCommentText(e.target.value)}
                   placeholder="Write an anonymous reply..."
-                  className="h-10 min-w-0 flex-1 rounded-xl border border-[rgba(19,21,18,0.14)] bg-[#f7f9f2] px-3.5 text-sm font-medium text-[#131512] placeholder-[#7a8272] outline-none focus:border-[#131512] focus:bg-white"
+                  className="h-10 min-w-0 flex-1 rounded-full border border-[rgba(19,21,18,0.14)] bg-[#f7f9f2] px-4 text-sm font-medium text-[#131512] placeholder-[#7a8272] outline-none focus:border-[#131512] focus:bg-white"
                 />
                 <button
                   type="submit"
                   disabled={postingComment || !commentText.trim()}
-                  className="ks-btn-primary inline-flex h-10 shrink-0 items-center gap-1 px-4 text-xs font-extrabold disabled:opacity-50"
+                  aria-label="Send reply"
+                  className="ks-btn-primary inline-flex h-10 w-10 sm:w-auto sm:px-4 shrink-0 items-center justify-center gap-1.5 text-xs font-extrabold disabled:opacity-50"
                 >
-                  <FilledIcon name="send" size={16} />
-                  Reply
+                  <FilledIcon name="send" size={17} />
+                  <span className="hidden sm:inline">Reply</span>
                 </button>
               </form>
             </div>
