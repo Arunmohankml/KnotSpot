@@ -67,21 +67,21 @@ export default function CompleteProfilePage() {
 
   return (
     <AppShell forceHideNav>
-      <div className="min-h-[82vh] flex items-center justify-center px-1">
-        <div className="ks-card w-full max-w-[420px] p-6 sm:p-7">
-          <div className="flex flex-col items-center text-center mb-6">
-            <div className="w-14 h-14 rounded-[16px] bg-[#c5eb52] text-[#131512] flex items-center justify-center mb-3">
-              <FilledIcon name="edit_note" size={30} />
+      <div className="h-[calc(100dvh-76px)] overflow-hidden flex items-center justify-center px-2 lg:h-auto lg:min-h-[82vh] lg:overflow-visible">
+        <div className="ks-card w-full max-w-[420px] p-4 sm:p-7">
+          <div className="flex flex-col items-center text-center mb-3.5 sm:mb-5">
+            <div className="w-11 h-11 sm:w-14 sm:h-14 rounded-[14px] sm:rounded-[16px] bg-[#c5eb52] text-[#131512] flex items-center justify-center mb-2">
+              <FilledIcon name="edit_note" size={26} />
             </div>
-            <h1 className="text-[24px] font-extrabold text-[#131512] tracking-tight">
+            <h1 className="text-[21px] sm:text-[24px] font-extrabold text-[#131512] tracking-tight">
               Quick Setup
             </h1>
-            <p className="text-[13px] font-semibold text-[#555d4e] mt-1">
+            <p className="text-[12.5px] sm:text-[13px] font-semibold text-[#555d4e] mt-0.5">
               Set up your campus profile to get started
             </p>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} className="space-y-3 sm:space-y-4">
             <div>
               <label className="block text-[12px] font-bold text-[#555d4e] mb-1.5">
                 Full Name *
@@ -100,39 +100,56 @@ export default function CompleteProfilePage() {
               <label className="block text-[12px] font-bold text-[#555d4e] mb-1.5">
                 Gender *
               </label>
-              <CustomSelect
-                value={gender}
-                onChange={setGender}
-                placeholder="Select gender"
-                options={GENDER_CHOICES.map((g) => ({
-                  value: g.value,
-                  label: g.label,
-                }))}
-              />
+              <div className="grid grid-cols-3 gap-2">
+                {GENDER_CHOICES.map((g) => {
+                  const active = gender === g.value;
+                  const iconName =
+                    g.value === "male"
+                      ? "male"
+                      : g.value === "female"
+                      ? "female"
+                      : "transgender";
+                  return (
+                    <button
+                      key={g.value}
+                      type="button"
+                      onClick={() => setGender(g.value)}
+                      className={`flex flex-col items-center justify-center gap-1 rounded-[14px] border py-2.5 px-2 text-[12.5px] font-extrabold transition-all cursor-pointer ${
+                        active
+                          ? "border-[#131512] bg-[#c5eb52] text-[#131512]"
+                          : "border-[rgba(19,21,18,0.12)] bg-[#f7f9f2] text-[#555d4e] hover:border-[#131512]/40"
+                      }`}
+                    >
+                      <FilledIcon name={iconName} size={20} />
+                      <span>{g.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
             <div>
-              <label className="block text-[12px] font-bold text-[#555d4e] mb-1.5">
-                Age *
-              </label>
-              <div className="flex items-center justify-between bg-[#f7f9f2] border border-[rgba(19,21,18,0.12)] rounded-[14px] px-3 py-2">
-                <button
-                  type="button"
-                  onClick={() => setAge((a) => Math.max(18, a - 1))}
-                  className="w-10 h-10 rounded-full bg-white border border-[rgba(19,21,18,0.1)] text-[#131512] flex items-center justify-center cursor-pointer active:scale-95 transition-transform"
-                >
-                  <FilledIcon name="remove" size={20} />
-                </button>
-                <span className="text-[18px] font-extrabold text-[#131512]">
-                  {age}
+              <div className="flex items-center justify-between mb-1.5">
+                <label className="text-[12px] font-bold text-[#555d4e]">
+                  Age *
+                </label>
+                <span className="rounded-full bg-[#e8f0d6] px-2.5 py-0.5 text-[12px] font-extrabold text-[#131512]">
+                  {age} yrs
                 </span>
-                <button
-                  type="button"
-                  onClick={() => setAge((a) => Math.min(50, a + 1))}
-                  className="w-10 h-10 rounded-full bg-white border border-[rgba(19,21,18,0.1)] text-[#131512] flex items-center justify-center cursor-pointer active:scale-95 transition-transform"
-                >
-                  <FilledIcon name="add" size={20} />
-                </button>
+              </div>
+              <div className="rounded-[14px] border border-[rgba(19,21,18,0.12)] bg-[#f7f9f2] px-3.5 py-2.5">
+                <input
+                  type="range"
+                  min={18}
+                  max={50}
+                  value={age}
+                  onChange={(e) => setAge(Number(e.target.value))}
+                  className="w-full accent-[#131512] cursor-pointer"
+                />
+                <div className="flex justify-between text-[10px] font-bold text-[#555d4e] mt-0.5">
+                  <span>18</span>
+                  <span>50</span>
+                </div>
               </div>
             </div>
 
