@@ -343,7 +343,7 @@ export default function VerifyPage() {
             )}
 
             {step === "success" && (
-              <div className="space-y-4">
+              <div className="flex flex-col items-center py-2 space-y-4 animate-pop-in">
                 <div
                   onClick={async () => {
                     const ok = await showConfirm(
@@ -352,22 +352,23 @@ export default function VerifyPage() {
                     );
                     if (ok) startVerification();
                   }}
-                  className="relative w-44 h-56 mx-auto rounded-[22px] overflow-hidden cursor-pointer ring-4 ring-[#c5eb52]"
+                  className="relative w-36 h-36 rounded-full overflow-hidden cursor-pointer ring-4 ring-[#c5eb52] shadow-md"
                 >
                   <img
                     src={capturedUrl}
                     alt="Verified selfie"
                     className="w-full h-full object-cover"
                   />
-                  <span className="absolute bottom-2 right-2 w-8 h-8 rounded-full bg-[#c5eb52] text-[#131512] flex items-center justify-center shadow-lg">
-                    <FilledIcon name="check" size={20} />
+                  <span className="absolute bottom-1.5 right-1.5 w-8 h-8 rounded-full bg-[#c5eb52] text-[#131512] border-2 border-white flex items-center justify-center shadow">
+                    <FilledIcon name="check" size={18} />
                   </span>
                 </div>
                 <button
                   type="button"
                   onClick={startVerification}
-                  className="text-[13px] font-bold text-[#466109] hover:underline cursor-pointer"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[#eff4e4] px-4 py-1.5 text-[12px] font-extrabold text-[#131512] hover:bg-[#e8f0d6] cursor-pointer"
                 >
+                  <FilledIcon name="refresh" size={15} />
                   Retake Scan
                 </button>
               </div>
