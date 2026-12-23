@@ -140,6 +140,50 @@ export default function LoginPage() {
     }
   };
 
+  const quickPublicEntries = (
+    <div className="divide-y divide-[rgba(19,21,18,0.08)] rounded-[18px] border border-[rgba(19,21,18,0.1)] bg-white overflow-hidden">
+      <Link
+        href="/confessions"
+        className="p-4 flex items-center justify-between gap-3 no-underline hover:bg-[#f7f9f2] transition-colors"
+      >
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-[12px] bg-[#c5eb52] text-[#131512] flex items-center justify-center shrink-0">
+            <FilledIcon name="theater_comedy" size={21} />
+          </div>
+          <div>
+            <div className="text-[14.5px] font-extrabold text-[#131512]">
+              Anonymous Confessions
+            </div>
+            <div className="text-[12px] font-semibold text-[#555d4e]">
+              Read &amp; post without logging in
+            </div>
+          </div>
+        </div>
+        <FilledIcon name="chevron_right" size={20} className="text-[#131512]" />
+      </Link>
+
+      <Link
+        href="/knots"
+        className="p-4 flex items-center justify-between gap-3 no-underline hover:bg-[#f7f9f2] transition-colors"
+      >
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-[12px] bg-[#eff4e4] text-[#131512] flex items-center justify-center shrink-0">
+            <FilledIcon name="hub" size={21} />
+          </div>
+          <div>
+            <div className="text-[14.5px] font-extrabold text-[#131512]">
+              Read Public Knots
+            </div>
+            <div className="text-[12px] font-semibold text-[#555d4e]">
+              Campus Q&amp;A, advice &amp; discussions
+            </div>
+          </div>
+        </div>
+        <FilledIcon name="chevron_right" size={20} className="text-[#131512]" />
+      </Link>
+    </div>
+  );
+
   const signInCard = (
     <div className="ks-card p-6 lg:p-7">
       <h2 className="text-[22px] font-extrabold text-[#131512] tracking-tight mb-1.5">
@@ -220,8 +264,11 @@ export default function LoginPage() {
             </button>
           </div>
 
-          {/* Mobile: Sign In Card right below hero */}
-          <div className="lg:hidden">{signInCard}</div>
+          {/* Mobile: Sign In Card + Public Confessions & Knots right below hero */}
+          <div className="lg:hidden space-y-4">
+            {signInCard}
+            {quickPublicEntries}
+          </div>
 
           <p className="text-[15px] text-[#2b2e29] leading-relaxed font-medium">
             Meet students, share anonymous confessions, discuss campus life on
@@ -290,50 +337,10 @@ export default function LoginPage() {
 
         {/* Right Sticky Action Column */}
         <div className="lg:sticky lg:top-8 space-y-4">
-          {/* Desktop: Sign In Card */}
-          <div className="hidden lg:block">{signInCard}</div>
-
-          {/* Quick Public Entries */}
-          <div className="divide-y divide-[rgba(19,21,18,0.08)] rounded-[18px] border border-[rgba(19,21,18,0.1)] bg-white overflow-hidden">
-            <Link
-              href="/confessions"
-              className="p-4 flex items-center justify-between gap-3 no-underline hover:bg-[#f7f9f2] transition-colors"
-            >
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-[12px] bg-[#c5eb52] text-[#131512] flex items-center justify-center shrink-0">
-                  <FilledIcon name="theater_comedy" size={21} />
-                </div>
-                <div>
-                  <div className="text-[14.5px] font-extrabold text-[#131512]">
-                    Anonymous Confessions
-                  </div>
-                  <div className="text-[12px] font-semibold text-[#555d4e]">
-                    Read &amp; post without logging in
-                  </div>
-                </div>
-              </div>
-              <FilledIcon name="chevron_right" size={20} className="text-[#131512]" />
-            </Link>
-
-            <Link
-              href="/knots"
-              className="p-4 flex items-center justify-between gap-3 no-underline hover:bg-[#f7f9f2] transition-colors"
-            >
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-[12px] bg-[#eff4e4] text-[#131512] flex items-center justify-center shrink-0">
-                  <FilledIcon name="hub" size={21} />
-                </div>
-                <div>
-                  <div className="text-[14.5px] font-extrabold text-[#131512]">
-                    Read Public Knots
-                  </div>
-                  <div className="text-[12px] font-semibold text-[#555d4e]">
-                    Campus Q&amp;A, advice &amp; discussions
-                  </div>
-                </div>
-              </div>
-              <FilledIcon name="chevron_right" size={20} className="text-[#131512]" />
-            </Link>
+          {/* Desktop: Sign In Card & Quick Public Entries */}
+          <div className="hidden lg:block space-y-4">
+            {signInCard}
+            {quickPublicEntries}
           </div>
 
           {/* Popular Searches */}
