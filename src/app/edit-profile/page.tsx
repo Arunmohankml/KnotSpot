@@ -756,20 +756,6 @@ function ProfilePromptsPicker({
         <label className="text-xs font-extrabold uppercase tracking-wider text-[var(--muted)]">
           Profile Prompts ({prompts.length}/3) · Optional
         </label>
-        {prompts.length < 3 && (
-          <button
-            type="button"
-            onClick={() => {
-              setSelectedPrompt(null);
-              setAnswerText("");
-              setModalOpen(true);
-            }}
-            className="inline-flex items-center gap-1 rounded-full bg-[#c5eb52] border border-[#9dc236] px-3.5 py-1 text-xs font-extrabold text-[#131512] hover:bg-[#b5df3c] cursor-pointer"
-          >
-            <FilledIcon name="add" size={15} />
-            Add Prompt
-          </button>
-        )}
       </div>
 
       {prompts.length === 0 ? (
