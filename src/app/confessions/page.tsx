@@ -11,6 +11,7 @@ import { CustomSelect } from "@/components/ui/CustomSelect";
 import { SegmentedTabs } from "@/components/ui/SegmentedTabs";
 import { AppFooter } from "@/components/ui/AppFooter";
 import { CAMPUS_CHOICES, getOrgGroups } from "@/lib/campus-config";
+import { shouldSuggestKnots, type KnotsSuggestionResult } from "@/lib/confession-ai";
 
 interface ConfessionItem {
   id: number;
@@ -61,6 +62,7 @@ function ConfessionsInner() {
   const [campus, setCampus] = useState("");
   const [isAnonymous, setIsAnonymous] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const [knotsPrompt, setKnotsPrompt] = useState<KnotsSuggestionResult | null>(null);
   const [lightboxSrc, setLightboxSrc] = useState<string | null>(null);
 
   const orgOptions = [
@@ -191,12 +193,7 @@ function ConfessionsInner() {
     }
   };
 
-  const handleCreateSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!content.trim()) {
-      showToast("Write something before posting!");
-      return;
-    }
+  const submitConfessionNow = async () => {
     setSubmitting(true);
     try {
       const fp = await getFingerprint();
@@ -221,6 +218,49 @@ function ConfessionsInner() {
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const handleCreateSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!content.trim()) {
+      showToast("Write something before posting!");
+      return;
+    }
+    const check = shouldSuggestKnots(content);
+    if (check.suggest) {
+      setKnotsPrompt(check);
+      return;
+    }
+    await submitConfessionNow();
+  };
+
+  const handleMoveToKnots = () => {
+    const escaped = content
+      .trim()
+      .split(/\n+/)
+      .map(
+        (line) =>
+          `<p>${line
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")}</p>`
+      )
+      .join("");
+    try {
+      localStorage.setItem(
+        "knotDraft",
+        JSON.stringify({
+          title: "",
+          contentHtml: escaped,
+          category: knotsPrompt?.suggestedCategory || "discussion",
+        })
+      );
+    } catch {
+      // ignore storage error
+    }
+    setKnotsPrompt(null);
+    setCreateOpen(false);
+    router.push(authenticated ? "/knots/create" : "/login?next=/knots/create");
   };
 
   const ComposerCard = (
@@ -625,6 +665,55 @@ function ConfessionsInner() {
           />
         </div>
       )}
+      {/* Knots Redirect Suggestion Modal */}
+      {knotsPrompt && (
+        <div
+          className="fixed inset-0 z-[10060] flex items-end justify-center bg-black/55 backdrop-blur-sm sm:items-center sm:p-4"
+          onClick={() => setKnotsPrompt(null)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md rounded-t-[24px] bg-white p-5 sm:rounded-[24px] sm:p-6 shadow-2xl"
+          >
+            <div className="flex items-start gap-3">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#e8f0d6] text-[#466109]">
+                <FilledIcon name="hub" size={24} />
+              </div>
+              <div>
+                <h3 className="font-heading text-lg font-extrabold text-[#131512]">
+                  Post this in Knots instead?
+                </h3>
+                <p className="mt-1 text-xs font-semibold leading-relaxed text-[#555d4e]">
+                  {knotsPrompt.reason} Questions, doubts, and useful campus stories belong in the{" "}
+                  <strong className="text-[#131512]">Knots</strong> section. Shall we post this in Knots?
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:justify-end">
+              <button
+                type="button"
+                onClick={async () => {
+                  setKnotsPrompt(null);
+                  await submitConfessionNow();
+                }}
+                className="rounded-full border border-[rgba(19,21,18,0.16)] bg-white px-4 py-2.5 text-xs font-extrabold text-[#131512] hover:bg-[#f7f9f2] cursor-pointer"
+              >
+                Proceed anyway
+              </button>
+              <button
+                type="button"
+                onClick={handleMoveToKnots}
+                className="ks-btn-primary inline-flex items-center justify-center gap-1.5 px-5 py-2.5 text-xs font-extrabold"
+              >
+                <FilledIcon name="hub" size={16} />
+                Yes, post in Knots
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Mobile Bottom-Right Icon-Only Confess FAB */}
       <button
         type="button"
