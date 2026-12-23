@@ -40,6 +40,7 @@ export default function KnotsFeedPage() {
   const [filterOpen, setFilterOpen] = useState(false);
   const [draftColleges, setDraftColleges] = useState<string[]>([]);
   const [draftCampuses, setDraftCampuses] = useState<string[]>([]);
+  const [draftCategory, setDraftCategory] = useState<string>("");
 
   const [loginPromptOpen, setLoginPromptOpen] = useState(false);
   const [reportPostId, setReportPostId] = useState<number | null>(null);
@@ -188,7 +189,7 @@ export default function KnotsFeedPage() {
     }
   };
 
-  const activeFilterCount = colleges.length + campuses.length;
+  const activeFilterCount = colleges.length + campuses.length + (category ? 1 : 0);
 
   return (
     <AppShell>
@@ -277,6 +278,7 @@ export default function KnotsFeedPage() {
               onClick={() => {
                 setDraftColleges(colleges);
                 setDraftCampuses(campuses);
+                setDraftCategory(category);
                 setFilterOpen(true);
               }}
               aria-label="Filter knots"
@@ -297,36 +299,24 @@ export default function KnotsFeedPage() {
             </button>
           </div>
           </div>
-
-          {/* Sticky Category Tabs */}
-          <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-hide pb-0.5">
-            {KNOT_FEED_TABS.map((t) => {
-              const active = category === t.value;
-              return (
-                <button
-                  key={t.value || "all"}
-                  type="button"
-                  onClick={() => {
-                    setCategory(t.value);
-                    setPage(1);
-                  }}
-                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-extrabold transition-all cursor-pointer ${
-                    active
-                      ? "bg-[#131512] text-[#c5eb52] shadow-sm"
-                      : "bg-white border border-[rgba(19,21,18,0.1)] text-[#555d4e] hover:text-[#131512]"
-                  }`}
-                >
-                  <FilledIcon name={t.icon} size={14} />
-                  <span>{t.label}</span>
-                </button>
-              );
-            })}
-          </div>
         </div>
 
         {/* Active Filter Chips */}
         {activeFilterCount > 0 && (
           <div className="mb-3 px-2.5 sm:px-0 flex flex-wrap items-center gap-2">
+            {category && (
+              <button
+                type="button"
+                onClick={() => {
+                  setCategory("");
+                  setPage(1);
+                }}
+                className="inline-flex items-center gap-1 rounded-full bg-[#131512] px-3 py-1 text-xs font-extrabold text-[#c5eb52] cursor-pointer"
+              >
+                {KNOT_FEED_TABS.find((t) => t.value === category)?.label || category}
+                <FilledIcon name="close" size={14} />
+              </button>
+            )}
             {colleges.map((c) => (
               <button
                 key={`col-${c}`}
@@ -358,6 +348,7 @@ export default function KnotsFeedPage() {
             <button
               type="button"
               onClick={() => {
+                setCategory("");
                 setColleges([]);
                 setCampuses([]);
                 setPage(1);
@@ -472,7 +463,7 @@ export default function KnotsFeedPage() {
           >
             <div className="shrink-0 flex items-center justify-between border-b border-[rgba(19,21,18,0.08)] bg-white px-6 py-4">
               <h3 className="font-heading text-lg font-extrabold text-[#131512]">
-                Filter Knots by Campus
+                Filter Knots
               </h3>
               <button
                 type="button"
@@ -484,6 +475,36 @@ export default function KnotsFeedPage() {
             </div>
 
             <div className="scrollbar-hide flex-1 overflow-y-auto px-6 py-4 space-y-4">
+              <div>
+                <p className="mb-2 text-[11px] font-extrabold uppercase tracking-wider text-[#555d4e]">
+                  Category
+                </p>
+                <div className="flex flex-wrap gap-1.5">
+                  {KNOT_FEED_TABS.map((t) => {
+                    const active = draftCategory === t.value;
+                    return (
+                      <button
+                        key={t.value || "all"}
+                        type="button"
+                        onClick={() => setDraftCategory(t.value)}
+                        className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-extrabold transition-all cursor-pointer ${
+                          active
+                            ? "bg-[#131512] text-[#c5eb52] shadow-sm"
+                            : "bg-[#f7f9f2] border border-[rgba(19,21,18,0.1)] text-[#555d4e] hover:text-[#131512]"
+                        }`}
+                      >
+                        <FilledIcon name={t.icon} size={14} />
+                        <span>{t.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="border-t border-[rgba(19,21,18,0.08)] pt-4 space-y-3">
+                <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#555d4e]">
+                  Campus
+                </p>
               {orgEntries.map(([orgCode]) => {
                 const orgChecked = draftColleges.includes(orgCode);
                 const subCampuses = getCampusesByOrg(orgCode);
@@ -539,12 +560,14 @@ export default function KnotsFeedPage() {
                   </div>
                 );
               })}
+              </div>
             </div>
 
             <div className="shrink-0 flex gap-2.5 border-t border-[rgba(19,21,18,0.08)] bg-white px-6 py-4">
               <button
                 type="button"
                 onClick={() => {
+                  setDraftCategory("");
                   setDraftColleges([]);
                   setDraftCampuses([]);
                 }}
@@ -555,6 +578,7 @@ export default function KnotsFeedPage() {
               <button
                 type="button"
                 onClick={() => {
+                  setCategory(draftCategory);
                   setColleges(draftColleges);
                   setCampuses(draftCampuses);
                   setPage(1);
