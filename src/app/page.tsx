@@ -469,23 +469,8 @@ export default function HomePage() {
           </div>
 
           {spotlights.length > 0 ? (
-            <div className="relative w-full h-[256px] overflow-hidden">
-              {spotlights.slice(0, 5).map((sp, i) => {
-                const len = Math.min(spotlights.length, 5);
-                const rel = (i - (spotIdx % len) + len) % len;
-                let posClass =
-                  "left-[55%] scale-75 opacity-0 pointer-events-none z-[1]";
-                if (rel === 0) {
-                  posClass =
-                    "left-[6%] sm:left-[22%] w-[88%] sm:w-[56%] scale-100 opacity-100 z-[3]";
-                } else if (rel === 1 && len > 1) {
-                  posClass =
-                    "left-[58%] w-[52%] scale-[0.82] opacity-55 z-[2]";
-                } else if (rel === len - 1 && len > 2) {
-                  posClass =
-                    "-left-[6%] w-[52%] scale-[0.82] opacity-55 z-[2]";
-                }
-
+            <div className="flex gap-3 overflow-x-auto scrollbar-hide snap-x snap-mandatory sm:grid sm:grid-cols-3 sm:overflow-visible">
+              {spotlights.slice(0, 3).map((sp) => {
                 const href = sp.instagram_handle.startsWith("http")
                   ? sp.instagram_handle
                   : `https://instagram.com/${sp.instagram_handle.replace(/^@/, "")}`;
@@ -496,7 +481,7 @@ export default function HomePage() {
                     href={href}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className={`absolute top-0 h-full rounded-[16px] overflow-hidden bg-white border border-[rgba(19,21,18,0.12)] no-underline transition-all duration-500 flex flex-col ${posClass}`}
+                    className="min-w-[76%] sm:min-w-0 snap-start rounded-[16px] overflow-hidden bg-white border border-[rgba(19,21,18,0.12)] no-underline transition-all duration-200 hover:-translate-y-0.5 hover:border-[rgba(19,21,18,0.28)] flex flex-col"
                   >
                     <div className="h-[164px] bg-[#eff4e4] relative overflow-hidden">
                       {sp.cover_image ? (
