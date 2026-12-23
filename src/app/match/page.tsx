@@ -146,21 +146,21 @@ export default function MatchPage() {
     <AppShell requireAuth>
       <div className="max-w-[780px] mx-auto h-[calc(100dvh-78px)] overflow-hidden flex flex-col justify-between gap-2 pt-1 lg:h-auto lg:overflow-visible lg:block lg:space-y-5">
         {/* Header */}
-        <header className="shrink-0 flex items-center justify-between gap-2 px-2.5 sm:px-0">
-          <div className="flex items-center gap-3">
+        <header className="shrink-0 flex items-center justify-between gap-2 px-2.5 py-1 sm:px-0">
+          <div className="flex items-center gap-2.5 min-w-0">
             <Link
               href="/"
-              className="w-10 h-10 rounded-full bg-white border border-[rgba(19,21,18,0.12)] flex items-center justify-center text-[#131512] no-underline hover:bg-[#eff4e4]"
+              className="w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-full bg-white border border-[rgba(19,21,18,0.12)] flex items-center justify-center text-[#131512] no-underline hover:bg-[#eff4e4]"
             >
-              <FilledIcon name="arrow_back" size={20} />
+              <FilledIcon name="arrow_back" size={19} />
             </Link>
-            <div>
-              <h1 className="text-[22px] font-extrabold tracking-tight text-[#131512]">
+            <div className="min-w-0">
+              <h1 className="text-[20px] sm:text-[22px] leading-tight font-extrabold tracking-tight text-[#131512]">
                 Match
               </h1>
               {data?.daily_limit !== undefined && (
-                <p className="text-[12px] font-bold text-[#555d4e]">
-                  {data.daily_remaining} of {data.daily_limit} actions left today
+                <p className="text-[11.5px] font-bold text-[#555d4e] whitespace-nowrap truncate">
+                  {data.daily_remaining} of {data.daily_limit} left today
                 </p>
               )}
             </div>
@@ -168,7 +168,7 @@ export default function MatchPage() {
 
           <Link
             href="/connections"
-            className="relative inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white border border-[rgba(19,21,18,0.12)] text-[13px] font-extrabold text-[#131512] no-underline hover:bg-[#e8f0d6]"
+            className="relative shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white border border-[rgba(19,21,18,0.12)] text-[12.5px] sm:text-[13px] font-extrabold text-[#131512] no-underline hover:bg-[#e8f0d6]"
           >
             <FilledIcon name="group" size={18} className="text-[#466109]" />
             <span>Connections</span>
@@ -281,7 +281,7 @@ export default function MatchPage() {
           <>
             {/* Active Quiz Card */}
             {currentQ ? (
-              <div className="ks-card flex-1 min-h-0 flex flex-col justify-between p-3.5 sm:p-6 relative overflow-hidden lg:block">
+              <div className="ks-card flex-1 min-h-0 flex flex-col p-4 sm:p-6 relative overflow-hidden lg:block">
                 {savingQuiz && (
                   <div className="absolute inset-0 bg-white/95 z-20 flex flex-col items-center justify-center gap-2">
                     <div className="w-10 h-10 rounded-full border-3 border-[#e8f0d6] border-t-[#131512] animate-spin" />
@@ -311,7 +311,7 @@ export default function MatchPage() {
                 </div>
 
                 {/* Progress Bar */}
-                <div className="mb-3 sm:mb-5">
+                <div className="mb-2 sm:mb-5">
                   <div className="flex justify-between text-[11.5px] sm:text-[12px] font-bold text-[#555d4e] mb-1">
                     <span>
                       {qIdx} / {questions.length} answered (Round: {roundSize})
@@ -326,33 +326,35 @@ export default function MatchPage() {
                   </div>
                 </div>
 
-                <h2 className="text-[17px] sm:text-[19px] font-extrabold text-[#131512] leading-snug mb-3 sm:mb-4">
-                  {currentQ.text}
-                </h2>
+                <div className="my-auto py-2 lg:my-0 lg:py-0">
+                  <h2 className="text-[18px] sm:text-[19px] font-extrabold text-[#131512] leading-snug mb-3.5 sm:mb-4">
+                    {currentQ.text}
+                  </h2>
 
-                <div className="space-y-2 sm:space-y-2.5">
-                  {currentQ.options.map((opt) => {
-                    const isPicked = selectedOptId === opt.id;
-                    return (
-                      <button
-                        key={opt.id}
-                        type="button"
-                        disabled={selectedOptId !== null}
-                        onClick={() => handleOptionSelect(currentQ.id, opt.id)}
-                        className={`w-full text-left px-3.5 py-2.5 sm:px-4 sm:py-3.5 rounded-[13px] sm:rounded-[14px] border text-[13.5px] sm:text-[14px] font-bold transition-all duration-150 cursor-pointer flex items-center justify-between active:scale-[0.98] ${
-                          isPicked
-                            ? "bg-[#c5eb52] text-[#131512] border-[#131512]"
-                            : "bg-[#f7f9f2] text-[#131512] border-[rgba(19,21,18,0.12)] hover:border-[#131512] hover:bg-[#eff4e4]"
-                        }`}
-                      >
-                        <span>{opt.text}</span>
-                        {isPicked && <FilledIcon name="check_circle" size={18} />}
-                      </button>
-                    );
-                  })}
+                  <div className="space-y-2.5">
+                    {currentQ.options.map((opt) => {
+                      const isPicked = selectedOptId === opt.id;
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          disabled={selectedOptId !== null}
+                          onClick={() => handleOptionSelect(currentQ.id, opt.id)}
+                          className={`w-full text-left px-4 py-3 sm:py-3.5 rounded-[14px] border text-[14px] font-bold transition-all duration-150 cursor-pointer flex items-center justify-between active:scale-[0.98] ${
+                            isPicked
+                              ? "bg-[#c5eb52] text-[#131512] border-[#131512]"
+                              : "bg-[#f7f9f2] text-[#131512] border-[rgba(19,21,18,0.12)] hover:border-[#131512] hover:bg-[#eff4e4]"
+                          }`}
+                        >
+                          <span>{opt.text}</span>
+                          {isPicked && <FilledIcon name="check_circle" size={18} />}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
 
-                <div className="mt-2.5 pt-2 sm:mt-4 sm:pt-3 border-t border-[rgba(19,21,18,0.08)] flex items-center justify-between">
+                <div className="mt-3 pt-2.5 sm:mt-4 sm:pt-3 border-t border-[rgba(19,21,18,0.08)] flex items-center justify-between">
                   <span className="text-[12px] font-semibold text-[#555d4e]">
                     Total answered: {data?.answered_count || 0}
                   </span>
