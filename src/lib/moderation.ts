@@ -6,7 +6,7 @@ export const BLOCKED_WORDS = [
   "fuck", "fucking", "fucker", "fucked", "fk", "fuk", "fck",
   "asshole", "bitch", "bitches", "bastard",
   "dick", "cock", "pussy", "cunt", "slut", "whore",
-  "sex", "sexy", "horny", "nude", "nudes", "porn",
+  "sex", "horny", "nude", "nudes", "porn",
   "boobs", "boob", "tits", "tit",
   "motherfucker", "mf",
   "punda", "pundai", "thevdiya", "thevidiya", "myiru", "otha", "oothu",

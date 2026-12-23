@@ -128,7 +128,7 @@ const HARD_SOLICITATION_PATTERNS: Array<{ rx: RegExp; tag: string }> = [
   { rx: /\b(i\s+want|looking\s+for|need|searching\s+for|wanna\s+make|want\s+to\s+make|wanna\s+be|want\s+to\s+be|seeking)\s+(a\s+|my\s+)?(good\s+|female\s+|male\s+|new\s+|genuine\s+|real\s+|some\s+)?(girl|girls|boy|boys|gf|bf|girlfriend|boyfriend|female\s*friend|male\s*friend|frnd|frds|friends?(?!\s+with\s+(?:her|him)\b)|partner|date|companion|bestie|sis|sister)\b/i, tag: "seeking_person_or_date" },
   { rx: /\b(i['’]?m|im|i\s+am)\s+(loyal|single|lonely|bored|available).{0,45}\b(looking\s+for|need|want|hmu|dm|text|connect)\b/i, tag: "dating_pitch" },
   { rx: /\b(dm\s+me|text\s+me|ping\s+me|hit\s+me\s+up|hmu|come\s+to\s+dms?|msg\s+me|slide\s+into)\b/i, tag: "dm_solicitation" },
-  { rx: /\b(insta\s*id|ig\s*id|my\s+ig|snapchat|snap\s*id|whatsapp|telegram)\b|@[a-z0-9_.]{3,}/i, tag: "social_handle_drop" },
+  { rx: /\b(insta\s*id|ig\s*id|my\s+(ig|insta|snap|snapchat|whatsapp|telegram)|snap\s*id)\b|@[a-z0-9_.]{3,}/i, tag: "social_handle_drop" },
   { rx: /\b(who['’]?s\s+down\s+to|whos\s+down\s+to|anyone\s+down\s+to|anyone\s+for\s+(a\s+)?(hangout|hang\s*out|chai|coffee|walk|movie|chill)|who\s+wants\s+to\s+(hang|meet|chill|grab|play))\b/i, tag: "hangout_broadcast" },
   { rx: /\blooking\s+to\s+connect\s+with\b/i, tag: "connect_broadcast" },
   { rx: /\bno(thing)?\s+to\s+confess\b/i, tag: "explicit_non_confession" },
@@ -162,8 +162,9 @@ const TRUE_CONFESSION_INDICATORS: RegExp[] = [
   /\b(saw\s+(a|this|one)\s+(girl|guy|boy)|spotted\s+(a|you)|staring\s+at\s+me|wearing\s+(a|black|red|white|green|blue)|curly\s+hair|with\s+specs|her\s+name\s+is|his\s+name\s+is|be\s+friends\s+with\s+(her|him)|talk\s+to\s+(her|him))\b/i,
   /\b(i\s+regret|ghosted|confess|couldn['’]?t\s+tell|never\s+told|keep(ing)?\s+it\s+to\s+myself|secret|embarrassed|guilty|apologize|sorry\s+for)\b/i,
   /\b(losing\s+myself|so\s+lonely\s+omg|out\s+of\s+place|after\s+hours\s+of\s+crying|my\s+first\s+relationship|broke\s+up)\b/i,
-  /^\s*to\s+[a-z]{2,}/i,
+  /^\s*(to\s+[a-z]{2,}|this\s+is\s+for\b)/i,
   /\b(hope\s+(she|he|you)\s+(finds?|sees?|reads?)\s+this|prettiest\s+(girl|woman)|reunite|looking\s+at\s+(her|his)\s+pics|destroyed\s+my\s+trust|trusted\s+you|spread\s+private)\b/i,
+  /\b(there\s+is\s+a\s+(girl|guy|boy)|tag\s+(her|his)\s+id|(her|his)\s+id\b|is\s+.{1,30}\s+(single|committed|taken)|whether\s+.{1,30}\s+(committed|single)|crazy\s+about\s+(him|her))\b/i,
 ];
 
 function tokenizeForNb(text: string): string[] {
