@@ -900,17 +900,9 @@ export function VoiceProvider({ children }: { children: React.ReactNode }) {
 
             <div className="flex items-center justify-between mb-3">
               <div className="min-w-0">
-                <div className="flex items-center gap-2">
-                  <h3 className="text-[19px] font-extrabold text-[#131512] truncate">
-                    {sheetRoom.name}
-                  </h3>
-                  {isViewingCurrentRoom && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-[#e8f0d6] px-2 py-0.5 text-[10px] font-extrabold text-[#466109]">
-                      <span className="h-1.5 w-1.5 rounded-full bg-[#22c55e] animate-pulse" />
-                      Connected
-                    </span>
-                  )}
-                </div>
+                <h3 className="text-[19px] font-extrabold text-[#131512] truncate">
+                  {sheetRoom.name}
+                </h3>
                 <p className="text-[12px] font-semibold text-[#555d4e]">
                   {isViewingCurrentRoom
                     ? `${participants.length}/${sheetRoom.max} listening`
@@ -1112,52 +1104,74 @@ export function VoiceProvider({ children }: { children: React.ReactNode }) {
 
             {/* Bottom Controls */}
             {isViewingCurrentRoom ? (
-              <div className="pt-3 border-t border-[rgba(19,21,18,0.1)] space-y-2.5">
+              <div className="relative pt-3 border-t border-[rgba(19,21,18,0.1)]">
                 {micMenuOpen && (
-                  <div className="rounded-2xl border border-[rgba(19,21,18,0.1)] bg-[#f7f9f2] p-2 space-y-1 max-h-40 overflow-y-auto scrollbar-hide animate-slide-up">
-                    <p className="px-2 py-1 text-[10.5px] font-extrabold uppercase tracking-wider text-[#555d4e]">
-                      Select Microphone
-                    </p>
-                    {micDevices.length === 0 ? (
-                      <p className="px-2 py-1.5 text-xs text-[#555d4e]">
-                        Default microphone active
-                      </p>
-                    ) : (
-                      micDevices.map((d, i) => (
-                        <button
-                          key={d.deviceId || i}
-                          type="button"
-                          onClick={() => switchMicrophone(d.deviceId)}
-                          className={`w-full flex items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-bold cursor-pointer ${
-                            selectedMicId === d.deviceId
-                              ? "bg-[#c5eb52] text-[#131512]"
-                              : "bg-white text-[#131512] hover:bg-[#eff4e4]"
-                          }`}
-                        >
-                          <span className="truncate">
-                            {d.label || `Microphone ${i + 1}`}
-                          </span>
-                          {selectedMicId === d.deviceId && (
-                            <FilledIcon name="check" size={15} />
-                          )}
-                        </button>
-                      ))
-                    )}
+                  <div className="mb-3 rounded-2xl border border-[rgba(19,21,18,0.12)] bg-[#f7f9f2] p-2.5 shadow-lg animate-slide-up">
+                    <div className="flex items-center gap-2 px-1.5 pb-2 mb-1.5 border-b border-[rgba(19,21,18,0.08)]">
+                      <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#e8f0d6] text-[#466109]">
+                        <FilledIcon name="settings_voice" size={16} />
+                      </span>
+                      <span className="text-xs font-extrabold text-[#131512]">
+                        Mic Settings
+                      </span>
+                    </div>
+                    <div className="space-y-1 max-h-40 overflow-y-auto scrollbar-hide">
+                      {micDevices.length === 0 ? (
+                        <p className="px-2 py-1.5 text-xs text-[#555d4e]">
+                          Default microphone active
+                        </p>
+                      ) : (
+                        micDevices.map((d, i) => (
+                          <button
+                            key={d.deviceId || i}
+                            type="button"
+                            onClick={() => switchMicrophone(d.deviceId)}
+                            className={`w-full flex items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-bold cursor-pointer ${
+                              selectedMicId === d.deviceId
+                                ? "bg-[#c5eb52] text-[#131512]"
+                                : "bg-white text-[#131512] hover:bg-[#eff4e4]"
+                            }`}
+                          >
+                            <span className="truncate">
+                              {d.label || `Microphone ${i + 1}`}
+                            </span>
+                            {selectedMicId === d.deviceId && (
+                              <FilledIcon name="check" size={15} />
+                            )}
+                          </button>
+                        ))
+                      )}
+                    </div>
                   </div>
                 )}
 
-                <div className="flex items-center gap-2">
+                <div className="flex items-center justify-between gap-2.5">
                   <button
                     type="button"
                     onClick={toggleMute}
-                    className={`flex-1 py-3 rounded-full font-extrabold text-[13.5px] flex items-center justify-center gap-1.5 cursor-pointer ${
+                    title={isMuted ? "Unmute mic" : "Mute mic"}
+                    aria-label={isMuted ? "Unmute mic" : "Mute mic"}
+                    className={`h-12 w-12 rounded-full flex items-center justify-center cursor-pointer shrink-0 border transition-colors ${
                       isMuted
-                        ? "bg-[#fdecec] text-[#d9383a]"
-                        : "bg-[#eff4e4] text-[#131512]"
+                        ? "bg-[#fdecec] text-[#d9383a] border-[#fca5a5]"
+                        : "bg-[#dcfce7] text-[#15803d] border-[#86efac]"
                     }`}
                   >
-                    <FilledIcon name={isMuted ? "mic_off" : "mic"} size={19} />
-                    {isMuted ? "Muted" : "Mic On"}
+                    <FilledIcon name={isMuted ? "mic_off" : "mic"} size={21} />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={toggleDeafen}
+                    title={isDeafened ? "Undeafen audio" : "Deafen audio"}
+                    aria-label="Toggle deafen"
+                    className={`h-12 w-12 rounded-full flex items-center justify-center cursor-pointer shrink-0 border transition-colors ${
+                      isDeafened
+                        ? "bg-[#fdecec] text-[#d9383a] border-[#fca5a5]"
+                        : "bg-[#dcfce7] text-[#15803d] border-[#86efac]"
+                    }`}
+                  >
+                    <FilledIcon name={isDeafened ? "volume_off" : "headphones"} size={21} />
                   </button>
 
                   <button
@@ -1166,37 +1180,26 @@ export function VoiceProvider({ children }: { children: React.ReactNode }) {
                       void refreshMicDevices();
                       setMicMenuOpen((v) => !v);
                     }}
-                    title="Change microphone"
-                    aria-label="Change microphone"
-                    className={`h-11 w-11 rounded-full flex items-center justify-center cursor-pointer shrink-0 ${
+                    title="Voice & Mic settings"
+                    aria-label="Voice & Mic settings"
+                    className={`h-12 w-12 rounded-full flex items-center justify-center cursor-pointer shrink-0 border transition-colors ${
                       micMenuOpen
-                        ? "bg-[#c5eb52] text-[#131512]"
-                        : "bg-[#eff4e4] text-[#131512]"
+                        ? "bg-[#131512] text-[#c5eb52] border-[#131512]"
+                        : "bg-[#eff4e4] text-[#131512] border-[rgba(19,21,18,0.12)]"
                     }`}
                   >
-                    <FilledIcon name="settings_voice" size={19} />
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={toggleDeafen}
-                    title={isDeafened ? "Undeafen audio" : "Deafen audio"}
-                    aria-label="Toggle deafen"
-                    className={`h-11 w-11 rounded-full flex items-center justify-center cursor-pointer shrink-0 ${
-                      isDeafened
-                        ? "bg-[#fdecec] text-[#d9383a]"
-                        : "bg-[#eff4e4] text-[#131512]"
-                    }`}
-                  >
-                    <FilledIcon name={isDeafened ? "volume_off" : "headphones"} size={19} />
+                    <FilledIcon
+                      name={micMenuOpen ? "keyboard_arrow_down" : "keyboard_arrow_up"}
+                      size={22}
+                    />
                   </button>
 
                   <button
                     type="button"
                     onClick={leaveRoom}
-                    className="px-4 py-3 rounded-full bg-[#d9383a] text-white font-extrabold text-[13.5px] flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
+                    className="flex-1 h-12 rounded-full bg-[#d9383a] text-white font-extrabold text-[14px] flex items-center justify-center gap-1.5 cursor-pointer"
                   >
-                    <FilledIcon name="logout" size={18} />
+                    <FilledIcon name="logout" size={19} />
                     Leave
                   </button>
                 </div>
