@@ -64,6 +64,10 @@ const CONFESSION_VOCAB_WEIGHTS: Record<string, number> = {
   sight: 1.5,
   never: 1.0,
   realize: 1.3,
+  hotter: 1.7,
+  attractive: 1.6,
+  eye: 1.0,
+  contact: 1.0,
   prettiest: 2.0,
   gorgeous: 1.8,
   reunite: 1.8,
@@ -154,7 +158,7 @@ const TOXIC_INSULT_PATTERNS: Array<{ rx: RegExp; tag: string }> = [
 ];
 
 const TRUE_CONFESSION_INDICATORS: RegExp[] = [
-  /\b(i\s+have\s+a\s+crush|have\s+crush\s+on|my\s+confession|secretly\s+like|secret\s+crush|fell\s+in\s+love|i\s+like\s+(this|a|one)\s+(girl|guy|boy|senior|junior)|i\s+(really\s+)?like\s+(her|him)|liked\s+(her|him)|stole\s+my\s+heart|my\s+heart|in\s+love\s+with)\b/i,
+  /\b(i\s+have\s+a\s+crush|have\s+crush\s+on|my\s+confession|secretly\s+like|secret\s+crush|fell\s+in\s+love|i\s+(really\s+|lowkey\s+|kinda\s+)?like\s+(this|a|one|[a-z]{3,}\s+(from|in)\b)|i\s+(really\s+)?like\s+(her|him)|liked\s+(her|him)|stole\s+my\s+heart|my\s+heart|in\s+love\s+with|eye\s+contact|looks?\s+(so\s+)?(hotter|cute|handsome|pretty|gorgeous))\b/i,
   /\b(saw\s+(a|this|one)\s+(girl|guy|boy)|spotted\s+(a|you)|staring\s+at\s+me|wearing\s+(a|black|red|white|green|blue)|curly\s+hair|with\s+specs|her\s+name\s+is|his\s+name\s+is|be\s+friends\s+with\s+(her|him)|talk\s+to\s+(her|him))\b/i,
   /\b(i\s+regret|ghosted|confess|couldn['’]?t\s+tell|never\s+told|keep(ing)?\s+it\s+to\s+myself|secret|embarrassed|guilty|apologize|sorry\s+for)\b/i,
   /\b(losing\s+myself|so\s+lonely\s+omg|out\s+of\s+place|after\s+hours\s+of\s+crying|my\s+first\s+relationship|broke\s+up)\b/i,
@@ -379,7 +383,7 @@ export function classifyConfessionDeterministic(
     };
   }
 
-  if (nbScore < 0) {
+  if ((nbScore < 0 && tokens.length <= 10 && confessionHits === 0) || nbScore <= -2.5) {
     const cat =
       signals.some((s) => s.includes("roll_call"))
         ? "roll_call"
