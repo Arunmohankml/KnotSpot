@@ -53,7 +53,8 @@ export async function GET() {
       .where(
         or(
           eq(homeConfession.isFlagged, true),
-          eq(homeConfession.moderationStatus, "pending_review")
+          eq(homeConfession.moderationStatus, "pending_review"),
+          eq(homeConfession.moderationStatus, "rejected")
         )
       )
       .orderBy(desc(homeConfession.createdAt)),

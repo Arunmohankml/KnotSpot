@@ -11,7 +11,7 @@ import {
   homeQuestionSuggestion,
   homeUserReport,
 } from "@/lib/db/schema";
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { analyzeConfessionWithAI } from "@/lib/confession-ai";
 
 const ADMIN_ONLY_ACTIONS = new Set([
@@ -61,6 +61,37 @@ export async function POST(req: NextRequest) {
         await db.delete(homeConfessionReport).where(eq(homeConfessionReport.confessionId, cid));
         await db.delete(homeConfession).where(eq(homeConfession.id, cid));
         return NextResponse.json({ success: true, message: "Confession deleted." });
+      }
+      case "bulk_delete_confessions": {
+        const ids = Array.isArray(body.confession_ids)
+          ? body.confession_ids.map(Number).filter((n: number) => Number.isFinite(n) && n > 0)
+          : [];
+        if (ids.length === 0) {
+          return NextResponse.json({ success: false, error: "No confessions selected." }, { status: 400 });
+        }
+        await db.delete(homeConfessionReport).where(inArray(homeConfessionReport.confessionId, ids));
+        await db.delete(homeConfession).where(inArray(homeConfession.id, ids));
+        return NextResponse.json({
+          success: true,
+          message: `Deleted ${ids.length} confessions.`,
+        });
+      }
+      case "bulk_approve_confessions": {
+        const ids = Array.isArray(body.confession_ids)
+          ? body.confession_ids.map(Number).filter((n: number) => Number.isFinite(n) && n > 0)
+          : [];
+        if (ids.length === 0) {
+          return NextResponse.json({ success: false, error: "No confessions selected." }, { status: 400 });
+        }
+        await db
+          .update(homeConfession)
+          .set({ moderationStatus: "approved", isFlagged: false, moderationReason: "" })
+          .where(inArray(homeConfession.id, ids));
+        await db.delete(homeConfessionReport).where(inArray(homeConfessionReport.confessionId, ids));
+        return NextResponse.json({
+          success: true,
+          message: `Approved ${ids.length} confessions.`,
+        });
       }
       case "dismiss_confession": {
         const cid = Number(body.confession_id);

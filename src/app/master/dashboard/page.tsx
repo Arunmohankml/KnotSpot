@@ -95,6 +95,7 @@ export default function MasterDashboardPage() {
   const [banFp, setBanFp] = useState("");
   const [banReason, setBanReason] = useState("");
   const [auditingAi, setAuditingAi] = useState(false);
+  const [selectedConfessions, setSelectedConfessions] = useState<number[]>([]);
 
   const loadDash = useCallback(async () => {
     setLoading(true);
@@ -346,16 +347,93 @@ export default function MasterDashboardPage() {
                   {data.flagged_confessions.length === 0 ? (
                     <p className="text-xs text-[#555d4e]">No confessions waiting for review.</p>
                   ) : (
+                    <>
+                    {/* Multi-Select Bulk Action Bar */}
+                    <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[rgba(19,21,18,0.1)] bg-[#f7f9f2] px-3.5 py-2.5">
+                      <label className="inline-flex items-center gap-2 text-xs font-extrabold text-[#131512] cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={
+                            data.flagged_confessions.length > 0 &&
+                            selectedConfessions.length === data.flagged_confessions.length
+                          }
+                          onChange={(e) => {
+                            if (e.target.checked) {
+                              setSelectedConfessions(data.flagged_confessions.map((c) => c.id));
+                            } else {
+                              setSelectedConfessions([]);
+                            }
+                          }}
+                          className="h-4 w-4 accent-[#131512]"
+                        />
+                        Select All ({selectedConfessions.length}/{data.flagged_confessions.length})
+                      </label>
+
+                      {selectedConfessions.length > 0 && (
+                        <div className="flex flex-wrap items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              await runAction({
+                                action: "bulk_approve_confessions",
+                                confession_ids: selectedConfessions,
+                              });
+                              setSelectedConfessions([]);
+                            }}
+                            className="rounded-full bg-[#c5eb52] px-3.5 py-1.5 text-xs font-extrabold text-[#131512] cursor-pointer"
+                          >
+                            Approve ({selectedConfessions.length})
+                          </button>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              await runAction(
+                                {
+                                  action: "bulk_delete_confessions",
+                                  confession_ids: selectedConfessions,
+                                },
+                                `Permanently delete ${selectedConfessions.length} selected confessions?`
+                              );
+                              setSelectedConfessions([]);
+                            }}
+                            className="rounded-full bg-[#dc2626] px-3.5 py-1.5 text-xs font-extrabold text-white cursor-pointer"
+                          >
+                            Delete Selected ({selectedConfessions.length})
+                          </button>
+                        </div>
+                      )}
+                    </div>
+
                     <div className="divide-y divide-[rgba(19,21,18,0.08)] sm:divide-y-0 sm:space-y-3">
-                      {data.flagged_confessions.map((c) => (
+                      {data.flagged_confessions.map((c) => {
+                        const isSelected = selectedConfessions.includes(c.id);
+                        return (
                         <div
                           key={c.id}
-                          className="py-3.5 sm:p-4 sm:rounded-2xl sm:border sm:border-[rgba(19,21,18,0.1)] sm:bg-[#f7f9f2]"
+                          className={`py-3.5 sm:p-4 sm:rounded-2xl sm:border transition-colors ${
+                            isSelected
+                              ? "sm:border-[#131512] bg-[#eff4e4]/60 sm:bg-[#eff4e4]"
+                              : "sm:border-[rgba(19,21,18,0.1)] sm:bg-[#f7f9f2]"
+                          }`}
                         >
                           <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-bold">
-                            <span className="inline-flex items-center gap-1.5 rounded-md bg-[#e8f0d6] px-2.5 py-0.5 text-[#131512]">
-                              #{c.id} · {c.moderation_status} · {c.moderation_reason || "flagged"}
-                            </span>
+                            <label className="inline-flex items-center gap-2 cursor-pointer">
+                              <input
+                                type="checkbox"
+                                checked={isSelected}
+                                onChange={(e) => {
+                                  setSelectedConfessions((prev) =>
+                                    e.target.checked
+                                      ? [...prev, c.id]
+                                      : prev.filter((id) => id !== c.id)
+                                  );
+                                }}
+                                className="h-4 w-4 accent-[#131512]"
+                              />
+                              <span className="inline-flex items-center gap-1.5 rounded-md bg-[#e8f0d6] px-2.5 py-0.5 text-[#131512]">
+                                #{c.id} · {c.moderation_status} · {c.moderation_reason || "flagged"}
+                              </span>
+                            </label>
                             <span className="text-[#555d4e]">Reports: {c.report_count}</span>
                           </div>
                           <p className="mt-2.5 whitespace-pre-wrap text-sm font-medium text-[#131512]">
@@ -394,8 +472,10 @@ export default function MasterDashboardPage() {
                             </button>
                           </div>
                         </div>
-                      ))}
+                        );
+                      })}
                     </div>
+                    </>
                   )}
                 </section>
 
