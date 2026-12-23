@@ -676,7 +676,11 @@ export default function HomePage() {
                   href={ad.link_url || "#"}
                   target={ad.link_url?.startsWith("http") ? "_blank" : undefined}
                   rel={ad.link_url?.startsWith("http") ? "noopener noreferrer" : undefined}
-                  className="group min-w-[82%] sm:min-w-0 snap-start relative block h-[140px] sm:h-[156px] rounded-[18px] overflow-hidden border border-[rgba(19,21,18,0.1)] bg-white no-underline transition-all duration-200 hover:-translate-y-0.5 hover:border-[rgba(19,21,18,0.28)]"
+                  className={`group snap-start relative block h-[140px] sm:h-[156px] rounded-[18px] overflow-hidden border border-[rgba(19,21,18,0.1)] bg-white no-underline transition-all duration-200 hover:-translate-y-0.5 hover:border-[rgba(19,21,18,0.28)] ${
+                    (homeData?.ads?.length ?? 0) === 1
+                      ? "w-full min-w-full sm:min-w-0"
+                      : "min-w-[88%] sm:min-w-0"
+                  }`}
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
