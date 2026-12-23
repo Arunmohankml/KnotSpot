@@ -44,6 +44,7 @@ html {
   -webkit-tap-highlight-color: transparent;
   background-color: #f7f9f2;
   color: #131512;
+  overscroll-behavior-y: contain;
 }
 
 @media (min-width: 1024px) {
@@ -68,6 +69,7 @@ body {
 input, textarea, [contenteditable] {
   user-select: auto;
   color: #131512;
+  overscroll-behavior-y: contain;
 }
 
 a, button, label, summary, select, textarea, [role="button"], [role="tab"] {

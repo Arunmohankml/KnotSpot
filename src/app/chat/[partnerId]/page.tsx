@@ -217,6 +217,8 @@ export default function ChatDetailPage() {
       action?: string;
       board?: Array<"X" | "O" | null>;
       turn?: "X" | "O";
+      angle?: number;
+      target_is_sender?: boolean;
     }) => {
       if (data.sender_id !== partnerId) return;
       if (data.action === "invite") {
@@ -230,6 +232,17 @@ export default function ChatDetailPage() {
       } else if (data.action === "leave") {
         setXoxInvited(false);
         showToast(`${partner?.name || "Partner"} left XOX`);
+      } else if (data.action === "bottle") {
+        setBottleOpen(true);
+        setBottleResult("");
+        setBottleAngle(data.angle ?? 1440);
+        setTimeout(() => {
+          setBottleResult(
+            data.target_is_sender
+              ? `Points at ${partner?.name || "Partner"}!`
+              : "Points at You! Your turn to answer or dare."
+          );
+        }, 3000);
       }
     };
 
@@ -379,11 +392,19 @@ export default function ChatDetailPage() {
   const triggerSpinBottle = async () => {
     setPlusOpen(false);
     setBottleOpen(true);
-    const extra = 1080 + Math.floor(Math.random() * 360);
-    const nextAngle = bottleAngle + extra;
-    setBottleAngle(nextAngle);
     const targetSelf = Math.random() > 0.5;
+    const nextAngle = bottleAngle + 1440 + (targetSelf ? 0 : 180) + Math.floor(Math.random() * 40 - 20);
+    setBottleAngle(nextAngle);
     setBottleResult("");
+    fetch(`/api/chat/xox/${partnerId}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        action: "bottle",
+        angle: nextAngle,
+        target_is_sender: targetSelf,
+      }),
+    }).catch(() => {});
     setTimeout(() => {
       setBottleResult(
         targetSelf
@@ -855,6 +876,7 @@ export default function ChatDetailPage() {
                     setImageFile(f);
                     setImagePreview(URL.createObjectURL(f));
                   }
+                  e.currentTarget.value = "";
                   setPlusOpen(false);
                 }}
               />

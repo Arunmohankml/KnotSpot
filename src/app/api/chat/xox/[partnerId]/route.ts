@@ -71,6 +71,8 @@ export async function POST(
   const board = Array.isArray(body.board) ? body.board.slice(0, 9) : undefined;
   const turn = body.turn === "O" ? "O" : "X";
   const index = typeof body.index === "number" ? body.index : undefined;
+  const angle = typeof body.angle === "number" ? body.angle : undefined;
+  const target_is_sender = typeof body.target_is_sender === "boolean" ? body.target_is_sender : undefined;
 
   await triggerPusher(`chat_${partnerIdNum}`, "xox_event", {
     sender_id: user.id,
@@ -78,6 +80,8 @@ export async function POST(
     board,
     turn,
     index,
+    angle,
+    target_is_sender,
     ts: Date.now(),
   });
 
