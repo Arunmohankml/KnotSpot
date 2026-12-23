@@ -129,17 +129,12 @@ export function VoiceLounge({
                         <span className="text-[14.5px] font-extrabold text-[#131512] truncate">
                           {r.name}
                         </span>
-                        {inRoom ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#131512] text-[#c5eb52] text-[10px] font-extrabold">
-                            <span className="h-1.5 w-1.5 rounded-full bg-[#22c55e] animate-pulse" />
-                            Active
-                          </span>
-                        ) : isHot ? (
+                        {!inRoom && isHot && (
                           <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-[#c5eb52] text-[#131512] text-[10px] font-extrabold">
                             <FilledIcon name="local_fire_department" size={11} />
                             Live
                           </span>
-                        ) : null}
+                        )}
                       </div>
 
                       <div className="flex items-center gap-2 mt-1">
