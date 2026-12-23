@@ -41,12 +41,13 @@ interface ConfessionComment {
   has_account?: boolean;
   is_self?: boolean;
   can_delete: boolean;
+  _pending?: boolean;
 }
 
 export default function ConfessionDetailPage() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
-  const { authenticated, showToast, showConfirm } = useApp();
+  const { user, authenticated, showToast, showConfirm } = useApp();
   const id = params.id;
 
   const [confession, setConfession] = useState<ConfessionDetail | null>(null);
@@ -268,27 +269,53 @@ export default function ConfessionDetailPage() {
 
   const handleCommentSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!commentText.trim() || !confession) return;
+    const textToSend = commentText.trim();
+    if (!textToSend || !confession) return;
+
+    const tempId = -Date.now();
+    const optimisticComment: ConfessionComment = {
+      id: tempId,
+      content: textToSend,
+      is_anonymous: commentAnon,
+      display_name: commentAnon ? "Anonymous" : user?.profile?.name || "You",
+      display_pic: commentAnon
+        ? "https://ui-avatars.com/api/?name=A&background=2b2e29&color=c5eb52&size=128"
+        : user?.profile?.profile_pic ||
+          "https://ui-avatars.com/api/?name=U&background=2b2e29&color=c5eb52&size=128",
+      created_at: new Date().toISOString(),
+      has_account: authenticated,
+      is_self: true,
+      can_delete: false,
+      _pending: true,
+    };
+
+    setComments((prev) => [...prev, optimisticComment]);
+    setCommentText("");
     setPostingComment(true);
+
     try {
       const fp = await getFingerprint();
       const res = await fetch(`/api/confessions/${confession.id}/comment`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          content: commentText.trim(),
+          content: textToSend,
           is_anonymous: commentAnon,
           fingerprint: fp,
         }),
       });
       const data = await res.json();
       if (data.success) {
-        setCommentText("");
-        showToast("Reply posted!", "success");
         void loadDetail(true);
       } else {
+        setComments((prev) => prev.filter((c) => c.id !== tempId));
+        setCommentText(textToSend);
         showToast(data.error || "Could not post reply", "error");
       }
+    } catch {
+      setComments((prev) => prev.filter((c) => c.id !== tempId));
+      setCommentText(textToSend);
+      showToast("Could not post reply", "error");
     } finally {
       setPostingComment(false);
     }
@@ -647,7 +674,9 @@ export default function ConfessionDetailPage() {
                   {comments.map((cm) => (
                     <div
                       key={cm.id}
-                      className="ks-msg-in flex items-start gap-3 bg-white p-3.5 sm:p-4 sm:rounded-2xl sm:border sm:border-[rgba(19,21,18,0.1)]"
+                      className={`ks-msg-in flex items-start gap-3 bg-white p-3.5 sm:p-4 sm:rounded-2xl sm:border sm:border-[rgba(19,21,18,0.1)] transition-opacity duration-200 ${
+                        cm._pending ? "opacity-55" : "opacity-100"
+                      }`}
                     >
                       <button
                         type="button"
