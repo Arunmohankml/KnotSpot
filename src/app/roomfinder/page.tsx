@@ -1111,7 +1111,7 @@ export default function RoomFinderPage() {
                 </div>
                 <div>
                   <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#555d4e] mb-1">
-                    Spots Needed *
+                    Roomies Needed *
                   </label>
                   <div className="flex h-11 items-center justify-between rounded-xl border border-[rgba(19,21,18,0.14)] bg-[#f7f9f2] px-2">
                     <button
