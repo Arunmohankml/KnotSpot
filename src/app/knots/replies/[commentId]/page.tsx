@@ -37,8 +37,8 @@ export default function KnotRepliesPage() {
   const [replyText, setReplyText] = useState("");
   const [posting, setPosting] = useState(false);
 
-  const loadReplies = useCallback(async () => {
-    setLoading(true);
+  const loadReplies = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const res = await fetch(`/api/knots/comments/${params.commentId}/replies`, {
         cache: "no-store",
@@ -49,7 +49,7 @@ export default function KnotRepliesPage() {
         setReplies(data.data || []);
       }
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, [params.commentId]);
 
@@ -76,7 +76,7 @@ export default function KnotRepliesPage() {
       if (data.success) {
         setReplyText("");
         showToast("Reply added!", "success");
-        void loadReplies();
+        void loadReplies(true);
       } else {
         showToast(data.error || "Failed to post reply", "error");
       }

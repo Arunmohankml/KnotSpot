@@ -74,8 +74,8 @@ export default function ConfessionDetailPage() {
   const [reporting, setReporting] = useState(false);
   const [lightbox, setLightbox] = useState(false);
 
-  const loadDetail = useCallback(async () => {
-    setLoading(true);
+  const loadDetail = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const res = await fetch(`/api/confessions/${id}`, { cache: "no-store" });
       const data = await res.json();
@@ -86,7 +86,7 @@ export default function ConfessionDetailPage() {
         setConfession(null);
       }
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, [id]);
 
@@ -147,7 +147,7 @@ export default function ConfessionDetailPage() {
       if (data.success) {
         setCommentText("");
         showToast("Reply posted!", "success");
-        void loadDetail();
+        void loadDetail(true);
       } else {
         showToast(data.error || "Could not post reply", "error");
       }
@@ -469,8 +469,14 @@ export default function ConfessionDetailPage() {
                   aria-label="Send reply"
                   className="ks-btn-primary inline-flex h-10 w-10 sm:w-auto sm:px-4 shrink-0 items-center justify-center gap-1.5 text-xs font-extrabold disabled:opacity-50"
                 >
-                  <FilledIcon name="send" size={17} />
-                  <span className="hidden sm:inline">Reply</span>
+                  {postingComment ? (
+                    <span className="h-4 w-4 animate-spin rounded-full border-2 border-[#131512] border-t-transparent" />
+                  ) : (
+                    <FilledIcon name="send" size={17} />
+                  )}
+                  <span className="hidden sm:inline">
+                    {postingComment ? "Sending..." : "Reply"}
+                  </span>
                 </button>
               </form>
             </div>

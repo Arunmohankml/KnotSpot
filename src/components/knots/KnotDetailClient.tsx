@@ -46,6 +46,7 @@ export function KnotDetailClient({ postId }: { postId: string }) {
 
   const [replyTargetId, setReplyTargetId] = useState<number | null>(null);
   const [replyText, setReplyText] = useState("");
+  const [postingReply, setPostingReply] = useState(false);
   const [editingCommentId, setEditingCommentId] = useState<number | null>(null);
   const [editingText, setEditingText] = useState("");
 
@@ -60,10 +61,10 @@ export function KnotDetailClient({ postId }: { postId: string }) {
   const [lightboxSrc, setLightboxSrc] = useState<string | null>(null);
 
   const loadThread = useCallback(
-    async (p = page) => {
-      const append = p > 1;
+    async (p = page, silent = false) => {
+      const append = p > 1 && !silent;
       if (append) setLoadingMore(true);
-      else setLoading(true);
+      else if (!silent) setLoading(true);
       try {
         const res = await fetch(`/api/knots/${postId}?page=${p}`, { cache: "no-store" });
         const data = await res.json();
@@ -80,7 +81,7 @@ export function KnotDetailClient({ postId }: { postId: string }) {
           setPost(null);
         }
       } finally {
-        setLoading(false);
+        if (!silent) setLoading(false);
         setLoadingMore(false);
       }
     },
@@ -140,7 +141,7 @@ export function KnotDetailClient({ postId }: { postId: string }) {
       if (data.success) {
         setNewComment("");
         showToast("Comment posted!");
-        void loadThread(1);
+        void loadThread(1, true);
         setPage(1);
       } else {
         showToast(data.error || "Failed to comment");
@@ -155,20 +156,26 @@ export function KnotDetailClient({ postId }: { postId: string }) {
       router.push(`/login?next=/knots/${postId}`);
       return;
     }
-    if (!replyText.trim()) return;
-    const res = await fetch(`/api/knots/${postId}/comments`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ content: replyText.trim(), parent_id: parentId }),
-    });
-    const data = await res.json();
-    if (data.success) {
-      setReplyTargetId(null);
-      setReplyText("");
-      showToast("Reply posted!");
-      void loadThread(page);
-    } else {
-      showToast(data.error || "Failed to reply");
+    if (!replyText.trim() || postingReply) return;
+    setPostingReply(true);
+    try {
+      const res = await fetch(`/api/knots/${postId}/comments`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ content: replyText.trim(), parent_id: parentId }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setReplyTargetId(null);
+        setReplyText("");
+        setExpandedReplyIds((prev) => ({ ...prev, [parentId]: true }));
+        showToast("Reply posted!");
+        void loadThread(page, true);
+      } else {
+        showToast(data.error || "Failed to reply");
+      }
+    } finally {
+      setPostingReply(false);
     }
   };
 
@@ -180,7 +187,7 @@ export function KnotDetailClient({ postId }: { postId: string }) {
     const res = await fetch(`/api/knots/comments/${commentId}/like`, { method: "POST" });
     const data = await res.json();
     if (data.success) {
-      void loadThread(page);
+      void loadThread(page, true);
     }
   };
 
@@ -196,7 +203,7 @@ export function KnotDetailClient({ postId }: { postId: string }) {
       setEditingCommentId(null);
       setEditingText("");
       showToast("Comment updated!");
-      void loadThread(page);
+      void loadThread(page, true);
     } else {
       showToast(data.error || "Update failed");
     }
@@ -219,7 +226,7 @@ export function KnotDetailClient({ postId }: { postId: string }) {
     const data = await res.json();
     if (data.success) {
       showToast("Comment deleted.");
-      void loadThread(page);
+      void loadThread(page, true);
     } else {
       showToast(data.error || "Delete failed");
     }
@@ -428,10 +435,14 @@ export function KnotDetailClient({ postId }: { postId: string }) {
               />
               <button
                 type="button"
+                disabled={postingReply || !replyText.trim()}
                 onClick={() => handleSubmitReply(node.id)}
-                className="rounded-xl bg-[#c5eb52] px-3.5 text-xs font-extrabold text-[#131512] cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#c5eb52] px-3.5 text-xs font-extrabold text-[#131512] cursor-pointer disabled:opacity-50"
               >
-                Post
+                {postingReply && (
+                  <span className="h-3 w-3 animate-spin rounded-full border-2 border-[#131512] border-t-transparent" />
+                )}
+                {postingReply ? "Posting..." : "Post"}
               </button>
             </div>
           )}
@@ -670,7 +681,11 @@ export function KnotDetailClient({ postId }: { postId: string }) {
                   disabled={postingComment || !newComment.trim()}
                   className="ks-btn-primary inline-flex items-center gap-1.5 px-5 py-2 text-xs font-extrabold disabled:opacity-50"
                 >
-                  <FilledIcon name="send" size={15} />
+                  {postingComment ? (
+                    <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-[#131512] border-t-transparent" />
+                  ) : (
+                    <FilledIcon name="send" size={15} />
+                  )}
                   {postingComment ? "Posting..." : "Post Comment"}
                 </button>
               </div>
