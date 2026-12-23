@@ -20,6 +20,7 @@ import {
 } from "@/lib/db/schema";
 import { and, asc, eq, inArray, or } from "drizzle-orm";
 import { formatCampusDisplay, getCampusNamesByOrg } from "@/lib/campus-config";
+import { parseProfilePrompts } from "@/lib/profile-visuals";
 import { calculateIntelligentMatch, getDailyMatchRemaining } from "@/lib/matching";
 
 export async function GET() {
@@ -197,6 +198,7 @@ export async function GET() {
       native_place: chosen.nativePlace,
       looking_for: chosen.lookingFor,
       bio: chosen.bio,
+      prompts: parseProfilePrompts(chosen.prompts),
       is_face_verified: chosen.isFaceVerified,
       photos: allPhotos,
       interest_tags_list: parseTags(chosen.interestTags),
