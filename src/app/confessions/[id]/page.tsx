@@ -26,6 +26,7 @@ interface ConfessionDetail {
   created_at: string;
   author_email?: string;
   is_owner: boolean;
+  has_account?: boolean;
   can_delete: boolean;
   can_story: boolean;
 }
@@ -37,6 +38,8 @@ interface ConfessionComment {
   display_name: string;
   display_pic: string;
   created_at: string;
+  has_account?: boolean;
+  is_self?: boolean;
   can_delete: boolean;
 }
 
@@ -74,6 +77,44 @@ export default function ConfessionDetailPage() {
 
   const [reportOpen, setReportOpen] = useState(false);
   const [reactionMenuOpen, setReactionMenuOpen] = useState(false);
+  const [anonTarget, setAnonTarget] = useState<{
+    type: "confession" | "comment";
+    targetId: number;
+    hasAccount: boolean;
+    isSelf: boolean;
+    name: string;
+    pic: string;
+  } | null>(null);
+  const [startingAnonChat, setStartingAnonChat] = useState(false);
+
+  const handleStartAnonChat = async () => {
+    if (!anonTarget) return;
+    if (!authenticated) {
+      router.push(`/login?next=/confessions/${id}`);
+      return;
+    }
+    setStartingAnonChat(true);
+    try {
+      const payload =
+        anonTarget.type === "comment"
+          ? { comment_id: anonTarget.targetId }
+          : { confession_id: anonTarget.targetId };
+      const res = await fetch("/api/chat/anon/start", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (data.success && data.chat_url) {
+        setAnonTarget(null);
+        router.push(data.chat_url);
+      } else {
+        showToast(data.error || "Could not start anonymous chat", "error");
+      }
+    } finally {
+      setStartingAnonChat(false);
+    }
+  };
 
   const handleDetailReact = async (reactionKey: "heart" | "skull" | "eyes" | "cry") => {
     if (!confession) return;
@@ -398,12 +439,28 @@ export default function ConfessionDetailPage() {
             <article className="border-y border-x-0 sm:border border-[rgba(19,21,18,0.11)] sm:rounded-[24px] bg-white px-3 py-4 sm:p-6">
               <div className="mb-4 flex items-start justify-between gap-3">
                 <div className="flex items-center gap-3">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={confession.display_pic}
-                    alt={confession.display_name}
-                    className="h-11 w-11 rounded-full border border-[rgba(19,21,18,0.14)] object-cover"
-                  />
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setAnonTarget({
+                        type: "confession",
+                        targetId: confession.id,
+                        hasAccount: Boolean(confession.has_account),
+                        isSelf: Boolean(confession.is_owner),
+                        name: confession.display_name,
+                        pic: confession.display_pic,
+                      })
+                    }
+                    title="Tap for options"
+                    className="rounded-full transition hover:scale-105 active:scale-95 cursor-pointer shrink-0"
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={confession.display_pic}
+                      alt={confession.display_name}
+                      className="h-11 w-11 rounded-full border border-[rgba(19,21,18,0.14)] object-cover"
+                    />
+                  </button>
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="text-base font-extrabold text-[#131512]">
@@ -592,12 +649,28 @@ export default function ConfessionDetailPage() {
                       key={cm.id}
                       className="ks-msg-in flex items-start gap-3 bg-white p-3.5 sm:p-4 sm:rounded-2xl sm:border sm:border-[rgba(19,21,18,0.1)]"
                     >
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={cm.display_pic}
-                        alt={cm.display_name}
-                        className="h-9 w-9 rounded-full border border-[rgba(19,21,18,0.14)] object-cover shrink-0"
-                      />
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setAnonTarget({
+                            type: "comment",
+                            targetId: cm.id,
+                            hasAccount: Boolean(cm.has_account),
+                            isSelf: Boolean(cm.is_self),
+                            name: cm.display_name,
+                            pic: cm.display_pic,
+                          })
+                        }
+                        title="Tap for options"
+                        className="rounded-full transition hover:scale-105 active:scale-95 cursor-pointer shrink-0"
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={cm.display_pic}
+                          alt={cm.display_name}
+                          className="h-9 w-9 rounded-full border border-[rgba(19,21,18,0.14)] object-cover"
+                        />
+                      </button>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-xs font-extrabold text-[#131512]">
@@ -785,6 +858,69 @@ export default function ConfessionDetailPage() {
             alt="Confession preview"
             className="max-h-[90vh] max-w-full rounded-2xl object-contain"
           />
+        </div>
+      )}
+
+      {/* Anonymous PFP Action Modal */}
+      {anonTarget && (
+        <div
+          className="fixed inset-0 z-[10050] flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-sm p-0 sm:p-4"
+          onClick={() => setAnonTarget(null)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="animate-pop-in w-full max-w-sm rounded-t-[24px] sm:rounded-[24px] bg-white p-5 border border-[rgba(19,21,18,0.12)] shadow-2xl space-y-4"
+          >
+            <div className="flex items-center gap-3">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={anonTarget.pic}
+                alt={anonTarget.name}
+                className="h-12 w-12 rounded-full border border-[rgba(19,21,18,0.14)] object-cover"
+              />
+              <div>
+                <h3 className="text-base font-extrabold text-[#131512]">
+                  {anonTarget.name}
+                </h3>
+                <p className="text-xs font-medium text-[#555d4e]">
+                  {anonTarget.type === "comment" ? "Reply Author" : "Confession Author"}
+                </p>
+              </div>
+            </div>
+
+            {anonTarget.isSelf ? (
+              <div className="rounded-2xl bg-[#f7f9f2] p-3.5 text-xs font-semibold text-[#555d4e]">
+                This is your own {anonTarget.type === "comment" ? "reply" : "confession"}.
+              </div>
+            ) : !anonTarget.hasAccount ? (
+              <div className="rounded-2xl border border-[#fde68a] bg-[#fffbeb] p-3.5 text-xs font-semibold text-[#92400e]">
+                This person posted without signing in to an account, so private messaging isn&apos;t available.
+              </div>
+            ) : (
+              <>
+                <p className="text-xs font-medium text-[#555d4e]">
+                  Start a private anonymous chat. Both identities stay hidden unless you manually reveal yourself.
+                </p>
+                <button
+                  type="button"
+                  disabled={startingAnonChat}
+                  onClick={handleStartAnonChat}
+                  className="ks-btn-primary w-full py-3 text-sm font-extrabold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                >
+                  <FilledIcon name="chat_bubble" size={18} />
+                  {startingAnonChat ? "Opening chat..." : "Message Anonymously"}
+                </button>
+              </>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setAnonTarget(null)}
+              className="w-full rounded-xl bg-[#eff4e4] py-2.5 text-xs font-extrabold text-[#131512] cursor-pointer"
+            >
+              Close
+            </button>
+          </div>
         </div>
       )}
     </AppShell>

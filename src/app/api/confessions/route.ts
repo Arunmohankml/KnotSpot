@@ -155,6 +155,8 @@ export async function GET(req: NextRequest) {
         reactions,
         created_at: c.createdAt.toISOString(),
         author_email: user?.isAdmin && u ? u.email : undefined,
+        is_owner: Boolean(user && c.userId === user.id),
+        has_account: Boolean(c.userId),
         can_edit: Boolean(user && (c.userId === user.id || user.isModerator)),
       };
     }),

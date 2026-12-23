@@ -21,11 +21,13 @@ interface ChatMessage {
 }
 
 interface PartnerInfo {
-  id: number;
+  id: number | null;
   name: string;
   profile_pic: string;
   campus_display: string;
   is_face_verified: boolean;
+  is_revealed?: boolean;
+  i_revealed?: boolean;
 }
 
 function getDateLabel(iso: string): string {
@@ -41,7 +43,13 @@ export default function ChatDetailPage() {
   const params = useParams<{ partnerId: string }>();
   const searchParams = useSearchParams();
   const router = useRouter();
-  const partnerId = Number(params.partnerId);
+  const rawPartnerId = String(params.partnerId || "");
+  const isAnonChat = rawPartnerId.startsWith("anon-");
+  const anonConvId = isAnonChat ? Number(rawPartnerId.slice(5)) : 0;
+  const partnerId = isAnonChat ? 0 : Number(rawPartnerId);
+  const chatApiBase = isAnonChat
+    ? `/api/chat/anon/${anonConvId}`
+    : `/api/chat/${partnerId}`;
 
   const {
     user,
@@ -121,10 +129,10 @@ export default function ChatDetailPage() {
 
   const loadChat = useCallback(async () => {
     try {
-      const res = await fetch(`/api/chat/${partnerId}?limit=20`);
+      const res = await fetch(`${chatApiBase}?limit=20`);
       const data = await res.json();
       if (!data.success) {
-        router.replace("/connections");
+        router.replace(isAnonChat ? "/chats" : "/connections");
         return;
       }
       setPartner(data.partner);
@@ -139,7 +147,7 @@ export default function ChatDetailPage() {
     } finally {
       setLoading(false);
     }
-  }, [partnerId, router, scrollToBottom]);
+  }, [chatApiBase, isAnonChat, router, scrollToBottom]);
 
   const loadOlderMessages = useCallback(async () => {
     if (!hasMore || loadingOlder || messages.length === 0) return;
@@ -149,7 +157,7 @@ export default function ChatDetailPage() {
     const prevTop = el?.scrollTop || 0;
     setLoadingOlder(true);
     try {
-      const res = await fetch(`/api/chat/${partnerId}?before=${oldestId}&limit=20`);
+      const res = await fetch(`${chatApiBase}?before=${oldestId}&limit=20`);
       const data = await res.json();
       if (data.success) {
         const older: ChatMessage[] = data.messages || [];
@@ -192,17 +200,50 @@ export default function ChatDetailPage() {
 
   useEffect(() => {
     loadChat();
-    checkAndShowWarning(
-      "chat_warning",
-      "Stay Safe!",
-      "Be respectful, never share financial info or sensitive personal details, and report any inappropriate behavior immediately.",
-      "Got it"
-    );
-  }, [loadChat, checkAndShowWarning]);
+    if (isAnonChat) {
+      checkAndShowWarning(
+        "anon_chat_warning",
+        "Anonymous Chat Guidelines",
+        "Both identities are hidden here. Be respectful, kind, and stay safe — never harass anyone or share personal info unless you choose to reveal yourself.",
+        "I Understand"
+      );
+    } else {
+      checkAndShowWarning(
+        "chat_warning",
+        "Stay Safe!",
+        "Be respectful, never share financial info or sensitive personal details, and report any inappropriate behavior immediately.",
+        "Got it"
+      );
+    }
+  }, [loadChat, isAnonChat, checkAndShowWarning]);
 
   // Pusher subscriptions (incoming messages, deletions, partner typing)
   useEffect(() => {
-    if (!pusher || !user?.id || !partnerId) return;
+    if (!pusher || !user?.id) return;
+
+    if (isAnonChat && anonConvId) {
+      const anonCh = pusher.subscribe(`anon-chat-${anonConvId}`);
+      const onAnonMsg = (data: { message?: ChatMessage }) => {
+        const msg = data?.message;
+        if (!msg) return;
+        setMessages((prev) =>
+          prev.some((m) => m.id === msg.id) ? prev : [...prev, { ...msg, is_mine: false }]
+        );
+        scrollToBottom();
+      };
+      const onRevealed = () => {
+        void loadChat();
+      };
+      anonCh.bind("new-message", onAnonMsg);
+      anonCh.bind("partner-revealed", onRevealed);
+      return () => {
+        anonCh.unbind("new-message", onAnonMsg);
+        anonCh.unbind("partner-revealed", onRevealed);
+        pusher.unsubscribe(`anon-chat-${anonConvId}`);
+      };
+    }
+
+    if (!partnerId) return;
 
     const myCh = pusher.channel(`chat_${user.id}`);
     const partnerCh = pusher.subscribe(`chat_${partnerId}`);
@@ -293,7 +334,7 @@ export default function ChatDetailPage() {
       partnerCh.unbind("typing", onTyping);
       pusher.unsubscribe(`chat_${partnerId}`);
     };
-  }, [pusher, user?.id, partnerId, scrollToBottom, setUnreadCount]);
+  }, [pusher, user?.id, partnerId, isAnonChat, anonConvId, loadChat, scrollToBottom, setUnreadCount]);
 
   // Fallback polling every 6s for deletions & sync
   useEffect(() => {
@@ -301,9 +342,10 @@ export default function ChatDetailPage() {
       try {
         const realMsgs = messages.filter((m) => m.id > 0);
         const lastId = realMsgs.length > 0 ? realMsgs[realMsgs.length - 1].id : 0;
-        const res = await fetch(`/api/chat/${partnerId}?after=${lastId}&sync=1`);
+        const res = await fetch(`${chatApiBase}?after=${lastId}&sync=1`);
         const data = await res.json();
         if (!data.success) return;
+        if (isAnonChat && data.partner) setPartner(data.partner);
         const incoming: ChatMessage[] = data.messages || [];
         const allIdSet = data.all_ids ? new Set<number>(data.all_ids) : null;
         setMessages((prev) => {
@@ -320,7 +362,7 @@ export default function ChatDetailPage() {
       }
     }, 6000);
     return () => clearInterval(id);
-  }, [partnerId, messages]);
+  }, [chatApiBase, isAnonChat, messages]);
 
   const sendMessage = async (overrideText?: string) => {
     const bodyText = (overrideText ?? text).trim();
@@ -368,9 +410,9 @@ export default function ChatDetailPage() {
         fd.append("text", bodyText);
         if (currentReply) fd.append("parent_id", String(currentReply.id));
         fd.append("image", currentImageFile);
-        res = await fetch(`/api/chat/${partnerId}`, { method: "POST", body: fd });
+        res = await fetch(chatApiBase, { method: "POST", body: fd });
       } else {
-        res = await fetch(`/api/chat/${partnerId}`, {
+        res = await fetch(chatApiBase, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -669,60 +711,119 @@ export default function ChatDetailPage() {
           >
             <FilledIcon name="arrow_back" size={20} />
           </Link>
-          {partner && (
-            <Link
-              href={`/profile/${partner.id}`}
-              className="flex items-center gap-2.5 min-w-0 no-underline"
-            >
-              <img
-                src={partner.profile_pic}
-                alt={partner.name}
-                className="w-10 h-10 rounded-full object-cover shrink-0 border border-[rgba(19,21,18,0.12)]"
-              />
-              <div className="min-w-0">
-                <div className="flex items-center gap-1">
-                  <span className="text-[15px] font-extrabold text-[#131512] truncate">
-                    {partner.name}
-                  </span>
-                  {partner.is_face_verified && (
-                    <FilledIcon name="verified" size={15} className="text-[#466109]" />
-                  )}
-                </div>
-                <div className="text-[11px] font-semibold text-[#555d4e] truncate">
-                  {partnerTyping ? (
-                    <span className="text-[#466109] font-extrabold">typing...</span>
-                  ) : (
-                    partner.campus_display || "Connected"
-                  )}
+          {partner &&
+            (isAnonChat && !partner.is_revealed ? (
+              <div className="flex items-center gap-2.5 min-w-0">
+                <img
+                  src={partner.profile_pic}
+                  alt={partner.name}
+                  className="w-10 h-10 rounded-full object-cover shrink-0 border border-[rgba(19,21,18,0.12)]"
+                />
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[15px] font-extrabold text-[#131512] truncate">
+                      {partner.name}
+                    </span>
+                    <span className="px-1.5 py-0.5 rounded-full bg-[#131512] text-[#c5eb52] text-[9.5px] font-extrabold">
+                      Anon
+                    </span>
+                  </div>
+                  <div className="text-[11px] font-semibold text-[#555d4e] truncate">
+                    Identity hidden
+                  </div>
                 </div>
               </div>
-            </Link>
-          )}
+            ) : (
+              <Link
+                href={`/profile/${partner.id}`}
+                className="flex items-center gap-2.5 min-w-0 no-underline"
+              >
+                <img
+                  src={partner.profile_pic}
+                  alt={partner.name}
+                  className="w-10 h-10 rounded-full object-cover shrink-0 border border-[rgba(19,21,18,0.12)]"
+                />
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1">
+                    <span className="text-[15px] font-extrabold text-[#131512] truncate">
+                      {partner.name}
+                    </span>
+                    {partner.is_face_verified && (
+                      <FilledIcon name="verified" size={15} className="text-[#466109]" />
+                    )}
+                  </div>
+                  <div className="text-[11px] font-semibold text-[#555d4e] truncate">
+                    {partnerTyping ? (
+                      <span className="text-[#466109] font-extrabold">typing...</span>
+                    ) : (
+                      partner.campus_display || "Connected"
+                    )}
+                  </div>
+                </div>
+              </Link>
+            ))}
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={handleDailySpark}
-            title={sparkedToday ? "Today's spark already given" : "Send Daily Spark"}
-            className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-[12px] font-extrabold cursor-pointer transition-all ${
-              sparkedToday
-                ? "bg-[#e8f0d6] text-[#131512]"
-                : "bg-[#c5eb52] text-[#131512]"
-            }`}
-          >
-            <FilledIcon name="bolt" size={16} />
-            {streak > 0 && <span>{streak}</span>}
-          </button>
+          {isAnonChat ? (
+            partner?.i_revealed ? (
+              <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#e8f0d6] text-[#466109] text-[11.5px] font-extrabold">
+                <FilledIcon name="verified" size={14} />
+                Revealed
+              </span>
+            ) : (
+              <button
+                type="button"
+                onClick={async () => {
+                  const ok = await showConfirm(
+                    "Once you reveal yourself, they will see your real name, photo, and profile. They will still stay anonymous unless they also reveal themselves.",
+                    "Reveal Yourself?",
+                    "Reveal"
+                  );
+                  if (!ok) return;
+                  const res = await fetch(`/api/chat/anon/${anonConvId}/reveal`, {
+                    method: "POST",
+                  });
+                  const d = await res.json();
+                  if (d.success) {
+                    setPartner((prev) => (prev ? { ...prev, i_revealed: true } : prev));
+                    showToast("You revealed your identity!");
+                  } else {
+                    showToast(d.error || "Could not reveal");
+                  }
+                }}
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#c5eb52] text-[#131512] text-[11.5px] font-extrabold cursor-pointer active:scale-95 transition"
+              >
+                <FilledIcon name="visibility" size={15} />
+                Reveal Yourself
+              </button>
+            )
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={handleDailySpark}
+                title={sparkedToday ? "Today's spark already given" : "Send Daily Spark"}
+                className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-[12px] font-extrabold cursor-pointer transition-all ${
+                  sparkedToday
+                    ? "bg-[#e8f0d6] text-[#131512]"
+                    : "bg-[#c5eb52] text-[#131512]"
+                }`}
+              >
+                <FilledIcon name="bolt" size={16} />
+                {streak > 0 && <span>{streak}</span>}
+              </button>
 
-          <button
-            type="button"
-            onClick={() => setReportOpen(true)}
-            className="w-9 h-9 rounded-full bg-[#fdecec] text-[#d9383a] flex items-center justify-center cursor-pointer"
-            title="Report user"
-          >
-            <FilledIcon name="flag" size={18} />
-          </button>
+              <button
+                type="button"
+                onClick={() => setReportOpen(true)}
+                className="w-9 h-9 rounded-full bg-[#fdecec] text-[#d9383a] flex items-center justify-center cursor-pointer"
+                title="Report user"
+              >
+                <FilledIcon name="flag" size={18} />
+              </button>
+            </>
+          )}
         </div>
       </header>
 

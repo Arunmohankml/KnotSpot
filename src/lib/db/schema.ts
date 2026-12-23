@@ -630,3 +630,25 @@ export const homeKnotEngagementNotice = pgTable("home_knotengagementnotice", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   postId: bigint("post_id", { mode: "number" }).notNull(),
 });
+
+export const homeAnonConversation = pgTable("home_anon_conversation", {
+  id: bigserial("id", { mode: "number" }).primaryKey(),
+  user1Id: integer("user1_id").notNull(),
+  user2Id: integer("user2_id").notNull(),
+  sourceType: varchar("source_type", { length: 30 }).notNull().default("confession"),
+  sourceId: bigint("source_id", { mode: "number" }),
+  user1Revealed: boolean("user1_revealed").notNull().default(false),
+  user2Revealed: boolean("user2_revealed").notNull().default(false),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const homeAnonMessage = pgTable("home_anon_message", {
+  id: bigserial("id", { mode: "number" }).primaryKey(),
+  conversationId: bigint("conversation_id", { mode: "number" }).notNull(),
+  senderId: integer("sender_id").notNull(),
+  text: text("text").notNull().default(""),
+  image: varchar("image", { length: 500 }),
+  isRead: boolean("is_read").notNull().default(false),
+  timestamp: timestamp("timestamp", { withTimezone: true }).notNull().defaultNow(),
+});

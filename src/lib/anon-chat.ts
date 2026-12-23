@@ -1,0 +1,40 @@
+import { pool } from "@/lib/db";
+
+let anonTablesReady: Promise<void> | null = null;
+
+export function ensureAnonChatTables(): Promise<void> {
+  if (!anonTablesReady) {
+    anonTablesReady = (async () => {
+      await pool.query(`
+        CREATE TABLE IF NOT EXISTS home_anon_conversation (
+          id BIGSERIAL PRIMARY KEY,
+          user1_id INTEGER NOT NULL,
+          user2_id INTEGER NOT NULL,
+          source_type VARCHAR(30) NOT NULL DEFAULT 'confession',
+          source_id BIGINT,
+          user1_revealed BOOLEAN NOT NULL DEFAULT FALSE,
+          user2_revealed BOOLEAN NOT NULL DEFAULT FALSE,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+          updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        );
+        CREATE UNIQUE INDEX IF NOT EXISTS idx_home_anon_conv_pair
+          ON home_anon_conversation (user1_id, user2_id);
+        CREATE TABLE IF NOT EXISTS home_anon_message (
+          id BIGSERIAL PRIMARY KEY,
+          conversation_id BIGINT NOT NULL REFERENCES home_anon_conversation(id) ON DELETE CASCADE,
+          sender_id INTEGER NOT NULL,
+          text TEXT NOT NULL DEFAULT '',
+          image VARCHAR(500),
+          is_read BOOLEAN NOT NULL DEFAULT FALSE,
+          timestamp TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        );
+        CREATE INDEX IF NOT EXISTS idx_home_anon_msg_conv
+          ON home_anon_message (conversation_id, id DESC);
+      `);
+    })().catch((err) => {
+      anonTablesReady = null;
+      throw err;
+    });
+  }
+  return anonTablesReady;
+}

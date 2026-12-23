@@ -30,6 +30,8 @@ interface ConfessionItem {
   reactions?: { heart: number; skull: number; eyes: number; cry: number };
   created_at: string;
   author_email?: string;
+  is_owner?: boolean;
+  has_account?: boolean;
   can_edit: boolean;
 }
 
@@ -68,6 +70,39 @@ function ConfessionsInner() {
   const [knotsPrompt, setKnotsPrompt] = useState<KnotsSuggestionResult | null>(null);
   const [lightboxSrc, setLightboxSrc] = useState<string | null>(null);
   const [openReactionId, setOpenReactionId] = useState<number | null>(null);
+  const [anonTarget, setAnonTarget] = useState<{
+    confessionId: number;
+    hasAccount: boolean;
+    isSelf: boolean;
+    name: string;
+    pic: string;
+  } | null>(null);
+  const [startingAnonChat, setStartingAnonChat] = useState(false);
+
+  const handleStartAnonChat = async () => {
+    if (!anonTarget) return;
+    if (!authenticated) {
+      router.push("/login?next=/confessions");
+      return;
+    }
+    setStartingAnonChat(true);
+    try {
+      const res = await fetch("/api/chat/anon/start", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ confession_id: anonTarget.confessionId }),
+      });
+      const data = await res.json();
+      if (data.success && data.chat_url) {
+        setAnonTarget(null);
+        router.push(data.chat_url);
+      } else {
+        showToast(data.error || "Could not start anonymous chat");
+      }
+    } finally {
+      setStartingAnonChat(false);
+    }
+  };
 
   const orgOptions = [
     { value: "", label: "All Campuses" },
@@ -552,12 +587,27 @@ function ConfessionsInner() {
                   >
                     <div className="mb-3 flex items-start justify-between gap-3">
                       <div className="flex items-center gap-3">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={item.display_pic}
-                          alt={item.display_name}
-                          className="h-10 w-10 rounded-full border border-[rgba(19,21,18,0.14)] object-cover"
-                        />
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setAnonTarget({
+                              confessionId: item.id,
+                              hasAccount: Boolean(item.has_account),
+                              isSelf: Boolean(item.is_owner),
+                              name: item.display_name,
+                              pic: item.display_pic,
+                            })
+                          }
+                          title="Tap for options"
+                          className="rounded-full transition hover:scale-105 active:scale-95 cursor-pointer shrink-0"
+                        >
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={item.display_pic}
+                            alt={item.display_name}
+                            className="h-10 w-10 rounded-full border border-[rgba(19,21,18,0.14)] object-cover"
+                          />
+                        </button>
                         <div>
                           <div className="flex flex-wrap items-center gap-1.5">
                             <span className="text-sm font-extrabold text-[#131512]">
@@ -779,6 +829,69 @@ function ConfessionsInner() {
             alt="Full preview"
             className="max-h-[88vh] max-w-full rounded-2xl object-contain"
           />
+        </div>
+      )}
+
+      {/* Anonymous PFP Action Modal */}
+      {anonTarget && (
+        <div
+          className="fixed inset-0 z-[10000] flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-sm p-0 sm:p-4"
+          onClick={() => setAnonTarget(null)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="animate-pop-in w-full max-w-sm rounded-t-[24px] sm:rounded-[24px] bg-white p-5 border border-[rgba(19,21,18,0.12)] shadow-2xl space-y-4"
+          >
+            <div className="flex items-center gap-3">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={anonTarget.pic}
+                alt={anonTarget.name}
+                className="h-12 w-12 rounded-full border border-[rgba(19,21,18,0.14)] object-cover"
+              />
+              <div>
+                <h3 className="text-base font-extrabold text-[#131512]">
+                  {anonTarget.name}
+                </h3>
+                <p className="text-xs font-medium text-[#555d4e]">
+                  Confession Author
+                </p>
+              </div>
+            </div>
+
+            {anonTarget.isSelf ? (
+              <div className="rounded-2xl bg-[#f7f9f2] p-3.5 text-xs font-semibold text-[#555d4e]">
+                This is your own confession.
+              </div>
+            ) : !anonTarget.hasAccount ? (
+              <div className="rounded-2xl border border-[#fde68a] bg-[#fffbeb] p-3.5 text-xs font-semibold text-[#92400e]">
+                This person posted without signing in to an account, so private messaging isn&apos;t available.
+              </div>
+            ) : (
+              <>
+                <p className="text-xs font-medium text-[#555d4e]">
+                  Start a private anonymous chat. Both identities stay hidden unless you manually reveal yourself.
+                </p>
+                <button
+                  type="button"
+                  disabled={startingAnonChat}
+                  onClick={handleStartAnonChat}
+                  className="ks-btn-primary w-full py-3 text-sm font-extrabold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                >
+                  <FilledIcon name="chat_bubble" size={18} />
+                  {startingAnonChat ? "Opening chat..." : "Message Anonymously"}
+                </button>
+              </>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setAnonTarget(null)}
+              className="w-full rounded-xl bg-[#eff4e4] py-2.5 text-xs font-extrabold text-[#131512] cursor-pointer"
+            >
+              Close
+            </button>
+          </div>
         </div>
       )}
       {/* Knots Redirect Suggestion Modal */}

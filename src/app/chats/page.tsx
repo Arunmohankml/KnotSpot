@@ -11,7 +11,9 @@ import { useApp } from "@/components/providers/AppProvider";
 import { getCached, setCached } from "@/lib/swr-cache";
 
 interface ChatSummary {
-  partner_id: number;
+  partner_id: number | string;
+  is_anonymous_chat?: boolean;
+  is_revealed?: boolean;
   name: string;
   profile_pic: string;
   is_face_verified: boolean;
@@ -165,7 +167,7 @@ function ChatListInner() {
     return () => observer.disconnect();
   }, [tab, hasMoreChats, loadingChats, loadingMoreChats, chats.length, loadChatsPage]);
 
-  const handleDeleteChat = async (partnerId: number, name: string) => {
+  const handleDeleteChat = async (partnerId: number | string, name: string) => {
     const ok = await showConfirm(
       `Clear your chat history with ${name}?`,
       "Delete Chat",
@@ -173,7 +175,10 @@ function ChatListInner() {
       "Cancel"
     );
     if (!ok) return;
-    const res = await fetch(`/api/chat/delete/${partnerId}`, { method: "POST" });
+    const isAnon = String(partnerId).startsWith("anon-");
+    const res = isAnon
+      ? await fetch(`/api/chat/anon/${String(partnerId).slice(5)}`, { method: "DELETE" })
+      : await fetch(`/api/chat/delete/${partnerId}`, { method: "POST" });
     const data = await res.json();
     if (data.success) {
       showToast("Chat deleted");
@@ -307,6 +312,11 @@ function ChatListInner() {
                           <span className="text-[15px] font-extrabold text-[#131512] truncate">
                             {c.name}
                           </span>
+                          {c.is_anonymous_chat && !c.is_revealed && (
+                            <span className="px-1.5 py-0.5 rounded-full bg-[#131512] text-[#c5eb52] text-[9.5px] font-extrabold shrink-0">
+                              Anon
+                            </span>
+                          )}
                           {c.is_face_verified && (
                             <FilledIcon
                               name="verified"

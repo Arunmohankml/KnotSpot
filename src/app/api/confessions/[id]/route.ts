@@ -120,6 +120,7 @@ export async function GET(
       created_at: confession.createdAt.toISOString(),
       author_email: user?.isAdmin && cUser ? cUser.email : undefined,
       is_owner: Boolean(user && confession.userId === user.id),
+      has_account: Boolean(confession.userId),
       can_delete: Boolean(user && (confession.userId === user.id || user.isModerator)),
       can_story: Boolean(user && (confession.userId === user.id || user.isModerator)),
     },
@@ -139,6 +140,8 @@ export async function GET(
         display_name: name,
         display_pic: pic,
         created_at: cm.createdAt.toISOString(),
+        has_account: Boolean(cm.userId),
+        is_self: Boolean(user && cm.userId === user.id),
         can_delete: Boolean(user?.isModerator),
       };
     }),
