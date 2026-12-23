@@ -191,8 +191,10 @@ export default function HomePage() {
           />
         </div>
 
-        {/* Row 2 Left: Match + Roomie 2-Col Hero Grid */}
-        <div className="grid grid-cols-2 gap-2 px-2.5 lg:px-0 sm:gap-3.5 items-stretch">
+        {/* Desktop Left Column (Match+Roomie + Voice Lounge); flat on mobile via contents */}
+        <div className="contents lg:flex lg:flex-col lg:gap-5 lg:min-w-0">
+          {/* Row 2 Left: Match + Roomie 2-Col Hero Grid */}
+          <div className="order-1 lg:order-none grid grid-cols-2 gap-2 px-2.5 lg:px-0 sm:gap-3.5 items-stretch">
           {/* Match Card (Highlighted Sage-Lime) */}
           <Link
             href="/match"
@@ -235,7 +237,11 @@ export default function HomePage() {
         </div>
 
         {/* Row 2 Right: Community Panel (flat on mobile, card on desktop) */}
-        <section className="min-w-0 px-3 pt-3.5 border-t border-[rgba(19,21,18,0.09)] lg:border-t-0 lg:ks-card lg:p-5 flex flex-col justify-between h-full">
+        </div>
+
+        {/* Desktop Right Column (Communities + Upcoming Events); flat on mobile via contents */}
+        <div className="contents lg:flex lg:flex-col lg:gap-5 lg:min-w-0">
+        <section className="order-2 lg:order-none min-w-0 px-3 pt-3.5 border-t border-[rgba(19,21,18,0.09)] lg:border-t-0 lg:ks-card lg:p-5 flex flex-col justify-between">
           <div className="flex items-center justify-between gap-2.5 mb-3">
             <h2 className="inline-flex items-center gap-2 text-[17px] font-extrabold tracking-tight text-[#131512]">
               <FilledIcon name="groups" size={20} className="text-[#466109]" />
@@ -306,6 +312,7 @@ export default function HomePage() {
         </section>
 
         {/* Row 3 Left: Voice Lounge */}
+        <div className="order-3 lg:order-none">
         {homeData?.voice ? (
           <VoiceLounge
             initialRooms={homeData.voice.rooms}
@@ -317,9 +324,10 @@ export default function HomePage() {
         ) : (
           <div className="h-[120px] rounded-[18px] bg-white border border-[rgba(19,21,18,0.08)] animate-pulse" />
         )}
+        </div>
 
         {/* Row 3 Right: Upcoming Events */}
-        <section className="px-3 pt-3.5 border-t border-[rgba(19,21,18,0.09)] lg:border-t-0 lg:ks-card lg:p-5">
+        <section className="order-4 lg:order-none min-w-0 px-3 pt-3.5 border-t border-[rgba(19,21,18,0.09)] lg:border-t-0 lg:ks-card lg:p-5">
           <div className="flex items-center justify-between gap-2.5 mb-3">
             <h2 className="inline-flex items-center gap-2 text-[17px] font-extrabold tracking-tight text-[#131512]">
               <FilledIcon name="event" size={20} className="text-[#466109]" />
@@ -406,6 +414,7 @@ export default function HomePage() {
             </div>
           )}
         </section>
+        </div>
 
         {/* Row 4 Left: Giveaway Card (if active) */}
         {homeData?.giveaway?.is_active && (
