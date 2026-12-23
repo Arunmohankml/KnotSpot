@@ -702,10 +702,23 @@ export default function ConfessionDetailPage() {
                       </button>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-xs font-extrabold text-[#131512]">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setAnonTarget({
+                                type: "comment",
+                                targetId: cm.id,
+                                hasAccount: Boolean(cm.has_account),
+                                isSelf: Boolean(cm.is_self),
+                                name: cm.display_name,
+                                pic: cm.display_pic,
+                              })
+                            }
+                            className="text-xs font-extrabold text-[#131512] hover:underline cursor-pointer text-left truncate"
+                          >
                             {cm.display_name}
-                          </span>
-                          <div className="flex items-center gap-2">
+                          </button>
+                          <div className="flex items-center gap-1.5 shrink-0">
                             <span className="text-[11px] font-medium text-[#555d4e]">
                               {new Date(cm.created_at).toLocaleDateString("en-IN", {
                                 day: "numeric",
@@ -722,6 +735,24 @@ export default function ConfessionDetailPage() {
                                 <FilledIcon name="delete" size={16} />
                               </button>
                             )}
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setAnonTarget({
+                                  type: "comment",
+                                  targetId: cm.id,
+                                  hasAccount: Boolean(cm.has_account),
+                                  isSelf: Boolean(cm.is_self),
+                                  name: cm.display_name,
+                                  pic: cm.display_pic,
+                                })
+                              }
+                              aria-label="Reply options"
+                              title="Message / options"
+                              className="flex h-7 w-7 items-center justify-center rounded-full text-[#555d4e] hover:bg-[#eff4e4] hover:text-[#131512] cursor-pointer transition"
+                            >
+                              <FilledIcon name="more_vert" size={17} />
+                            </button>
                           </div>
                         </div>
                         <p className="mt-1 whitespace-pre-wrap text-sm font-medium text-[#131512]">

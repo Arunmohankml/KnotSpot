@@ -761,16 +761,20 @@ export default function ChatDetailPage() {
                         setNoteOpen(true);
                       }}
                       title={partner.my_note ? `${partner.my_note} (tap to edit)` : "Set a personal note"}
-                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#eff4e4] border border-[rgba(19,21,18,0.1)] text-[#131512] text-[10.5px] font-bold hover:bg-[#e8f0d6] cursor-pointer transition active:scale-95"
+                      className={`inline-flex items-center gap-1 rounded-full bg-[#eff4e4] border border-[rgba(19,21,18,0.1)] text-[#131512] text-[10.5px] font-bold hover:bg-[#e8f0d6] cursor-pointer transition active:scale-95 ${
+                        partner.my_note ? "px-2 py-0.5" : "h-6 w-6 justify-center sm:h-auto sm:w-auto sm:px-2 sm:py-0.5"
+                      }`}
                     >
                       <FilledIcon name="edit" size={11} className="text-[#466109] shrink-0" />
-                      <span>
-                        {partner.my_note
-                          ? partner.my_note.length > 15
+                      {partner.my_note ? (
+                        <span>
+                          {partner.my_note.length > 15
                             ? `${partner.my_note.slice(0, 15)}…`
-                            : partner.my_note
-                          : "Set a note"}
-                      </span>
+                            : partner.my_note}
+                        </span>
+                      ) : (
+                        <span className="hidden sm:inline">Set a note</span>
+                      )}
                     </button>
                   </div>
                   <div className="text-[11px] font-semibold text-[#555d4e] truncate">
