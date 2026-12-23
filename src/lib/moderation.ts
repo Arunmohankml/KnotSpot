@@ -4,12 +4,11 @@ import { and, desc, eq, gte, lt } from "drizzle-orm";
 
 export const BLOCKED_WORDS = [
   "fuck", "fucking", "fucker", "fucked", "fk", "fuk", "fck",
-  "shit", "shitty", "bullshit",
-  "ass", "asshole", "bitch", "bitches", "bastard",
+  "asshole", "bitch", "bitches", "bastard",
   "dick", "cock", "pussy", "cunt", "slut", "whore",
   "sex", "sexy", "horny", "nude", "nudes", "porn",
   "boobs", "boob", "tits", "tit",
-  "motherfucker", "mf", "wtf",
+  "motherfucker", "mf",
   "punda", "pundai", "thevdiya", "thevidiya", "myiru", "otha", "oothu",
   "sunni", "koothi", "soothu", "naaiku", "naaye", "pottai", "kena",
   "sakkadam", "oombu", "kaai", "lavada", "lavde", "lavdya",
@@ -19,13 +18,11 @@ export const BLOCKED_WORDS = [
 ];
 
 const STRICT_WORDS = new Set([
-  "ass",
   "sex",
   "tit",
   "tits",
   "fk",
   "mf",
-  "wtf",
   "randi",
   "chut",
   "gaand",

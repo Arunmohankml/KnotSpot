@@ -354,12 +354,29 @@ export async function POST(req: NextRequest) {
       }
       case "ai_audit_confessions": {
         const approvedRows = await db
-          .select({ id: homeConfession.id, content: homeConfession.content })
+          .select({
+            id: homeConfession.id,
+            content: homeConfession.content,
+            userId: homeConfession.userId,
+          })
           .from(homeConfession)
           .where(eq(homeConfession.moderationStatus, "approved"));
+        const authorIds = Array.from(
+          new Set(approvedRows.map((r) => r.userId).filter((id): id is number => id !== null))
+        );
+        const authorProfiles = authorIds.length
+          ? await db
+              .select({ userId: homeProfile.userId, gender: homeProfile.gender })
+              .from(homeProfile)
+              .where(inArray(homeProfile.userId, authorIds))
+          : [];
+        const genderMap = new Map(authorProfiles.map((p) => [p.userId, p.gender]));
+
         let flaggedCount = 0;
         for (const row of approvedRows) {
-          const res = await analyzeConfessionWithAI(row.content);
+          const res = await analyzeConfessionWithAI(row.content, {
+            authorGender: row.userId ? genderMap.get(row.userId) : null,
+          });
           if (!res.isConfession) {
             flaggedCount++;
             await db

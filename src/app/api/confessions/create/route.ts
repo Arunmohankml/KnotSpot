@@ -78,7 +78,9 @@ export async function POST(req: NextRequest) {
     );
   }
   const hasName = checkNameMention(content);
-  const aiResult = await analyzeConfessionWithAI(content);
+  const aiResult = await analyzeConfessionWithAI(content, {
+    authorGender: user?.profile?.gender,
+  });
 
   let moderationStatus = "approved";
   let moderationReason = "";

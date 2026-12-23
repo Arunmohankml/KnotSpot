@@ -163,7 +163,19 @@ function tokenizeForNb(text: string): string[] {
 /**
  * Optional Gemini structured classification when GEMINI_API_KEY is available in env.
  */
-async function classifyWithGeminiIfConfigured(text: string): Promise<ConfessionAiResult | null> {
+export interface ConfessionAiOptions {
+  authorGender?: string | null;
+}
+
+function isFemaleGender(gender?: string | null): boolean {
+  const g = (gender || "").trim().toLowerCase();
+  return g === "f" || g === "female" || g === "woman" || g === "girl";
+}
+
+async function classifyWithGeminiIfConfigured(
+  text: string,
+  isFemaleAuthor = false
+): Promise<ConfessionAiResult | null> {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) return null;
 
@@ -173,8 +185,9 @@ Decide if this submission is an authentic campus CONFESSION (personal crush, uns
 - "solicitation": asking for a girl/boy/gf/bf/female friend/date/friends/hangout/DM/Instagram/Snapchat (e.g. "I want a girl", "looking for female friends", "anyone wanna be friends")
 - "roll_call": asking "anyone from CSE B?", "any freshers from ...", "anyone from Bengaluru?", etc.
 - "off_topic_qa": general college Q&A ("NCC vs NSS"), buying/selling items, roommate search, or app complaints/questions
-- "harassment_or_toxic": targeted insult/defamation naming a person or vulgar abuse
+- "harassment_or_toxic": targeted insult/defamation naming a person or severe abuse (mild college slang like "shit" or "wtf" is OK in a story)
 - "spam_or_promo": gibberish, ads, phone numbers
+${isFemaleAuthor ? "\nIMPORTANT EXCEPTION: This submission is from a female student account. If she is asking for a date, hangout, or friends, APPROVE it (isConfession: true, category: \"confession\")." : ""}
 
 Respond strictly in JSON: {"isConfession": boolean, "category": "confession"|"solicitation"|"roll_call"|"off_topic_qa"|"spam_or_promo"|"harassment_or_toxic", "confidence": number, "reason": string}
 Submission: ${JSON.stringify(text.slice(0, 1200))}`;
@@ -214,9 +227,13 @@ Submission: ${JSON.stringify(text.slice(0, 1200))}`;
   }
 }
 
-export function classifyConfessionDeterministic(text: string): ConfessionAiResult {
+export function classifyConfessionDeterministic(
+  text: string,
+  options?: ConfessionAiOptions
+): ConfessionAiResult {
   const clean = text.trim();
   const signals: string[] = [];
+  const femaleAuthor = isFemaleGender(options?.authorGender);
 
   const badWords = checkBadWords(clean);
   if (!badWords.safe) {
@@ -303,6 +320,20 @@ export function classifyConfessionDeterministic(text: string): ConfessionAiResul
 
   // Deterministic decision tree calibrated against the 283-row campus dataset
   if (hasHardSolicitation) {
+    // Allow female accounts to post date/friend/hangout requests (helps community engagement),
+    // while still blocking commercial/marketplace/roommate ads.
+    const isCommercialOrRoom = signals.some(
+      (s) => s.includes("marketplace") || s.includes("roommate") || s.includes("selling")
+    );
+    if (femaleAuthor && !isCommercialOrRoom) {
+      return {
+        isConfession: true,
+        category: "confession",
+        confidence: 0.9,
+        reason: "",
+        signals: [...signals, "female_date_or_friend_allowed"],
+      };
+    }
     return {
       isConfession: false,
       category: "solicitation",
@@ -339,6 +370,15 @@ export function classifyConfessionDeterministic(text: string): ConfessionAiResul
         : signals.some((s) => s.includes("marketplace") || s.includes("qa"))
         ? "off_topic_qa"
         : "solicitation";
+    if (femaleAuthor && cat === "solicitation") {
+      return {
+        isConfession: true,
+        category: "confession",
+        confidence: 0.88,
+        reason: "",
+        signals: [...signals, "female_date_or_friend_allowed"],
+      };
+    }
     return {
       isConfession: false,
       category: cat,
@@ -357,14 +397,18 @@ export function classifyConfessionDeterministic(text: string): ConfessionAiResul
   };
 }
 
-export async function analyzeConfessionWithAI(text: string): Promise<ConfessionAiResult> {
-  const det = classifyConfessionDeterministic(text);
+export async function analyzeConfessionWithAI(
+  text: string,
+  options?: ConfessionAiOptions
+): Promise<ConfessionAiResult> {
+  const femaleAuthor = isFemaleGender(options?.authorGender);
+  const det = classifyConfessionDeterministic(text, options);
   // Fast reject when toxic or unmistakable solicitation/roll-call
   if (!det.isConfession && det.confidence >= 0.9) {
     return det;
   }
   // Consult Gemini when available for borderline/nuanced cases
-  const gemini = await classifyWithGeminiIfConfigured(text);
+  const gemini = await classifyWithGeminiIfConfigured(text, femaleAuthor);
   if (gemini) return gemini;
   return det;
 }
