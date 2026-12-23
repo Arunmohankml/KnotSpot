@@ -11,7 +11,7 @@ import { CustomSelect } from "@/components/ui/CustomSelect";
 import { SegmentedTabs } from "@/components/ui/SegmentedTabs";
 import { AppFooter } from "@/components/ui/AppFooter";
 import { CAMPUS_CHOICES, getOrgGroups } from "@/lib/campus-config";
-import { shouldSuggestKnots, type KnotsSuggestionResult } from "@/lib/confession-ai";
+import { shouldSuggestKnots, type KnotsSuggestionResult } from "@/lib/knots-suggestion";
 
 interface ConfessionItem {
   id: number;
