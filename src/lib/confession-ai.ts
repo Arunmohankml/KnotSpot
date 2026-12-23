@@ -64,18 +64,26 @@ const CONFESSION_VOCAB_WEIGHTS: Record<string, number> = {
   sight: 1.5,
   never: 1.0,
   realize: 1.3,
+  prettiest: 2.0,
+  gorgeous: 1.8,
+  reunite: 1.8,
+  frndship: 1.6,
+  friendship: 1.5,
+  miss: 1.6,
+  missed: 1.6,
+  trust: 1.6,
+  trusted: 1.6,
+  betrayed: 1.8,
+  relationship: 1.5,
+  dear: 1.5,
+  hope: 1.1,
 
   // Strong non-confession indicators (negative weight -> hold for admin review)
-  looking: -2.0,
   anyone: -2.1,
   anybody: -2.1,
   any1: -2.2,
-  female: -2.3,
-  frds: -2.4,
-  frnd: -1.8,
-  frnds: -2.0,
-  friend: -1.4,
-  friends: -1.5,
+  female: -1.6,
+  frds: -2.0,
   loyal: -1.7,
   hmu: -2.6,
   dm: -2.2,
@@ -150,6 +158,8 @@ const TRUE_CONFESSION_INDICATORS: RegExp[] = [
   /\b(saw\s+(a|this|one)\s+(girl|guy|boy)|spotted\s+(a|you)|staring\s+at\s+me|wearing\s+(a|black|red|white|green|blue)|curly\s+hair|with\s+specs|her\s+name\s+is|his\s+name\s+is|be\s+friends\s+with\s+(her|him)|talk\s+to\s+(her|him))\b/i,
   /\b(i\s+regret|ghosted|confess|couldn['’]?t\s+tell|never\s+told|keep(ing)?\s+it\s+to\s+myself|secret|embarrassed|guilty|apologize|sorry\s+for)\b/i,
   /\b(losing\s+myself|so\s+lonely\s+omg|out\s+of\s+place|after\s+hours\s+of\s+crying|my\s+first\s+relationship|broke\s+up)\b/i,
+  /^\s*to\s+[a-z]{2,}/i,
+  /\b(hope\s+(she|he|you)\s+(finds?|sees?|reads?)\s+this|prettiest\s+(girl|woman)|reunite|looking\s+at\s+(her|his)\s+pics|destroyed\s+my\s+trust|trusted\s+you|spread\s+private)\b/i,
 ];
 
 function tokenizeForNb(text: string): string[] {
@@ -310,8 +320,8 @@ export function classifyConfessionDeterministic(
     nbScore -= 1.5;
     signals.push("very_short_no_confession_signal");
   }
-  if (tokens.length >= 28 && !hasHardSolicitation && !hasOffTopic) {
-    nbScore += 1.6;
+  if (tokens.length >= 22 && !hasHardSolicitation && !hasOffTopic) {
+    nbScore += 2.4;
   }
   if (confessionHits > 0) {
     nbScore += confessionHits * 2.2;

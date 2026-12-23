@@ -31,6 +31,7 @@ export default function MasterConfessionsPage() {
   const [isFullAdmin, setIsFullAdmin] = useState(false);
   const [loading, setLoading] = useState(true);
   const [auditingAi, setAuditingAi] = useState(false);
+  const [recheckingHeld, setRecheckingHeld] = useState(false);
   const [selected, setSelected] = useState<number[]>([]);
   const [exitingIds, setExitingIds] = useState<Record<number, boolean>>({});
   const [busyAction, setBusyAction] = useState(false);
@@ -163,6 +164,26 @@ export default function MasterConfessionsPage() {
     }
   };
 
+  const recheckHeld = async () => {
+    setRecheckingHeld(true);
+    try {
+      const res = await fetch("/api/master/action", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "ai_recheck_held_confessions" }),
+      });
+      const json = await res.json();
+      if (json.success) {
+        showToast(json.message || "Held queue re-checked.");
+        void loadConfessions(true);
+      } else {
+        showAlert(json.error || "Re-check failed.");
+      }
+    } finally {
+      setRecheckingHeld(false);
+    }
+  };
+
   return (
     <AppShell requireAuth>
       <div className="mx-auto w-full max-w-[1200px] pb-16 pt-0 sm:pt-1">
@@ -176,19 +197,34 @@ export default function MasterConfessionsPage() {
             </p>
           </div>
           {isFullAdmin && (
-            <button
-              type="button"
-              disabled={auditingAi}
-              onClick={runAiAudit}
-              className="ks-btn-primary inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-extrabold disabled:opacity-60"
-            >
-              {auditingAi ? (
-                <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-[#131512] border-t-transparent" />
-              ) : (
-                <FilledIcon name="psychology" size={17} />
-              )}
-              {auditingAi ? "Auditing Feed..." : "Run AI Confession Audit"}
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                disabled={recheckingHeld}
+                onClick={recheckHeld}
+                className="inline-flex items-center gap-1.5 rounded-full border border-[rgba(19,21,18,0.16)] bg-white px-4 py-2.5 text-xs font-extrabold text-[#131512] hover:bg-[#eff4e4] cursor-pointer disabled:opacity-60"
+              >
+                {recheckingHeld ? (
+                  <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-[#131512] border-t-transparent" />
+                ) : (
+                  <FilledIcon name="refresh" size={17} />
+                )}
+                {recheckingHeld ? "Re-checking Held..." : "Re-check Held Queue"}
+              </button>
+              <button
+                type="button"
+                disabled={auditingAi}
+                onClick={runAiAudit}
+                className="ks-btn-primary inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-extrabold disabled:opacity-60"
+              >
+                {auditingAi ? (
+                  <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-[#131512] border-t-transparent" />
+                ) : (
+                  <FilledIcon name="psychology" size={17} />
+                )}
+                {auditingAi ? "Auditing Feed..." : "Run AI Confession Audit"}
+              </button>
+            </div>
           )}
         </div>
 

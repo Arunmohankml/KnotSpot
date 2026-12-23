@@ -11,7 +11,7 @@ import {
   homeQuestionSuggestion,
   homeUserReport,
 } from "@/lib/db/schema";
-import { eq, inArray } from "drizzle-orm";
+import { eq, inArray, or } from "drizzle-orm";
 import { analyzeConfessionWithAI } from "@/lib/confession-ai";
 
 const ADMIN_ONLY_ACTIONS = new Set([
@@ -394,6 +394,57 @@ export async function POST(req: NextRequest) {
           flagged_count: flaggedCount,
           scanned_count: approvedRows.length,
           message: `AI scanned ${approvedRows.length} confessions and moved ${flaggedCount} non-confessions to admin review.`,
+        });
+      }
+      case "ai_recheck_held_confessions": {
+        const heldRows = await db
+          .select({
+            id: homeConfession.id,
+            content: homeConfession.content,
+            userId: homeConfession.userId,
+            moderationReason: homeConfession.moderationReason,
+          })
+          .from(homeConfession)
+          .where(
+            or(
+              eq(homeConfession.moderationStatus, "pending_review"),
+              eq(homeConfession.moderationStatus, "rejected")
+            )
+          );
+        const authorIds = Array.from(
+          new Set(heldRows.map((r) => r.userId).filter((id): id is number => id !== null))
+        );
+        const authorProfiles = authorIds.length
+          ? await db
+              .select({ userId: homeProfile.userId, gender: homeProfile.gender })
+              .from(homeProfile)
+              .where(inArray(homeProfile.userId, authorIds))
+          : [];
+        const genderMap = new Map(authorProfiles.map((p) => [p.userId, p.gender]));
+
+        let restoredCount = 0;
+        for (const row of heldRows) {
+          if (row.moderationReason === "shadow_ban") continue;
+          const res = await analyzeConfessionWithAI(row.content, {
+            authorGender: row.userId ? genderMap.get(row.userId) : null,
+          });
+          if (res.isConfession) {
+            restoredCount++;
+            await db
+              .update(homeConfession)
+              .set({
+                moderationStatus: "approved",
+                moderationReason: "",
+                isFlagged: false,
+              })
+              .where(eq(homeConfession.id, row.id));
+          }
+        }
+        return NextResponse.json({
+          success: true,
+          restored_count: restoredCount,
+          scanned_count: heldRows.length,
+          message: `Re-checked ${heldRows.length} held confessions and restored ${restoredCount} valid confessions to Live.`,
         });
       }
       case "clear_wall": {
