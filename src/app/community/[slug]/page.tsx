@@ -17,6 +17,7 @@ interface CommMessage {
   timestamp: string;
   reply_to?: { id: number; text: string; sender_name: string } | null;
   _pending?: boolean;
+  _clientKey?: string;
 }
 
 interface CommInfo {
@@ -193,6 +194,7 @@ export default function CommunityChatPage() {
           }
         : null,
       _pending: true,
+      _clientKey: String(tempId),
     };
 
     setMessages((prev) => [...prev, optimisticMsg]);
@@ -218,7 +220,9 @@ export default function CommunityChatPage() {
       if (data.success && data.message) {
         setMessages((prev) => {
           const withoutDup = prev.filter((m) => m.id !== data.message.id);
-          return withoutDup.map((m) => (m.id === tempId ? data.message : m));
+          return withoutDup.map((m) =>
+            m.id === tempId ? { ...data.message, _clientKey: m._clientKey } : m
+          );
         });
       } else {
         setMessages((prev) => prev.filter((m) => m.id !== tempId));
@@ -407,7 +411,7 @@ export default function CommunityChatPage() {
             const showSenderHeader = !m.is_mine && !samePrev;
 
             return (
-              <React.Fragment key={m.id}>
+              <React.Fragment key={m._clientKey ?? m.id}>
                 {showDate && (
                   <div className="text-center my-3">
                     <span className="px-3 py-1 rounded-full bg-white border border-[rgba(19,21,18,0.08)] text-[11px] font-bold text-[#555d4e]">
@@ -452,6 +456,8 @@ export default function CommunityChatPage() {
                       }
                     }}
                     className={`max-w-[82%] sm:max-w-[65%] px-3.5 py-2 select-none transition-opacity duration-200 ${
+                      m._clientKey ? "ks-msg-in" : ""
+                    } ${
                       m._pending ? "opacity-55" : "opacity-100"
                     } ${
                       m.is_mine

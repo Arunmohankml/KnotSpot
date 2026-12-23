@@ -475,7 +475,7 @@ function ConfessionsInner() {
                 {items.map((item) => (
                   <article
                     key={item.id}
-                    className="group flex flex-col bg-white p-4 sm:p-5 lg:rounded-[22px] lg:border lg:border-[rgba(19,21,18,0.11)] transition hover:border-[rgba(19,21,18,0.28)]"
+                    className="ks-msg-in group flex flex-col bg-white p-4 sm:p-5 lg:rounded-[22px] lg:border lg:border-[rgba(19,21,18,0.11)] transition hover:border-[rgba(19,21,18,0.28)]"
                   >
                     <div className="mb-3 flex items-start justify-between gap-3">
                       <div className="flex items-center gap-3">

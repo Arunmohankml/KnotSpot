@@ -392,7 +392,7 @@ export default function ConfessionDetailPage() {
                   {comments.map((cm) => (
                     <div
                       key={cm.id}
-                      className="flex items-start gap-3 bg-white p-3.5 sm:p-4 sm:rounded-2xl sm:border sm:border-[rgba(19,21,18,0.1)]"
+                      className="ks-msg-in flex items-start gap-3 bg-white p-3.5 sm:p-4 sm:rounded-2xl sm:border sm:border-[rgba(19,21,18,0.1)]"
                     >
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img

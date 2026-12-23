@@ -52,7 +52,7 @@ export function KnotPostCard({ post, onVote, onDelete, onReport, onShare }: Knot
     KNOT_CATEGORIES.find((c) => c.value === post.category)?.label || post.category || "";
 
   return (
-    <article className="relative flex flex-col bg-white p-4 sm:p-5 lg:h-[296px] lg:rounded-[22px] lg:border lg:border-[rgba(19,21,18,0.11)] transition hover:border-[rgba(19,21,18,0.28)]">
+    <article className="ks-msg-in relative flex flex-col bg-white p-4 sm:p-5 lg:h-[296px] lg:rounded-[22px] lg:border lg:border-[rgba(19,21,18,0.11)] transition hover:border-[rgba(19,21,18,0.28)]">
       {/* Meta Row */}
       <div className="mb-3 flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2.5">

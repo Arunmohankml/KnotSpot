@@ -264,7 +264,7 @@ export function KnotDetailClient({ postId }: { postId: string }) {
     return (
       <div
         key={node.id}
-        className={`relative ${node.depth > 0 ? "mt-2.5 pl-5 sm:pl-7" : "mt-3"}`}
+        className={`ks-msg-in relative ${node.depth > 0 ? "mt-2.5 pl-5 sm:pl-7" : "mt-3"}`}
       >
         {/* Knotted thread connector for nested replies */}
         {node.depth > 0 && (
@@ -448,7 +448,7 @@ export function KnotDetailClient({ postId }: { postId: string }) {
           )}
 
           {isReplying && (
-            <div className="mt-3 flex items-end gap-2">
+            <div className="mt-3 flex items-end gap-2 animate-slide-up">
               <textarea
                 autoFocus
                 rows={1}
@@ -476,12 +476,14 @@ export function KnotDetailClient({ postId }: { postId: string }) {
           )}
         </div>
 
-        {/* Children: hidden until "View reply" in action row is clicked, then smoothly expand with knot line */}
-        {totalReplies > 0 && isExpanded && (
-          <div className="relative animate-[fadeIn_0.22s_ease]">
-            {node.replies.map((child, idx) =>
-              renderComment(child, idx === node.replies.length - 1)
-            )}
+        {/* Children: smooth GPU expand/collapse with knot line when "View reply" is toggled */}
+        {totalReplies > 0 && (
+          <div className="ks-collapse" data-open={isExpanded ? "true" : "false"}>
+            <div>
+              {node.replies.map((child, idx) =>
+                renderComment(child, idx === node.replies.length - 1)
+              )}
+            </div>
           </div>
         )}
         {node.depth >= 3 && node.reply_count > 0 && (

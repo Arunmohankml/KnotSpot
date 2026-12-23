@@ -300,10 +300,47 @@ a, button, label, summary, select, textarea, [role="button"], [role="tab"] {
   to { opacity: 1; transform: scale(1); }
 }
 
+@keyframes ksMsgIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
 .animate-fade-in { animation: fadeIn 0.18s ease both; }
 .animate-pop-in { animation: popIn 0.2s cubic-bezier(0.22, 1, 0.36, 1) both; }
 .animate-slide-up { animation: slideUp 0.2s cubic-bezier(0.22, 1, 0.36, 1) both; }
 .animate-toast-in { animation: toastIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.ks-msg-in {
+  animation: ksMsgIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+/* Smooth GPU-friendly accordion/reply expand & collapse */
+.ks-collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transform: translateY(-4px);
+  transition: grid-template-rows 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.22s ease,
+    transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+.ks-collapse[data-open="true"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+.ks-collapse > div {
+  overflow: hidden;
+  min-height: 0;
+}
 
 /* Dual-thumb range slider inputs */
 .dual-range-input {
