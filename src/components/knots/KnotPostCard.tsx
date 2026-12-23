@@ -52,7 +52,7 @@ export function KnotPostCard({ post, onVote, onDelete, onReport, onShare }: Knot
     KNOT_CATEGORIES.find((c) => c.value === post.category)?.label || post.category || "";
 
   return (
-    <article className="relative bg-white p-4 sm:p-5 lg:rounded-[22px] lg:border lg:border-[rgba(19,21,18,0.11)] transition hover:border-[rgba(19,21,18,0.28)]">
+    <article className="relative flex flex-col bg-white p-4 sm:p-5 lg:h-[296px] lg:rounded-[22px] lg:border lg:border-[rgba(19,21,18,0.11)] transition hover:border-[rgba(19,21,18,0.28)]">
       {/* Meta Row */}
       <div className="mb-3 flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2.5">
@@ -172,12 +172,12 @@ export function KnotPostCard({ post, onVote, onDelete, onReport, onShare }: Knot
       </div>
 
       {/* Title & Body */}
-      <Link href={postUrl} className="block no-underline">
-        <h2 className="text-lg font-extrabold leading-snug text-[#131512] hover:text-[#466109]">
+      <Link href={postUrl} className="block flex-1 min-h-0 overflow-hidden no-underline">
+        <h2 className="line-clamp-2 text-lg font-extrabold leading-snug text-[#131512] hover:text-[#466109]">
           {post.title}
         </h2>
         <div
-          className="knot-rich-content mt-2 line-clamp-5 text-sm leading-relaxed text-[#555d4e] [&_h2]:text-base [&_h2]:font-extrabold [&_img]:mt-2.5 [&_img]:max-h-72 [&_img]:w-full [&_img]:rounded-2xl [&_img]:object-cover [&_li]:ml-4 [&_li]:list-disc"
+          className="knot-rich-content mt-2 line-clamp-4 text-sm leading-relaxed text-[#555d4e] [&_h2]:text-base [&_h2]:font-extrabold [&_img]:mt-2.5 [&_img]:max-h-28 [&_img]:w-full [&_img]:rounded-2xl [&_img]:object-cover [&_li]:ml-4 [&_li]:list-disc"
           dangerouslySetInnerHTML={{ __html: post.content }}
         />
       </Link>
@@ -187,7 +187,7 @@ export function KnotPostCard({ post, onVote, onDelete, onReport, onShare }: Knot
           href={post.link}
           target="_blank"
           rel="noopener noreferrer"
-          className="mt-3 inline-flex max-w-full items-center gap-1.5 truncate rounded-xl border border-[rgba(19,21,18,0.12)] bg-[#f7f9f2] px-3 py-1.5 text-xs font-bold text-[#466109] hover:border-[#131512] no-underline"
+          className="mt-2.5 inline-flex max-w-full items-center gap-1.5 truncate rounded-xl border border-[rgba(19,21,18,0.12)] bg-[#f7f9f2] px-3 py-1.5 text-xs font-bold text-[#466109] hover:border-[#131512] no-underline"
         >
           <FilledIcon name="link" size={15} />
           <span className="truncate">{post.link}</span>
@@ -195,7 +195,7 @@ export function KnotPostCard({ post, onVote, onDelete, onReport, onShare }: Knot
       )}
 
       {/* Action Bar */}
-      <div className="mt-3.5 flex items-center justify-between border-t border-[rgba(19,21,18,0.08)] pt-3">
+      <div className="mt-auto flex items-center justify-between border-t border-[rgba(19,21,18,0.08)] pt-3">
         <div className="flex items-center gap-2">
           <button
             type="button"

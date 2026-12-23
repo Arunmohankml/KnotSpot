@@ -474,7 +474,7 @@ function ConfessionsInner() {
                 {items.map((item) => (
                   <article
                     key={item.id}
-                    className="group bg-white p-4 sm:p-5 lg:rounded-[22px] lg:border lg:border-[rgba(19,21,18,0.11)] transition hover:border-[rgba(19,21,18,0.28)]"
+                    className="group flex flex-col bg-white p-4 sm:p-5 lg:rounded-[22px] lg:border lg:border-[rgba(19,21,18,0.11)] transition hover:border-[rgba(19,21,18,0.28)]"
                   >
                     <div className="mb-3 flex items-start justify-between gap-3">
                       <div className="flex items-center gap-3">
@@ -526,8 +526,8 @@ function ConfessionsInner() {
                       </div>
                     </div>
 
-                    <Link href={`/confessions/${item.id}`} className="block no-underline">
-                      <p className="whitespace-pre-wrap text-[15px] font-medium leading-relaxed text-[#131512]">
+                    <Link href={`/confessions/${item.id}`} className="block flex-1 min-h-0 no-underline">
+                      <p className="line-clamp-5 whitespace-pre-wrap text-[15px] font-medium leading-relaxed text-[#131512]">
                         {item.content}
                       </p>
                     </Link>
@@ -547,7 +547,7 @@ function ConfessionsInner() {
                       </button>
                     )}
 
-                    <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-[rgba(19,21,18,0.08)] pt-3">
+                    <div className="mt-auto pt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[rgba(19,21,18,0.08)]">
                       <div className="flex items-center gap-2">
                         <button
                           type="button"
