@@ -233,6 +233,16 @@ export async function POST(req: NextRequest) {
             .update(homeDailyQuestion)
             .set({ questionText: text, isActive: true, isAdminQuestion: true, createdById: user.id })
             .where(eq(homeDailyQuestion.id, existingDateQ.id));
+          const oldOpts = await db
+            .select({ id: homeQuestionOption.id })
+            .from(homeQuestionOption)
+            .where(eq(homeQuestionOption.questionId, existingDateQ.id));
+          const oldOptIds = oldOpts.map((o) => o.id);
+          if (oldOptIds.length > 0) {
+            await db
+              .delete(homeQuestionVote)
+              .where(inArray(homeQuestionVote.optionId, oldOptIds));
+          }
           await db
             .delete(homeQuestionOption)
             .where(eq(homeQuestionOption.questionId, existingDateQ.id));
