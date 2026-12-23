@@ -34,6 +34,7 @@ export default function SpotlightsPage() {
   const [selectedType, setSelectedType] = useState("");
 
   const [formOpen, setFormOpen] = useState(false);
+  const [filterOpen, setFilterOpen] = useState(false);
   const [editing, setEditing] = useState<EditableSpotlight | null>(null);
   const [lightboxSrc, setLightboxSrc] = useState<string | null>(null);
   const [exitingIds, setExitingIds] = useState<Record<number, boolean>>({});
@@ -121,7 +122,7 @@ export default function SpotlightsPage() {
           </button>
         </div>
 
-        {/* Sticky Search & Category Filter Bar */}
+        {/* Sticky Search & Filter Bar */}
         <div className="sticky top-[56px] lg:top-0 z-20 mb-4 bg-[#f7f9f2]/95 backdrop-blur-md px-2.5 py-2.5 sm:px-0 border-b border-[rgba(19,21,18,0.06)] lg:border-b-0">
           <div className="flex items-center gap-2">
             <div className="relative flex-1">
@@ -140,6 +141,31 @@ export default function SpotlightsPage() {
                 className="h-11 w-full rounded-2xl border border-[rgba(19,21,18,0.12)] bg-white pl-10 pr-4 text-sm font-semibold text-[#131512] outline-none focus:border-[#131512]"
               />
             </div>
+
+            <button
+              type="button"
+              onClick={() => setFilterOpen(true)}
+              aria-label="Filter spotlights"
+              title="Filter"
+              className={`relative inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-2xl border px-3 sm:px-4 text-xs font-extrabold cursor-pointer ${
+                selectedType
+                  ? "border-[#9dc236] bg-[#c5eb52] text-[#131512]"
+                  : "border-[rgba(19,21,18,0.12)] bg-white text-[#131512]"
+              }`}
+            >
+              <FilledIcon name="tune" size={19} className="text-[#466109]" />
+              <span className="hidden sm:inline">
+                {selectedType
+                  ? CONTENT_TYPES.find((c) => c.value === selectedType)?.label || "Filter"
+                  : "Filter"}
+              </span>
+              {selectedType && (
+                <span className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#131512] px-1 text-[10px] text-[#c5eb52] sm:hidden">
+                  1
+                </span>
+              )}
+            </button>
+
             <button
               type="button"
               onClick={openCreateModal}
@@ -148,40 +174,6 @@ export default function SpotlightsPage() {
               <FilledIcon name="add_circle" size={18} />
               Submit
             </button>
-          </div>
-
-          <div className="mt-2.5 flex items-center gap-2 overflow-x-auto scrollbar-hide pb-0.5">
-            <button
-              type="button"
-              onClick={() => {
-                setSelectedType("");
-                setPage(1);
-              }}
-              className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-extrabold cursor-pointer transition-colors ${
-                selectedType === ""
-                  ? "bg-[#131512] text-[#c5eb52]"
-                  : "border border-[rgba(19,21,18,0.12)] bg-white text-[#131512] hover:bg-[#eff4e4]"
-              }`}
-            >
-              All Creators
-            </button>
-            {CONTENT_TYPES.map((ct) => (
-              <button
-                key={ct.value}
-                type="button"
-                onClick={() => {
-                  setSelectedType(ct.value);
-                  setPage(1);
-                }}
-                className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-extrabold cursor-pointer transition-colors ${
-                  selectedType === ct.value
-                    ? "bg-[#131512] text-[#c5eb52]"
-                    : "border border-[rgba(19,21,18,0.12)] bg-white text-[#131512] hover:bg-[#eff4e4]"
-                }`}
-              >
-                {ct.label}
-              </button>
-            ))}
           </div>
         </div>
 
@@ -358,6 +350,67 @@ export default function SpotlightsPage() {
 
         <AppFooter />
       </div>
+
+      {filterOpen && (
+        <div
+          className="fixed inset-0 z-[10040] flex items-end justify-center bg-black/50 backdrop-blur-sm sm:items-center sm:p-4"
+          onClick={() => setFilterOpen(false)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md rounded-t-[26px] bg-white p-5 sm:rounded-[26px] sm:p-6 shadow-2xl"
+          >
+            <div className="mb-4 flex items-center justify-between">
+              <h3 className="font-heading text-lg font-extrabold text-[#131512]">
+                Filter Spotlights
+              </h3>
+              <button
+                type="button"
+                onClick={() => setFilterOpen(false)}
+                className="flex h-8 w-8 items-center justify-center rounded-full bg-[#eff4e4] text-[#131512] cursor-pointer"
+              >
+                <FilledIcon name="close" size={18} />
+              </button>
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedType("");
+                  setPage(1);
+                  setFilterOpen(false);
+                }}
+                className={`rounded-full px-4 py-2 text-xs font-extrabold cursor-pointer transition-colors ${
+                  selectedType === ""
+                    ? "bg-[#c5eb52] text-[#131512]"
+                    : "border border-[rgba(19,21,18,0.14)] bg-[#f7f9f2] text-[#131512] hover:bg-[#eff4e4]"
+                }`}
+              >
+                All Creators
+              </button>
+              {CONTENT_TYPES.map((ct) => (
+                <button
+                  key={ct.value}
+                  type="button"
+                  onClick={() => {
+                    setSelectedType(ct.value);
+                    setPage(1);
+                    setFilterOpen(false);
+                  }}
+                  className={`rounded-full px-4 py-2 text-xs font-extrabold cursor-pointer transition-colors ${
+                    selectedType === ct.value
+                      ? "bg-[#c5eb52] text-[#131512]"
+                      : "border border-[rgba(19,21,18,0.14)] bg-[#f7f9f2] text-[#131512] hover:bg-[#eff4e4]"
+                  }`}
+                >
+                  {ct.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
 
       <SpotlightFormModal
         open={formOpen}
