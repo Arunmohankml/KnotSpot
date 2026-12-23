@@ -372,6 +372,48 @@ a, button, label, summary, select, textarea, [role="button"], [role="tab"] {
   }
 }
 
+/* Global buttery-smooth micro-interactions & modal/dropdown animations */
+button,
+[role="button"],
+a {
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease,
+    opacity 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+button:not(:disabled):active,
+[role="button"]:active {
+  transform: scale(0.97);
+}
+
+/* Automatic smooth open animation for all modals, bottom sheets, and dropdowns */
+.fixed.inset-0 {
+  animation: fadeIn 0.18s ease both;
+}
+
+.fixed.inset-0 > div,
+.fixed.inset-0 > form {
+  animation: popIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+.absolute.z-30 {
+  animation: slideUp 0.18s cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
 /* Knots Rich Content styling */
 .knot-rich-content p {
   margin: 0 0 10px;
