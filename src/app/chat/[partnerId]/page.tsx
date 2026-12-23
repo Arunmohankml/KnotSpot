@@ -470,7 +470,7 @@ export default function ChatDetailPage() {
     searchParams.get("from") === "connections" ? "/connections" : "/chats";
 
   return (
-    <div className="fixed inset-0 flex flex-col bg-[#f7f9f2] max-w-[960px] mx-auto border-x border-[rgba(19,21,18,0.08)]">
+    <div className="fixed inset-0 lg:left-[var(--pc-sidebar-w)] flex flex-col bg-[#f7f9f2] max-w-[960px] mx-auto border-x border-[rgba(19,21,18,0.08)]">
       {/* Sticky Header */}
       <header className="shrink-0 px-3.5 py-3 bg-white border-b border-[rgba(19,21,18,0.09)] flex items-center justify-between gap-3 z-20">
         <div className="flex items-center gap-3 min-w-0">

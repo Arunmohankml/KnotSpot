@@ -33,8 +33,6 @@ const HIDE_NAV_EXACT = new Set([
 export function shouldHideNav(pathname: string): boolean {
   if (HIDE_NAV_EXACT.has(pathname)) return true;
   if (pathname.startsWith("/campus/")) return true;
-  if (/^\/chat\/\d+/.test(pathname)) return true;
-  if (/^\/community\/[^/]+/.test(pathname)) return true;
   if (/^\/confessions\/\d+/.test(pathname)) return true;
   if (/^\/events\/[^/]+/.test(pathname)) return true;
   if (/^\/feedback\/ticket\/\d+/.test(pathname)) return true;
@@ -44,11 +42,16 @@ export function shouldHideNav(pathname: string): boolean {
   return false;
 }
 
+export function shouldHideMobileNav(pathname: string): boolean {
+  return /^\/chat\/\d+/.test(pathname) || /^\/community\/[^/]+/.test(pathname);
+}
+
 export function PersistentChrome({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { user, authenticated, unreadCount, canInstallPwa, triggerPwaInstall } = useApp();
 
   const hideNav = !authenticated || shouldHideNav(pathname);
+  const hideMobileNav = hideNav || shouldHideMobileNav(pathname);
 
   const pcItems = [
     { label: "Home", icon: "home", href: "/", active: pathname === "/" || pathname === "/home" },
@@ -227,7 +230,7 @@ export function PersistentChrome({ children }: { children: React.ReactNode }) {
 
       {children}
 
-      {!hideNav && (
+      {!hideMobileNav && (
         <nav className="mobile-bottom-nav" aria-label="Mobile Navigation">
           <div className="flex justify-around items-center w-full gap-[2px]">
             {mobileItems.map((item) => (
