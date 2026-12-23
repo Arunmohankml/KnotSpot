@@ -11,7 +11,6 @@ const HIDE_NAV_EXACT = new Set([
   "/complete-profile",
   "/complete_profile",
   "/verify",
-  "/connections",
   "/check-match",
   "/check_match",
   "/events",

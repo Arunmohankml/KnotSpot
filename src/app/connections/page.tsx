@@ -72,7 +72,7 @@ export default function ConnectionsPage() {
   };
 
   return (
-    <AppShell forceHideNav requireAuth>
+    <AppShell requireAuth>
       <div className="max-w-[920px] mx-auto space-y-3 sm:space-y-4">
         <MobilePageHeader title="Connections" showBack />
 
