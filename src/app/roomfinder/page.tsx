@@ -69,6 +69,83 @@ interface RoomRequestItem {
   };
 }
 
+function EditableValuePill({
+  displayValue,
+  rawValue,
+  onCommit,
+  dark = false,
+  numeric = true,
+  placeholder = "0",
+}: {
+  displayValue: string;
+  rawValue: string;
+  onCommit: (next: string) => void;
+  dark?: boolean;
+  numeric?: boolean;
+  placeholder?: string;
+}) {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(rawValue);
+
+  const commit = () => {
+    setEditing(false);
+    if (numeric) {
+      const cleaned = draft.replace(/[^0-9]/g, "");
+      onCommit(cleaned === "" ? "0" : String(Math.max(0, parseInt(cleaned, 10))));
+    } else {
+      const trimmed = draft.trim();
+      if (!trimmed) return;
+      onCommit(/^\d+(\.\d+)?$/.test(trimmed) ? `${trimmed} km` : trimmed);
+    }
+  };
+
+  if (editing) {
+    return (
+      <input
+        autoFocus
+        type="text"
+        inputMode={numeric ? "numeric" : "text"}
+        value={draft}
+        placeholder={placeholder}
+        onFocus={(e) => e.currentTarget.select()}
+        onChange={(e) => setDraft(e.target.value)}
+        onBlur={commit}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            commit();
+          } else if (e.key === "Escape") {
+            setEditing(false);
+          }
+        }}
+        className={`w-24 rounded-full px-2.5 py-0.5 text-right text-xs font-black outline-none ring-2 ${
+          dark
+            ? "bg-[#131512] text-[#c5eb52] ring-[#c5eb52]"
+            : "bg-white text-[#131512] ring-[#131512]"
+        }`}
+      />
+    );
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        setDraft(numeric ? rawValue : rawValue.replace(/\s*km$/i, ""));
+        setEditing(true);
+      }}
+      title="Tap to type exact value"
+      className={`rounded-full px-2.5 py-0.5 text-xs font-black cursor-text transition hover:scale-105 active:scale-95 ${
+        dark
+          ? "bg-[#131512] text-[#c5eb52]"
+          : "bg-white border border-[rgba(19,21,18,0.12)] text-[#131512]"
+      }`}
+    >
+      {displayValue}
+    </button>
+  );
+}
+
 const FILTER_KEY = "knotspot_roomfinder_filters_v1";
 
 export default function RoomFinderPage() {
@@ -903,9 +980,12 @@ export default function RoomFinderPage() {
                     <label className="text-[11px] font-extrabold uppercase tracking-wider text-[#555d4e]">
                       Monthly Rent *
                     </label>
-                    <span className="rounded-full bg-[#131512] px-2.5 py-0.5 text-xs font-black text-[#c5eb52]">
-                      ₹{Number(rfRent || 0).toLocaleString("en-IN")}
-                    </span>
+                    <EditableValuePill
+                      dark
+                      displayValue={`₹${Number(rfRent || 0).toLocaleString("en-IN")}`}
+                      rawValue={rfRent}
+                      onCommit={setRfRent}
+                    />
                   </div>
                   <input
                     type="range"
@@ -927,9 +1007,11 @@ export default function RoomFinderPage() {
                     <label className="text-[11px] font-extrabold uppercase tracking-wider text-[#555d4e]">
                       Security Deposit
                     </label>
-                    <span className="rounded-full bg-white border border-[rgba(19,21,18,0.12)] px-2.5 py-0.5 text-xs font-black text-[#131512]">
-                      ₹{Number(rfAdvance || 0).toLocaleString("en-IN")}
-                    </span>
+                    <EditableValuePill
+                      displayValue={`₹${Number(rfAdvance || 0).toLocaleString("en-IN")}`}
+                      rawValue={rfAdvance}
+                      onCommit={setRfAdvance}
+                    />
                   </div>
                   <input
                     type="range"
@@ -1062,9 +1144,13 @@ export default function RoomFinderPage() {
                     <label className="text-[11px] font-extrabold uppercase tracking-wider text-[#555d4e]">
                       Distance to Campus
                     </label>
-                    <span className="rounded-full bg-white border border-[rgba(19,21,18,0.12)] px-2.5 py-0.5 text-xs font-black text-[#131512]">
-                      {rfDistance || "1 km"}
-                    </span>
+                    <EditableValuePill
+                      numeric={false}
+                      displayValue={rfDistance || "1 km"}
+                      rawValue={rfDistance || "1 km"}
+                      onCommit={setRfDistance}
+                      placeholder="1.5 km"
+                    />
                   </div>
                   <input
                     type="range"
@@ -1232,9 +1318,11 @@ export default function RoomFinderPage() {
                     <label className="text-[11px] font-extrabold uppercase tracking-wider text-[#555d4e]">
                       Min Budget *
                     </label>
-                    <span className="rounded-full bg-white border border-[rgba(19,21,18,0.12)] px-2.5 py-0.5 text-xs font-black text-[#131512]">
-                      ₹{Number(rqMinRent || 0).toLocaleString("en-IN")}
-                    </span>
+                    <EditableValuePill
+                      displayValue={`₹${Number(rqMinRent || 0).toLocaleString("en-IN")}`}
+                      rawValue={rqMinRent}
+                      onCommit={setRqMinRent}
+                    />
                   </div>
                   <input
                     type="range"
@@ -1256,9 +1344,12 @@ export default function RoomFinderPage() {
                     <label className="text-[11px] font-extrabold uppercase tracking-wider text-[#555d4e]">
                       Max Budget *
                     </label>
-                    <span className="rounded-full bg-[#131512] px-2.5 py-0.5 text-xs font-black text-[#c5eb52]">
-                      ₹{Number(rqMaxRent || 0).toLocaleString("en-IN")}
-                    </span>
+                    <EditableValuePill
+                      dark
+                      displayValue={`₹${Number(rqMaxRent || 0).toLocaleString("en-IN")}`}
+                      rawValue={rqMaxRent}
+                      onCommit={setRqMaxRent}
+                    />
                   </div>
                   <input
                     type="range"
