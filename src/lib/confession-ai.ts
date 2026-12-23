@@ -113,7 +113,7 @@ const CONFESSION_VOCAB_WEIGHTS: Record<string, number> = {
 };
 
 const HARD_SOLICITATION_PATTERNS: Array<{ rx: RegExp; tag: string }> = [
-  { rx: /\b(i\s+want|looking\s+for|need|searching\s+for|wanna\s+make|want\s+to\s+make|wanna\s+be|want\s+to\s+be|seeking)\s+(a\s+|my\s+)?(good\s+|female\s+|male\s+|new\s+|genuine\s+|real\s+|some\s+)?(girl|girls|boy|boys|gf|bf|girlfriend|boyfriend|female\s*friend|male\s*friend|frnd|frds|friends?|partner|date|companion|bestie|sis|sister)\b/i, tag: "seeking_person_or_date" },
+  { rx: /\b(i\s+want|looking\s+for|need|searching\s+for|wanna\s+make|want\s+to\s+make|wanna\s+be|want\s+to\s+be|seeking)\s+(a\s+|my\s+)?(good\s+|female\s+|male\s+|new\s+|genuine\s+|real\s+|some\s+)?(girl|girls|boy|boys|gf|bf|girlfriend|boyfriend|female\s*friend|male\s*friend|frnd|frds|friends?(?!\s+with\s+(?:her|him)\b)|partner|date|companion|bestie|sis|sister)\b/i, tag: "seeking_person_or_date" },
   { rx: /\b(i['’]?m|im|i\s+am)\s+(loyal|single|lonely|bored|available).{0,45}\b(looking\s+for|need|want|hmu|dm|text|connect)\b/i, tag: "dating_pitch" },
   { rx: /\b(dm\s+me|text\s+me|ping\s+me|hit\s+me\s+up|hmu|come\s+to\s+dms?|msg\s+me|slide\s+into)\b/i, tag: "dm_solicitation" },
   { rx: /\b(insta\s*id|ig\s*id|my\s+ig|snapchat|snap\s*id|whatsapp|telegram)\b|@[a-z0-9_.]{3,}/i, tag: "social_handle_drop" },
@@ -147,7 +147,7 @@ const TOXIC_INSULT_PATTERNS: Array<{ rx: RegExp; tag: string }> = [
 
 const TRUE_CONFESSION_INDICATORS: RegExp[] = [
   /\b(i\s+have\s+a\s+crush|have\s+crush\s+on|my\s+confession|secretly\s+like|secret\s+crush|fell\s+in\s+love|i\s+like\s+(this|a|one)\s+(girl|guy|boy|senior|junior)|i\s+(really\s+)?like\s+(her|him)|liked\s+(her|him)|stole\s+my\s+heart|my\s+heart|in\s+love\s+with)\b/i,
-  /\b(saw\s+(a|this|one)\s+(girl|guy|boy)|spotted\s+(a|you)|staring\s+at\s+me|wearing\s+(a|black|red|white|green|blue)|curly\s+hair|with\s+specs)\b/i,
+  /\b(saw\s+(a|this|one)\s+(girl|guy|boy)|spotted\s+(a|you)|staring\s+at\s+me|wearing\s+(a|black|red|white|green|blue)|curly\s+hair|with\s+specs|her\s+name\s+is|his\s+name\s+is|be\s+friends\s+with\s+(her|him)|talk\s+to\s+(her|him))\b/i,
   /\b(i\s+regret|ghosted|confess|couldn['’]?t\s+tell|never\s+told|keep(ing)?\s+it\s+to\s+myself|secret|embarrassed|guilty|apologize|sorry\s+for)\b/i,
   /\b(losing\s+myself|so\s+lonely\s+omg|out\s+of\s+place|after\s+hours\s+of\s+crying|my\s+first\s+relationship|broke\s+up)\b/i,
 ];
@@ -182,7 +182,7 @@ async function classifyWithGeminiIfConfigured(
   try {
     const prompt = `You are the strict moderation classifier for KnotSpot Campus Confessions.
 Decide if this submission is an authentic campus CONFESSION (personal crush, unspoken feeling, regret, funny/emotional secret, personal reflection) OR a NON-CONFESSION / VIOLATION that must be held for admin review:
-- "solicitation": asking for a girl/boy/gf/bf/female friend/date/friends/hangout/DM/Instagram/Snapchat (e.g. "I want a girl", "looking for female friends", "anyone wanna be friends")
+- "solicitation": asking generically for a girl/boy/gf/bf/female friend/date/friends/hangout/DM/Instagram/Snapchat (e.g. "I want a girl", "looking for female friends"). NOTE: Confessing about or trying to reach/befriend a SPECIFIC person they saw or know (e.g. "I saw this girl... I want to be friends with her") IS a valid confession (isConfession: true).
 - "roll_call": asking "anyone from CSE B?", "any freshers from ...", "anyone from Bengaluru?", etc.
 - "off_topic_qa": general college Q&A ("NCC vs NSS"), buying/selling items, roommate search, or app complaints/questions
 - "harassment_or_toxic": targeted insult/defamation naming a person or severe abuse (mild college slang like "shit" or "wtf" is OK in a story)
@@ -325,13 +325,19 @@ export function classifyConfessionDeterministic(
     const isCommercialOrRoom = signals.some(
       (s) => s.includes("marketplace") || s.includes("roommate") || s.includes("selling")
     );
-    if (femaleAuthor && !isCommercialOrRoom) {
+    const isSpecificPersonConfession =
+      confessionHits > 0 &&
+      signals.every((s) => s === "seeking_person_or_date");
+    if ((femaleAuthor && !isCommercialOrRoom) || isSpecificPersonConfession) {
       return {
         isConfession: true,
         category: "confession",
         confidence: 0.9,
         reason: "",
-        signals: [...signals, "female_date_or_friend_allowed"],
+        signals: [
+          ...signals,
+          isSpecificPersonConfession ? "specific_person_confession" : "female_date_or_friend_allowed",
+        ],
       };
     }
     return {
