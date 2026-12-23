@@ -737,7 +737,7 @@ export default function ConfessionDetailPage() {
             {/* Fixed Bottom Comment Input Bar (lifts with mobile keyboard) */}
             <div
               style={{ bottom: `${keyboardOffset}px` }}
-              className="fixed left-0 right-0 z-30 border-t border-[rgba(19,21,18,0.1)] bg-white/95 backdrop-blur-md lg:left-[var(--pc-sidebar-w)] transition-[bottom] duration-150 ease-out"
+              className="fixed left-0 right-0 z-30 border-t border-[rgba(19,21,18,0.1)] bg-white/95 backdrop-blur-md transition-[bottom] duration-150 ease-out"
             >
               <form
                 onSubmit={handleCommentSubmit}
