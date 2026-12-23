@@ -182,7 +182,7 @@ export default function HomePage() {
     return <LoginPage />;
   }
 
-  const spotlights = homeData?.spotlights || [];
+  const spotlights = (homeData?.spotlights || []).slice(0, 4);
 
   return (
     <AppShell>

@@ -113,7 +113,7 @@ async function getGlobalHomeData(todayStr: string): Promise<GlobalHomeCache> {
           .from(homeCampusSpotlight)
           .where(eq(homeCampusSpotlight.isActive, true))
           .orderBy(asc(homeCampusSpotlight.order), desc(homeCampusSpotlight.createdAt))
-          .limit(10),
+          .limit(4),
       ]);
 
       const spotUserIds = Array.from(new Set(spotlights.map((s) => s.userId)));
