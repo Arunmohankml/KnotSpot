@@ -708,67 +708,96 @@ export default function RoomFinderPage() {
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-3 px-2 sm:px-0 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
-            {requests.map((req) => (
-              <article
-                key={req.id}
-                className="flex flex-col rounded-[18px] sm:rounded-[20px] bg-white p-4 sm:p-5 border border-[rgba(19,21,18,0.11)] transition-colors hover:border-[rgba(19,21,18,0.28)]"
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={req.requester.profile_pic}
-                      alt={req.requester.name}
-                      className="h-10 w-10 rounded-full border border-[rgba(19,21,18,0.14)] object-cover shrink-0"
-                    />
-                    <div className="min-w-0">
-                      <p className="text-xs font-extrabold text-[#131512] truncate">
-                        {req.requester.name}
-                      </p>
-                      <p className="text-[11px] font-bold text-[#466109] truncate">
-                        {req.campus_display || req.campus}
-                      </p>
+            {requests.map((req) => {
+              const fmtShort = (n: number) =>
+                n >= 1000 ? `${(n / 1000).toFixed(n % 1000 === 0 ? 0 : 1)}k` : String(n);
+              const moveLabel =
+                new Date(req.move_in_date).toString() !== "Invalid Date"
+                  ? new Date(req.move_in_date).toLocaleDateString("en-IN", {
+                      month: "short",
+                      year: "2-digit",
+                    })
+                  : req.move_in_date;
+              return (
+                <article
+                  key={req.id}
+                  className="flex flex-col rounded-[18px] sm:rounded-[20px] bg-white p-4 border border-[rgba(19,21,18,0.1)] transition hover:border-[rgba(19,21,18,0.28)]"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={req.requester.profile_pic}
+                        alt={req.requester.name}
+                        className="h-9 w-9 rounded-full border border-[rgba(19,21,18,0.14)] object-cover shrink-0"
+                      />
+                      <div className="min-w-0">
+                        <p className="text-[13px] font-extrabold text-[#131512] truncate">
+                          {req.requester.name}
+                        </p>
+                        <p className="text-[11px] font-semibold text-[#555d4e] truncate">
+                          {req.campus_display || req.campus}
+                        </p>
+                      </div>
                     </div>
                   </div>
-                  <span className="rounded-lg bg-[#e8f0d6] px-2.5 py-1 text-[11px] font-extrabold text-[#131512] shrink-0">
-                    ₹{req.min_rent}–{req.max_rent}
-                  </span>
-                </div>
 
-                <Link
-                  href={`/roomrequest/${req.id}`}
-                  className="mt-3 text-base font-extrabold text-[#131512] hover:text-[#466109] no-underline"
-                >
-                  {req.title}
-                </Link>
-                <p className="mt-1 text-xs font-semibold text-[#555d4e]">
-                  Near {req.looking_near} • Move-in {req.move_in_date}
-                </p>
-
-                {req.needed_amenities.length > 0 && (
-                  <div className="mt-2.5 flex flex-wrap gap-1">
-                    {req.needed_amenities.slice(0, 4).map((a) => (
-                      <span
-                        key={a}
-                        className="rounded-full bg-[#eff4e4] px-2.5 py-0.5 text-[10px] font-bold text-[#131512]"
-                      >
-                        {a}
-                      </span>
-                    ))}
-                  </div>
-                )}
-
-                <div className="mt-auto pt-4">
                   <Link
                     href={`/roomrequest/${req.id}`}
-                    className="ks-tap inline-flex w-full items-center justify-center gap-1 rounded-full bg-[#e8f0d6] py-2 text-xs font-extrabold text-[#131512] hover:bg-[#c5eb52] no-underline transition-colors"
+                    className="mt-3 line-clamp-1 text-[15.5px] font-extrabold text-[#131512] hover:text-[#466109] no-underline"
                   >
-                    View Request
-                    <FilledIcon name="chevron_right" size={16} />
+                    {req.title}
                   </Link>
-                </div>
-              </article>
-            ))}
+                  <p className="mt-0.5 text-xs font-semibold text-[#555d4e] truncate">
+                    Near {req.looking_near}
+                  </p>
+
+                  {/* 3-Column Structured Metric Grid */}
+                  <div className="mt-3 grid grid-cols-3 divide-x divide-[rgba(19,21,18,0.08)] rounded-[12px] border border-[rgba(19,21,18,0.09)] bg-[#f7f9f2]">
+                    <div className="px-2.5 py-2">
+                      <div className="text-[9.5px] font-extrabold uppercase text-[#7a8272]">
+                        Budget
+                      </div>
+                      <div className="text-[12.5px] font-black text-[#131512] truncate">
+                        ₹{fmtShort(req.min_rent)}–{fmtShort(req.max_rent)}
+                      </div>
+                    </div>
+                    <div className="px-2.5 py-2">
+                      <div className="text-[9.5px] font-extrabold uppercase text-[#7a8272]">
+                        Room
+                      </div>
+                      <div className="text-[12.5px] font-extrabold text-[#131512] capitalize truncate">
+                        {req.preferred_room_type}
+                      </div>
+                    </div>
+                    <div className="px-2.5 py-2">
+                      <div className="text-[9.5px] font-extrabold uppercase text-[#7a8272]">
+                        Move-in
+                      </div>
+                      <div className="text-[12.5px] font-extrabold text-[#131512] truncate">
+                        {moveLabel}
+                      </div>
+                    </div>
+                  </div>
+
+                  <p className="mt-2.5 text-[11.5px] font-semibold text-[#555d4e] truncate">
+                    {req.needed_amenities.length > 0
+                      ? req.needed_amenities.slice(0, 4).join(" · ")
+                      : "Flexible amenities"}
+                  </p>
+
+                  <div className="mt-auto pt-3 flex items-center justify-end border-t border-[rgba(19,21,18,0.08)]">
+                    <Link
+                      href={`/roomrequest/${req.id}`}
+                      className="ks-tap inline-flex items-center gap-1 rounded-full bg-[#c5eb52] px-3.5 py-1.5 text-xs font-extrabold text-[#131512] hover:bg-[#b5df3c] no-underline transition-colors"
+                    >
+                      View Request
+                      <FilledIcon name="chevron_right" size={15} />
+                    </Link>
+                  </div>
+                </article>
+              );
+            })}
           </div>
         )}
 

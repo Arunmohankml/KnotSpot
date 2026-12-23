@@ -192,110 +192,133 @@ export default function RoomRequestDetailPage() {
           </div>
         ) : (
           <div className="bg-white border-y border-x-0 sm:border border-[rgba(19,21,18,0.1)] sm:rounded-[26px] overflow-hidden animate-fade-in">
-            {/* Dark-Green App Hero Banner with Requester + Budget */}
-            <div className="bg-gradient-to-br from-[#122616] via-[#18331c] to-[#0f1f12] p-4 sm:p-6 text-white">
-              <div className="flex items-center justify-between gap-3">
-                <Link
-                  href={`/profile/${reqItem.requester.user_id}`}
-                  className="flex items-center gap-3 min-w-0 no-underline group"
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={reqItem.requester.profile_pic}
-                    alt={reqItem.requester.name}
-                    className="h-12 w-12 rounded-full border-2 border-[#c5eb52] object-cover shrink-0"
-                  />
-                  <div className="min-w-0">
-                    <p className="flex items-center gap-1 text-[15px] font-extrabold text-white truncate">
-                      {reqItem.requester.name}
-                      {reqItem.requester.is_face_verified && (
-                        <FilledIcon name="verified" size={15} className="text-[#c5eb52] shrink-0" />
-                      )}
-                    </p>
-                    <p className="text-[11.5px] font-semibold text-[#c5eb52] truncate">
-                      {reqItem.campus_display || reqItem.campus}
-                    </p>
-                  </div>
-                </Link>
-
-                <div className="shrink-0 rounded-2xl bg-white/10 border border-white/15 px-3.5 py-2 text-right backdrop-blur-sm">
-                  <p className="text-[15px] sm:text-[17px] font-extrabold leading-none text-[#c5eb52]">
-                    ₹{reqItem.min_rent.toLocaleString("en-IN")}–{reqItem.max_rent.toLocaleString("en-IN")}
+            {/* Clean Top Requester + Budget Bar */}
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[rgba(19,21,18,0.08)] bg-[#f7f9f2] px-4 py-4 sm:px-7 sm:py-5">
+              <Link
+                href={`/profile/${reqItem.requester.user_id}`}
+                className="flex items-center gap-3 min-w-0 no-underline group"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={reqItem.requester.profile_pic}
+                  alt={reqItem.requester.name}
+                  className="h-12 w-12 rounded-full border border-[rgba(19,21,18,0.14)] object-cover shrink-0"
+                />
+                <div className="min-w-0">
+                  <p className="flex items-center gap-1 text-[15px] font-extrabold text-[#131512] group-hover:text-[#466109] truncate">
+                    {reqItem.requester.name}
+                    {reqItem.requester.is_face_verified && (
+                      <FilledIcon name="verified" size={15} className="text-[#466109] shrink-0" />
+                    )}
                   </p>
-                  <p className="mt-1 text-[9.5px] font-bold uppercase tracking-wider text-white/75">
-                    budget / mo
+                  <p className="text-[12px] font-semibold text-[#555d4e] truncate">
+                    {reqItem.campus_display || reqItem.campus} · View profile
                   </p>
                 </div>
+              </Link>
+
+              <div className="shrink-0 rounded-2xl bg-[#131512] px-4 py-2 text-right">
+                <p className="text-[15px] sm:text-[17px] font-black leading-none text-[#c5eb52]">
+                  ₹{reqItem.min_rent.toLocaleString("en-IN")} – ₹{reqItem.max_rent.toLocaleString("en-IN")}
+                </p>
+                <p className="mt-1 text-[9.5px] font-bold uppercase tracking-wider text-white/70">
+                  Monthly Budget
+                </p>
               </div>
             </div>
 
-            <div className="p-4 sm:p-7 space-y-4">
+            <div className="p-4 sm:p-7 space-y-5">
               <div>
                 <h1 className="text-[20px] sm:text-[24px] font-extrabold leading-snug tracking-tight text-[#131512]">
                   {reqItem.title}
                 </h1>
-                <div className="mt-2 flex flex-wrap items-center gap-2 text-[12.5px] font-bold text-[#555d4e]">
-                  <span className="inline-flex items-center gap-1 rounded-full bg-[#eff4e4] px-3 py-1 text-[#131512]">
-                    <FilledIcon name="location_on" size={14} className="text-[#466109]" />
+                <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] font-semibold text-[#555d4e]">
+                  <span className="inline-flex items-center gap-1">
+                    <FilledIcon name="location_on" size={15} className="text-[#466109]" />
                     Near {reqItem.looking_near}
                   </span>
-                  <span className="inline-flex items-center gap-1 rounded-full bg-[#eff4e4] px-3 py-1 text-[#131512]">
-                    <FilledIcon name="calendar_month" size={14} className="text-[#466109]" />
-                    Move-in {reqItem.move_in_date}
+                  <span>·</span>
+                  <span className="inline-flex items-center gap-1">
+                    <FilledIcon name="calendar_month" size={15} className="text-[#466109]" />
+                    Move-in{" "}
+                    {new Date(reqItem.move_in_date).toString() !== "Invalid Date"
+                      ? new Date(reqItem.move_in_date).toLocaleDateString("en-IN", {
+                          day: "numeric",
+                          month: "short",
+                          year: "numeric",
+                        })
+                      : reqItem.move_in_date}
                   </span>
+                </p>
+              </div>
+
+              {/* Structured Spec Table */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 divide-x divide-y sm:divide-y-0 divide-[rgba(19,21,18,0.08)] rounded-2xl border border-[rgba(19,21,18,0.1)] bg-[#f7f9f2]">
+                <div className="px-3.5 py-3">
+                  <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#7a8272]">
+                    Room Type
+                  </p>
+                  <p className="mt-0.5 text-[13.5px] font-extrabold capitalize text-[#131512] truncate">
+                    {reqItem.preferred_room_type}
+                  </p>
+                </div>
+                <div className="px-3.5 py-3">
+                  <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#7a8272]">
+                    Sharing
+                  </p>
+                  <p className="mt-0.5 text-[13.5px] font-extrabold capitalize text-[#131512] truncate">
+                    {reqItem.sharing_preference || "Any"}
+                  </p>
+                </div>
+                <div className="px-3.5 py-3">
+                  <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#7a8272]">
+                    Hometown
+                  </p>
+                  <p className="mt-0.5 text-[13.5px] font-extrabold text-[#131512] truncate">
+                    {reqItem.requester.native_place || "Not specified"}
+                  </p>
+                </div>
+                <div className="px-3.5 py-3">
+                  <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#7a8272]">
+                    Languages
+                  </p>
+                  <p className="mt-0.5 text-[13.5px] font-extrabold text-[#131512] truncate">
+                    {reqItem.requester.mother_tongues.length > 0
+                      ? reqItem.requester.mother_tongues.join(", ")
+                      : "Any"}
+                  </p>
                 </div>
               </div>
 
-              {/* Clean App Spec Pills */}
-              <div className="flex flex-wrap gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-[rgba(19,21,18,0.09)] bg-[#f7f9f2] px-3.5 py-1.5 text-[12px] font-extrabold capitalize text-[#131512]">
-                  <FilledIcon name="bed" size={14} className="text-[#466109]" />
-                  {reqItem.preferred_room_type}
-                </span>
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-[rgba(19,21,18,0.09)] bg-[#f7f9f2] px-3.5 py-1.5 text-[12px] font-extrabold capitalize text-[#131512]">
-                  <FilledIcon name="group" size={14} className="text-[#466109]" />
-                  {reqItem.sharing_preference || "Any sharing"}
-                </span>
-                {reqItem.requester.native_place && (
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-[rgba(19,21,18,0.09)] bg-[#f7f9f2] px-3.5 py-1.5 text-[12px] font-extrabold text-[#131512]">
-                    <FilledIcon name="home" size={14} className="text-[#466109]" />
-                    From {reqItem.requester.native_place}
-                  </span>
-                )}
-                {reqItem.requester.mother_tongues.length > 0 && (
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-[rgba(19,21,18,0.09)] bg-[#f7f9f2] px-3.5 py-1.5 text-[12px] font-extrabold text-[#131512]">
-                    <FilledIcon name="translate" size={14} className="text-[#466109]" />
-                    {reqItem.requester.mother_tongues.join(", ")}
-                  </span>
-                )}
-              </div>
-
               {reqItem.needed_amenities.length > 0 && (
-                <div>
-                  <p className="mb-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#466109]">
-                    Must-have Amenities
+                <div className="border-t border-[rgba(19,21,18,0.08)] pt-4">
+                  <p className="mb-2 text-[11px] font-extrabold uppercase tracking-wider text-[#7a8272]">
+                    Must-Have Amenities
                   </p>
-                  <div className="flex flex-wrap gap-1.5">
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-y-2 gap-x-4">
                     {reqItem.needed_amenities.map((a) => (
-                      <span
-                        key={a}
-                        className="rounded-full bg-[#e8f0d6] px-3 py-1 text-[12px] font-bold text-[#131512]"
-                      >
-                        {a}
-                      </span>
+                      <div key={a} className="flex items-center gap-1.5 text-[13px] font-bold text-[#131512]">
+                        <FilledIcon name="check_circle" size={16} className="text-[#466109] shrink-0" />
+                        <span className="truncate">{a}</span>
+                      </div>
                     ))}
                   </div>
                 </div>
               )}
 
               {reqItem.extra_note && (
-                <p className="border-t border-[rgba(19,21,18,0.08)] pt-3.5 text-[14px] font-medium leading-relaxed text-[#2b2e29]">
-                  {reqItem.extra_note}
-                </p>
+                <div className="border-t border-[rgba(19,21,18,0.08)] pt-4">
+                  <p className="mb-1 text-[11px] font-extrabold uppercase tracking-wider text-[#7a8272]">
+                    Note
+                  </p>
+                  <p className="text-[14px] font-medium leading-relaxed text-[#2b2e29]">
+                    {reqItem.extra_note}
+                  </p>
+                </div>
               )}
 
               {!reqItem.is_owner && (
-                <div className="hidden sm:flex justify-end pt-2">
+                <div className="hidden sm:flex justify-end border-t border-[rgba(19,21,18,0.08)] pt-4">
                   <button
                     type="button"
                     onClick={handleChat}
