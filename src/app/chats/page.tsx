@@ -56,7 +56,6 @@ function ChatListInner() {
   const [chats, setChats] = useState<ChatSummary[]>([]);
   const [totalChats, setTotalChats] = useState(0);
   const [hasMoreChats, setHasMoreChats] = useState(false);
-  const [pcPage, setPcPage] = useState(1);
   const [loadingMoreChats, setLoadingMoreChats] = useState(false);
   const [communities, setCommunities] = useState<CommunitySummary[]>([]);
   const [commUnread, setCommUnread] = useState(0);
@@ -112,10 +111,9 @@ function ChatListInner() {
 
   useEffect(() => {
     if (tab === "chats") {
-      const isDesktop = typeof window !== "undefined" && window.innerWidth >= 1024;
-      void loadChatsPage({ offset: isDesktop ? (pcPage - 1) * 10 : 0, append: false });
+      void loadChatsPage({ offset: 0, append: false });
     }
-  }, [tab, pcPage, loadChatsPage]);
+  }, [tab, loadChatsPage]);
 
   useEffect(() => {
     if (tab === "communities" && communities.length === 0) {
@@ -153,8 +151,8 @@ function ChatListInner() {
     const data = await res.json();
     if (data.success) {
       showToast("Chat deleted");
-      void loadChatsPage({ offset: 0, append: false });
-      setPcPage(1);
+      setChats((prev) => prev.filter((c) => c.partner_id !== partnerId));
+      setTotalChats((t) => Math.max(0, t - 1));
     } else {
       showAlert(data.error || "Could not delete chat.");
     }
@@ -352,27 +350,23 @@ function ChatListInner() {
               </div>
             )}
 
-            {/* PC Pagination */}
-            {totalChats > 10 && (
-              <div className="hidden lg:flex items-center justify-center gap-3 pt-2">
+            {/* PC Show More */}
+            {hasMoreChats && (
+              <div className="hidden lg:flex items-center justify-center pt-3">
                 <button
                   type="button"
-                  disabled={pcPage <= 1}
-                  onClick={() => setPcPage((p) => Math.max(1, p - 1))}
-                  className="rounded-xl border border-[rgba(19,21,18,0.14)] bg-white px-4 py-2 text-xs font-extrabold text-[#131512] disabled:opacity-40 cursor-pointer"
+                  disabled={loadingMoreChats}
+                  onClick={() => void loadChatsPage({ offset: chats.length, append: true })}
+                  className="inline-flex items-center gap-2 rounded-full border border-[rgba(19,21,18,0.14)] bg-white px-6 py-2.5 text-xs font-extrabold text-[#131512] hover:bg-[#c5eb52] disabled:opacity-50 cursor-pointer"
                 >
-                  Previous
-                </button>
-                <span className="text-xs font-bold text-[#555d4e]">
-                  Page {pcPage} of {Math.ceil(totalChats / 10)}
-                </span>
-                <button
-                  type="button"
-                  disabled={pcPage >= Math.ceil(totalChats / 10)}
-                  onClick={() => setPcPage((p) => p + 1)}
-                  className="rounded-xl border border-[rgba(19,21,18,0.14)] bg-white px-4 py-2 text-xs font-extrabold text-[#131512] disabled:opacity-40 cursor-pointer"
-                >
-                  Next
+                  {loadingMoreChats ? (
+                    <>
+                      <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-[#131512] border-t-transparent" />
+                      Loading...
+                    </>
+                  ) : (
+                    <>Show More ({Math.max(0, totalChats - chats.length)} left)</>
+                  )}
                 </button>
               </div>
             )}

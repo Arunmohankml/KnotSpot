@@ -26,11 +26,14 @@ export default function MasterVerificationPage() {
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [exitingIds, setExitingIds] = useState<Record<number, boolean>>({});
   const [busyIds, setBusyIds] = useState<Record<number, boolean>>({});
 
   const loadList = useCallback(async () => {
-    setLoading(true);
+    const append = page > 1;
+    if (append) setLoadingMore(true);
+    else setLoading(true);
     try {
       const qs = new URLSearchParams({
         mode: "verification",
@@ -41,11 +44,17 @@ export default function MasterVerificationPage() {
       const res = await fetch(`/api/master/users?${qs.toString()}`, { cache: "no-store" });
       const data = await res.json();
       if (data.success) {
-        setItems(data.items || []);
+        const incoming: VerifyItem[] = data.items || [];
+        setItems((prev) => {
+          if (!append) return incoming;
+          const seen = new Set(prev.map((x) => x.user_id));
+          return [...prev, ...incoming.filter((x) => !seen.has(x.user_id))];
+        });
         setTotalPages(data.total_pages || 1);
       }
     } finally {
       setLoading(false);
+      setLoadingMore(false);
     }
   }, [status, q, page]);
 
@@ -228,26 +237,22 @@ export default function MasterVerificationPage() {
           </div>
         )}
 
-        {totalPages > 1 && (
-          <div className="mt-6 flex items-center justify-center gap-3">
+        {page < totalPages && (
+          <div className="mt-6 flex items-center justify-center">
             <button
               type="button"
-              disabled={page <= 1}
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-              className="rounded-xl border border-[rgba(19,21,18,0.14)] bg-white px-4 py-2 text-xs font-extrabold text-[#131512] disabled:opacity-40 cursor-pointer"
-            >
-              Previous
-            </button>
-            <span className="text-xs font-extrabold text-[#555d4e]">
-              Page {page} of {totalPages}
-            </span>
-            <button
-              type="button"
-              disabled={page >= totalPages}
+              disabled={loadingMore}
               onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              className="rounded-xl border border-[rgba(19,21,18,0.14)] bg-white px-4 py-2 text-xs font-extrabold text-[#131512] disabled:opacity-40 cursor-pointer"
+              className="inline-flex items-center gap-2 rounded-full border border-[rgba(19,21,18,0.14)] bg-white px-6 py-2.5 text-xs font-extrabold text-[#131512] hover:bg-[#c5eb52] disabled:opacity-50 cursor-pointer"
             >
-              Next
+              {loadingMore ? (
+                <>
+                  <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-[#131512] border-t-transparent" />
+                  Loading...
+                </>
+              ) : (
+                "Show More"
+              )}
             </button>
           </div>
         )}

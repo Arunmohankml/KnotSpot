@@ -36,6 +36,7 @@ export default function MasterConfessionsPage() {
   const [approvedCount, setApprovedCount] = useState(0);
   const [isFullAdmin, setIsFullAdmin] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [auditingAi, setAuditingAi] = useState(false);
   const [recheckingHeld, setRecheckingHeld] = useState(false);
   const [selected, setSelected] = useState<number[]>([]);
@@ -44,7 +45,9 @@ export default function MasterConfessionsPage() {
 
   const loadConfessions = useCallback(
     async (silent = false) => {
-      if (!silent) setLoading(true);
+      const append = page > 1 && !silent;
+      if (append) setLoadingMore(true);
+      else if (!silent) setLoading(true);
       try {
         const qs = new URLSearchParams({
           filter,
@@ -56,7 +59,12 @@ export default function MasterConfessionsPage() {
         });
         const data = await res.json();
         if (data.success) {
-          setItems(data.items || []);
+          const incoming: AdminConfessionItem[] = data.items || [];
+          setItems((prev) => {
+            if (!append) return incoming;
+            const seen = new Set(prev.map((x) => x.id));
+            return [...prev, ...incoming.filter((x) => !seen.has(x.id))];
+          });
           setTotalPages(data.total_pages || 1);
           setHeldCount(data.held_count || 0);
           setApprovedCount(data.approved_count || 0);
@@ -64,6 +72,7 @@ export default function MasterConfessionsPage() {
         }
       } finally {
         if (!silent) setLoading(false);
+        setLoadingMore(false);
       }
     },
     [filter, q, page]
@@ -438,26 +447,22 @@ export default function MasterConfessionsPage() {
           </div>
         )}
 
-        {totalPages > 1 && (
-          <div className="mt-6 flex items-center justify-center gap-3">
+        {page < totalPages && (
+          <div className="mt-6 flex items-center justify-center">
             <button
               type="button"
-              disabled={page <= 1}
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-              className="rounded-xl border border-[rgba(19,21,18,0.14)] bg-white px-4 py-2 text-xs font-extrabold text-[#131512] disabled:opacity-40 cursor-pointer"
-            >
-              Previous
-            </button>
-            <span className="text-xs font-extrabold text-[#555d4e]">
-              Page {page} of {totalPages}
-            </span>
-            <button
-              type="button"
-              disabled={page >= totalPages}
+              disabled={loadingMore}
               onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              className="rounded-xl border border-[rgba(19,21,18,0.14)] bg-white px-4 py-2 text-xs font-extrabold text-[#131512] disabled:opacity-40 cursor-pointer"
+              className="inline-flex items-center gap-2 rounded-full border border-[rgba(19,21,18,0.14)] bg-white px-6 py-2.5 text-xs font-extrabold text-[#131512] hover:bg-[#c5eb52] disabled:opacity-50 cursor-pointer"
             >
-              Next
+              {loadingMore ? (
+                <>
+                  <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-[#131512] border-t-transparent" />
+                  Loading...
+                </>
+              ) : (
+                "Show More"
+              )}
             </button>
           </div>
         )}

@@ -39,6 +39,7 @@ export function KnotDetailClient({ postId }: { postId: string }) {
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
 
   const [newComment, setNewComment] = useState("");
   const [postingComment, setPostingComment] = useState(false);
@@ -60,19 +61,27 @@ export function KnotDetailClient({ postId }: { postId: string }) {
 
   const loadThread = useCallback(
     async (p = page) => {
-      setLoading(true);
+      const append = p > 1;
+      if (append) setLoadingMore(true);
+      else setLoading(true);
       try {
         const res = await fetch(`/api/knots/${postId}?page=${p}`, { cache: "no-store" });
         const data = await res.json();
         if (data.success) {
           setPost(data.post);
-          setComments(data.comments || []);
+          const incoming: KnotCommentNode[] = data.comments || [];
+          setComments((prev) => {
+            if (!append) return incoming;
+            const seen = new Set(prev.map((x) => x.id));
+            return [...prev, ...incoming.filter((x) => !seen.has(x.id))];
+          });
           setTotalPages(data.total_pages || 1);
         } else {
           setPost(null);
         }
       } finally {
         setLoading(false);
+        setLoadingMore(false);
       }
     },
     [postId, page]
@@ -677,26 +686,22 @@ export function KnotDetailClient({ postId }: { postId: string }) {
                 comments.map((c) => renderComment(c))
               )}
 
-              {totalPages > 1 && (
-                <div className="mt-6 flex items-center justify-center gap-3">
+              {page < totalPages && (
+                <div className="mt-6 flex items-center justify-center">
                   <button
                     type="button"
-                    disabled={page <= 1}
-                    onClick={() => setPage((p) => Math.max(1, p - 1))}
-                    className="rounded-xl border border-[rgba(19,21,18,0.14)] bg-white px-4 py-2 text-xs font-extrabold text-[#131512] disabled:opacity-40 cursor-pointer"
-                  >
-                    Previous
-                  </button>
-                  <span className="text-xs font-extrabold text-[#555d4e]">
-                    Page {page} of {totalPages}
-                  </span>
-                  <button
-                    type="button"
-                    disabled={page >= totalPages}
+                    disabled={loadingMore}
                     onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                    className="rounded-xl border border-[rgba(19,21,18,0.14)] bg-white px-4 py-2 text-xs font-extrabold text-[#131512] disabled:opacity-40 cursor-pointer"
+                    className="inline-flex items-center gap-2 rounded-full border border-[rgba(19,21,18,0.14)] bg-white px-6 py-2.5 text-xs font-extrabold text-[#131512] hover:bg-[#c5eb52] disabled:opacity-50 cursor-pointer"
                   >
-                    Next
+                    {loadingMore ? (
+                      <>
+                        <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-[#131512] border-t-transparent" />
+                        Loading...
+                      </>
+                    ) : (
+                      "Show More Comments"
+                    )}
                   </button>
                 </div>
               )}

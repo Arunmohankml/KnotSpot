@@ -36,6 +36,7 @@ export default function EventsPage() {
   const [sort, setSort] = useState<"latest" | "earliest">("latest");
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
+  const [loadingMore, setLoadingMore] = useState(false);
 
   const [filterOpen, setFilterOpen] = useState(false);
   const [formOpen, setFormOpen] = useState(false);
@@ -44,7 +45,9 @@ export default function EventsPage() {
   const [exitingIds, setExitingIds] = useState<Record<number, boolean>>({});
 
   const loadEvents = useCallback(async (silent = false) => {
-    if (!silent) setLoading(true);
+    const append = page > 1 && !silent;
+    if (append) setLoadingMore(true);
+    else if (!silent) setLoading(true);
     try {
       const qs = new URLSearchParams();
       if (q.trim()) qs.set("q", q.trim());
@@ -57,12 +60,18 @@ export default function EventsPage() {
       const res = await fetch(`/api/events/list?${qs.toString()}`, { cache: "no-store" });
       const data = await res.json();
       if (data.success) {
-        setEvents(data.events || []);
+        const incoming: EventItem[] = data.events || [];
+        setEvents((prev) => {
+          if (!append) return incoming;
+          const seen = new Set(prev.map((x) => x.id));
+          return [...prev, ...incoming.filter((x) => !seen.has(x.id))];
+        });
         setMyPending(data.my_events || []);
         setTotalPages(data.total_pages || 1);
       }
     } finally {
       if (!silent) setLoading(false);
+      setLoadingMore(false);
     }
   }, [q, campus, month, fee, sort, page]);
 
@@ -351,26 +360,22 @@ export default function EventsPage() {
           </div>
         )}
 
-        {totalPages > 1 && (
-          <div className="mt-6 flex items-center justify-center gap-3">
+        {page < totalPages && (
+          <div className="mt-6 flex items-center justify-center">
             <button
               type="button"
-              disabled={page <= 1}
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-              className="rounded-xl border border-[rgba(19,21,18,0.14)] bg-white px-4 py-2 text-xs font-extrabold text-[#131512] disabled:opacity-40 cursor-pointer"
-            >
-              Previous
-            </button>
-            <span className="text-xs font-extrabold text-[#555d4e]">
-              Page {page} of {totalPages}
-            </span>
-            <button
-              type="button"
-              disabled={page >= totalPages}
+              disabled={loadingMore}
               onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              className="rounded-xl border border-[rgba(19,21,18,0.14)] bg-white px-4 py-2 text-xs font-extrabold text-[#131512] disabled:opacity-40 cursor-pointer"
+              className="inline-flex items-center gap-2 rounded-full border border-[rgba(19,21,18,0.14)] bg-white px-6 py-2.5 text-xs font-extrabold text-[#131512] hover:bg-[#c5eb52] disabled:opacity-50 cursor-pointer"
             >
-              Next
+              {loadingMore ? (
+                <>
+                  <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-[#131512] border-t-transparent" />
+                  Loading...
+                </>
+              ) : (
+                "Show More"
+              )}
             </button>
           </div>
         )}

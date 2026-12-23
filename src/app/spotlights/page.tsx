@@ -30,6 +30,7 @@ export default function SpotlightsPage() {
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [q, setQ] = useState("");
   const [selectedType, setSelectedType] = useState("");
 
@@ -40,7 +41,9 @@ export default function SpotlightsPage() {
   const [exitingIds, setExitingIds] = useState<Record<number, boolean>>({});
 
   const loadSpotlights = useCallback(async (p = page, silent = false) => {
-    if (!silent) setLoading(true);
+    const append = p > 1 && !silent;
+    if (append) setLoadingMore(true);
+    else if (!silent) setLoading(true);
     try {
       const qs = new URLSearchParams({ page: String(p) });
       if (selectedType) qs.set("type", selectedType);
@@ -48,11 +51,17 @@ export default function SpotlightsPage() {
       const res = await fetch(`/api/spotlights/list?${qs.toString()}`, { cache: "no-store" });
       const data = await res.json();
       if (data.success) {
-        setItems(data.spotlights || []);
+        const incoming: SpotlightItem[] = data.spotlights || [];
+        setItems((prev) => {
+          if (!append) return incoming;
+          const seen = new Set(prev.map((x) => x.id));
+          return [...prev, ...incoming.filter((x) => !seen.has(x.id))];
+        });
         setTotalPages(data.total_pages || 1);
       }
     } finally {
       if (!silent) setLoading(false);
+      setLoadingMore(false);
     }
   }, [page, selectedType, q]);
 
@@ -324,26 +333,22 @@ export default function SpotlightsPage() {
           <FilledIcon name="add" size={26} />
         </button>
 
-        {totalPages > 1 && (
-          <div className="mt-6 flex items-center justify-center gap-3">
+        {page < totalPages && (
+          <div className="mt-6 flex items-center justify-center">
             <button
               type="button"
-              disabled={page <= 1}
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-              className="rounded-xl border border-[rgba(19,21,18,0.14)] bg-white px-4 py-2 text-xs font-extrabold text-[#131512] disabled:opacity-40 cursor-pointer"
-            >
-              Previous
-            </button>
-            <span className="text-xs font-extrabold text-[#555d4e]">
-              Page {page} of {totalPages}
-            </span>
-            <button
-              type="button"
-              disabled={page >= totalPages}
+              disabled={loadingMore}
               onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              className="rounded-xl border border-[rgba(19,21,18,0.14)] bg-white px-4 py-2 text-xs font-extrabold text-[#131512] disabled:opacity-40 cursor-pointer"
+              className="inline-flex items-center gap-2 rounded-full border border-[rgba(19,21,18,0.14)] bg-white px-6 py-2.5 text-xs font-extrabold text-[#131512] hover:bg-[#c5eb52] disabled:opacity-50 cursor-pointer"
             >
-              Next
+              {loadingMore ? (
+                <>
+                  <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-[#131512] border-t-transparent" />
+                  Loading...
+                </>
+              ) : (
+                "Show More"
+              )}
             </button>
           </div>
         )}
