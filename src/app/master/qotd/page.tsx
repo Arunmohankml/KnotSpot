@@ -185,46 +185,76 @@ export default function MasterQotdPage() {
                 <h3 className="mb-3 text-sm font-extrabold text-[#131512]">
                   Recent Questions ({qotd.questions.length})
                 </h3>
-                <div className="space-y-2.5">
+                <div className="space-y-3">
                   {qotd.questions.map((q) => (
                     <div
                       key={q.id}
-                      className="rounded-xl border border-[rgba(19,21,18,0.1)] bg-[#f7f9f2] p-3"
+                      className={`rounded-2xl border p-3.5 transition-colors ${
+                        q.is_active
+                          ? "border-[#9dc236] bg-[#f5fae9]"
+                          : "border-[rgba(19,21,18,0.1)] bg-[#f7f9f2]"
+                      }`}
                     >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-extrabold text-[#131512]">
-                          {q.question_text}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            runQotdAction({ action: "qotd_toggle_active", question_id: q.id })
-                          }
-                          className={`shrink-0 rounded-full px-3 py-1 text-[10px] font-extrabold cursor-pointer ${
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="text-[13.5px] font-extrabold text-[#131512] leading-snug">
+                            {q.question_text}
+                          </p>
+                          <p className="mt-0.5 text-[11px] font-semibold text-[#555d4e]">
+                            {q.date}
+                          </p>
+                        </div>
+                        <span
+                          className={`shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-extrabold ${
                             q.is_active
                               ? "bg-[#c5eb52] text-[#131512]"
                               : "bg-white border border-[rgba(19,21,18,0.14)] text-[#555d4e]"
                           }`}
                         >
                           {q.is_active ? "Active" : "Inactive"}
-                        </button>
+                        </span>
                       </div>
-                      <p className="mt-1 text-[11px] font-semibold text-[#555d4e]">{q.date}</p>
+
                       {q.options && q.options.length > 0 && (
-                        <div className="mt-2 flex flex-wrap gap-1.5">
+                        <div className="mt-2.5 space-y-1.5">
                           {q.options.map((opt) => (
-                            <span
+                            <div
                               key={opt.id}
-                              className="inline-flex items-center gap-1.5 rounded-full border border-[rgba(19,21,18,0.1)] bg-white px-2.5 py-1 text-[11px] font-bold text-[#131512]"
+                              className="flex items-center justify-between gap-2 rounded-xl border border-[rgba(19,21,18,0.08)] bg-white px-3 py-1.5 text-[12px] font-bold text-[#131512]"
                             >
-                              <span>{opt.text}</span>
-                              <span className="rounded-full bg-[#e8f0d6] px-1.5 py-0.5 text-[10px] font-extrabold text-[#466109]">
-                                {opt.votes}
+                              <span className="truncate">{opt.text}</span>
+                              <span className="shrink-0 rounded-full bg-[#e8f0d6] px-2 py-0.5 text-[10.5px] font-extrabold text-[#466109]">
+                                {opt.votes} {opt.votes === 1 ? "vote" : "votes"}
                               </span>
-                            </span>
+                            </div>
                           ))}
                         </div>
                       )}
+
+                      <div className="mt-3 pt-2.5 border-t border-[rgba(19,21,18,0.08)] flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            runQotdAction({ action: "qotd_toggle_active", question_id: q.id })
+                          }
+                          className={`rounded-full px-3.5 py-1.5 text-[11px] font-extrabold cursor-pointer ${
+                            q.is_active
+                              ? "bg-white border border-[rgba(19,21,18,0.14)] text-[#131512] hover:bg-[#eff4e4]"
+                              : "bg-[#c5eb52] text-[#131512] hover:bg-[#b8e33b]"
+                          }`}
+                        >
+                          {q.is_active ? "Deactivate" : "Activate"}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            runQotdAction({ action: "qotd_delete_question", question_id: q.id })
+                          }
+                          className="rounded-full bg-[#fef2f2] border border-[#fecaca] px-3.5 py-1.5 text-[11px] font-extrabold text-[#dc2626] hover:bg-[#fee2e2] cursor-pointer"
+                        >
+                          Delete
+                        </button>
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -234,44 +264,61 @@ export default function MasterQotdPage() {
                 <h3 className="mb-3 text-sm font-extrabold text-[#131512]">
                   Student Suggestions ({qotd.suggestions.length})
                 </h3>
-                <div className="space-y-2.5">
+                <div className="space-y-3">
                   {qotd.suggestions.map((s) => (
                     <div
                       key={s.id}
-                      className="rounded-xl border border-[rgba(19,21,18,0.1)] bg-[#f7f9f2] p-3"
+                      className="rounded-2xl border border-[rgba(19,21,18,0.1)] bg-[#f7f9f2] p-3.5"
                     >
-                      <p className="text-xs font-extrabold text-[#131512]">
-                        {s.question_text}
-                      </p>
-                      <p className="mt-0.5 text-[11px] text-[#555d4e]">
-                        By {s.suggested_by_name} • {s.status}
-                      </p>
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="text-[13.5px] font-extrabold text-[#131512] leading-snug">
+                            {s.question_text}
+                          </p>
+                          <p className="mt-0.5 text-[11px] font-semibold text-[#555d4e]">
+                            By {s.suggested_by_name}
+                          </p>
+                        </div>
+                        <span
+                          className={`shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-extrabold capitalize ${
+                            s.status === "approved"
+                              ? "bg-[#e8f0d6] text-[#466109]"
+                              : s.status === "rejected"
+                              ? "bg-[#fef2f2] text-[#dc2626]"
+                              : "bg-[#c5eb52] text-[#131512]"
+                          }`}
+                        >
+                          {s.status}
+                        </span>
+                      </div>
+
                       {s.options && s.options.length > 0 && (
-                        <div className="mt-2 flex flex-wrap gap-1.5">
+                        <div className="mt-2.5 space-y-1">
                           {s.options.map((opt, idx) => (
-                            <span
+                            <div
                               key={idx}
-                              className="rounded-full border border-[rgba(19,21,18,0.1)] bg-white px-2.5 py-0.5 text-[11px] font-bold text-[#131512]"
+                              className="rounded-xl border border-[rgba(19,21,18,0.08)] bg-white px-3 py-1.5 text-[12px] font-bold text-[#131512]"
                             >
                               {opt}
-                            </span>
+                            </div>
                           ))}
                         </div>
                       )}
-                      {s.status === "pending" && (
-                        <div className="mt-2 flex gap-2">
-                          <button
-                            type="button"
-                            onClick={() =>
-                              runQotdAction({
-                                action: "qotd_approve_suggestion",
-                                suggestion_id: s.id,
-                              })
-                            }
-                            className="rounded-full bg-[#c5eb52] px-3 py-1 text-[11px] font-extrabold text-[#131512] cursor-pointer"
-                          >
-                            Approve &amp; Go Live
-                          </button>
+
+                      <div className="mt-3 pt-2.5 border-t border-[rgba(19,21,18,0.08)] flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            runQotdAction({
+                              action: "qotd_approve_suggestion",
+                              suggestion_id: s.id,
+                            })
+                          }
+                          className="rounded-full bg-[#c5eb52] px-3.5 py-1.5 text-[11px] font-extrabold text-[#131512] hover:bg-[#b8e33b] cursor-pointer"
+                        >
+                          {s.status === "approved" ? "Re-Publish Live" : "Approve & Go Live"}
+                        </button>
+                        {s.status === "pending" && (
                           <button
                             type="button"
                             onClick={() =>
@@ -280,12 +327,24 @@ export default function MasterQotdPage() {
                                 suggestion_id: s.id,
                               })
                             }
-                            className="rounded-full bg-[#dc2626] px-3 py-1 text-[11px] font-extrabold text-white cursor-pointer"
+                            className="rounded-full bg-white border border-[rgba(19,21,18,0.14)] px-3.5 py-1.5 text-[11px] font-extrabold text-[#131512] hover:bg-[#eff4e4] cursor-pointer"
                           >
                             Reject
                           </button>
-                        </div>
-                      )}
+                        )}
+                        <button
+                          type="button"
+                          onClick={() =>
+                            runQotdAction({
+                              action: "qotd_delete_suggestion",
+                              suggestion_id: s.id,
+                            })
+                          }
+                          className="rounded-full bg-[#fef2f2] border border-[#fecaca] px-3.5 py-1.5 text-[11px] font-extrabold text-[#dc2626] hover:bg-[#fee2e2] cursor-pointer"
+                        >
+                          Delete
+                        </button>
+                      </div>
                     </div>
                   ))}
                 </div>
