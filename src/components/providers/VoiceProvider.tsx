@@ -1105,7 +1105,7 @@ export function VoiceProvider({ children }: { children: React.ReactNode }) {
             {isViewingCurrentRoom ? (
               <div className="relative pt-3 border-t border-[rgba(19,21,18,0.1)]">
                 {micMenuOpen && (
-                  <div className="mb-3 rounded-2xl border border-[rgba(19,21,18,0.12)] bg-[#f7f9f2] p-2.5 shadow-lg animate-slide-up">
+                  <div className="absolute bottom-[calc(100%+10px)] left-0 right-0 z-30 rounded-2xl border border-[rgba(19,21,18,0.14)] bg-white p-2.5 shadow-2xl animate-slide-up">
                     <div className="flex items-center gap-2 px-1.5 pb-2 mb-1.5 border-b border-[rgba(19,21,18,0.08)]">
                       <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#e8f0d6] text-[#466109]">
                         <FilledIcon name="settings_voice" size={16} />
