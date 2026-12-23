@@ -113,20 +113,24 @@ const CONFESSION_VOCAB_WEIGHTS: Record<string, number> = {
 };
 
 const HARD_SOLICITATION_PATTERNS: Array<{ rx: RegExp; tag: string }> = [
-  { rx: /\b(i\s+want|looking\s+for|need|searching\s+for|wanna\s+make|want\s+to\s+make|seeking)\s+(a\s+)?(good\s+|female\s+|male\s+|new\s+|genuine\s+|real\s+|some\s+)?(girl|girls|boy|boys|gf|bf|girlfriend|boyfriend|female\s*friend|male\s*friend|frnd|frds|friends|partner|date|companion|bestie|sis|sister)\b/i, tag: "seeking_person_or_date" },
+  { rx: /\b(i\s+want|looking\s+for|need|searching\s+for|wanna\s+make|want\s+to\s+make|wanna\s+be|want\s+to\s+be|seeking)\s+(a\s+|my\s+)?(good\s+|female\s+|male\s+|new\s+|genuine\s+|real\s+|some\s+)?(girl|girls|boy|boys|gf|bf|girlfriend|boyfriend|female\s*friend|male\s*friend|frnd|frds|friends?|partner|date|companion|bestie|sis|sister)\b/i, tag: "seeking_person_or_date" },
   { rx: /\b(i['’]?m|im|i\s+am)\s+(loyal|single|lonely|bored|available).{0,45}\b(looking\s+for|need|want|hmu|dm|text|connect)\b/i, tag: "dating_pitch" },
   { rx: /\b(dm\s+me|text\s+me|ping\s+me|hit\s+me\s+up|hmu|come\s+to\s+dms?|msg\s+me|slide\s+into)\b/i, tag: "dm_solicitation" },
   { rx: /\b(insta\s*id|ig\s*id|my\s+ig|snapchat|snap\s*id|whatsapp|telegram)\b|@[a-z0-9_.]{3,}/i, tag: "social_handle_drop" },
-  { rx: /\b(who['’]?s\s+down\s+to|whos\s+down\s+to|anyone\s+down\s+to|who\s+wants\s+to\s+(hang|meet|chill|grab|play))\b/i, tag: "hangout_broadcast" },
+  { rx: /\b(who['’]?s\s+down\s+to|whos\s+down\s+to|anyone\s+down\s+to|anyone\s+for\s+(a\s+)?(hangout|hang\s*out|chai|coffee|walk|movie|chill)|who\s+wants\s+to\s+(hang|meet|chill|grab|play))\b/i, tag: "hangout_broadcast" },
   { rx: /\blooking\s+to\s+connect\s+with\b/i, tag: "connect_broadcast" },
   { rx: /\bno(thing)?\s+to\s+confess\b/i, tag: "explicit_non_confession" },
 ];
 
 const ROLL_CALL_PATTERNS: Array<{ rx: RegExp; tag: string }> = [
-  { rx: /\bany(one|body|1)\s+(from|in|here\s+from|belong\s+to|studying\s+in|studying|at)\b/i, tag: "campus_section_roll_call" },
-  { rx: /^\s*(any|anyone|anybody)\s+[a-z0-9\s,&/-]{2,40}\??\s*$/i, tag: "short_roll_call" },
-  { rx: /\b(any|anyone)\s+(cse|ece|eee|mech|mba|bba|mtech|btech|aiml|aids|freshers?|seniors?|malayali|mallu|tamil|telugu|kannada|north\s+indian|bengaluru|bangalore|pune|hyderabad|chennai|kerala|kochi|delhi)\b.{0,30}\b(here|there|\?)\b/i, tag: "group_roll_call" },
+  { rx: /\bany\s*(one|body|1)\s+(from|in|here\s+from|belong\s+to|studying\s+in|studying|at|of)\b/i, tag: "campus_section_roll_call" },
+  { rx: /^\s*(is\s+there\s+)?(any|anyone|any\s+one|anybody)\s+[a-z0-9\s,&/-]{2,45}\??\s*$/i, tag: "short_roll_call" },
+  { rx: /\b(any|anyone|any\s+one)\s+(cse|ece|eee|mech|mba|bba|bca|mca|mtech|btech|aiml|aids|freshers?|seniors?|malayali|mallu|tamil|telugu|kannada|north\s+indian|bengaluru|bangalore|pune|hyderabad|chennai|kerala|kochi|delhi)\b.{0,30}\b(here|there|\?)\b/i, tag: "group_roll_call" },
   { rx: /\bhaven['’]?t\s+met\s+anyone\s+from\b/i, tag: "hometown_roll_call" },
+];
+
+const GREETING_OR_FILLER_PATTERNS: Array<{ rx: RegExp; tag: string }> = [
+  { rx: /^\s*(hi+|hey+|hello+|hii+|heyy+|yo+|sup|wassup|what'?s\s+up|bye+|good\s*(morning|night|evening|afternoon)|gm|gn|ok|okay|test|testing|bored|boring|nothing|lol|lmao|bruh)[!.\s?]*$/i, tag: "low_effort_greeting_or_filler" },
 ];
 
 const OFF_TOPIC_QA_PATTERNS: Array<{ rx: RegExp; tag: string }> = [
@@ -232,6 +236,18 @@ export function classifyConfessionDeterministic(text: string): ConfessionAiResul
         category: "harassment_or_toxic",
         confidence: 0.94,
         reason: `ai_toxic:${p.tag}`,
+        signals: [p.tag],
+      };
+    }
+  }
+
+  for (const p of GREETING_OR_FILLER_PATTERNS) {
+    if (p.rx.test(clean)) {
+      return {
+        isConfession: false,
+        category: "spam_or_promo",
+        confidence: 0.96,
+        reason: `ai_non_confession:${p.tag}`,
         signals: [p.tag],
       };
     }
