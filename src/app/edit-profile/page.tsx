@@ -1496,8 +1496,11 @@ export default function EditProfilePage() {
                             src={m.poster_url}
                             alt={m.title}
                             kind="movie"
-                            className="aspect-square w-full rounded-2xl"
+                            className="aspect-[2/3] w-full rounded-2xl"
                           />
+                          <p className="mt-1.5 truncate text-center text-xs font-extrabold text-[var(--ink)]">
+                            {m.title}
+                          </p>
                         </div>
                       ))}
                     </div>
@@ -1568,8 +1571,11 @@ export default function EditProfilePage() {
                             src={s.artwork_url}
                             alt={s.title}
                             kind="song"
-                            className="aspect-square w-full rounded-2xl"
+                            className="aspect-[2/3] w-full rounded-2xl"
                           />
+                          <p className="mt-1.5 truncate text-center text-xs font-extrabold text-[var(--ink)]">
+                            {s.title}
+                          </p>
                         </div>
                       ))}
                     </div>

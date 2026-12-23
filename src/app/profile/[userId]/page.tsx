@@ -79,7 +79,7 @@ function ShelfCover({
 
   if (!resolved || failed) {
     return (
-      <div className="flex h-28 w-28 items-center justify-center rounded-2xl border border-[rgba(19,21,18,0.08)] bg-[#e8f0d6] text-[#466109]">
+      <div className="flex h-40 w-28 items-center justify-center rounded-2xl border border-[rgba(19,21,18,0.08)] bg-[#e8f0d6] text-[#466109]">
         <FilledIcon name={kind === "movie" ? "movie" : "music_note"} size={34} />
       </div>
     );
@@ -91,7 +91,7 @@ function ShelfCover({
       src={resolved}
       alt={alt}
       onError={() => setFailed(true)}
-      className="h-28 w-28 rounded-2xl border border-[rgba(19,21,18,0.09)] object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+      className="h-40 w-28 rounded-2xl border border-[rgba(19,21,18,0.09)] object-cover transition-transform duration-300 group-hover:scale-[1.03]"
     />
   );
 }
@@ -714,8 +714,11 @@ export default function UserProfileViewPage() {
                   </div>
                   <div className="flex gap-3 overflow-x-auto pb-1 snap-x snap-mandatory scrollbar-hide">
                     {data.profile.favorite_movies.map((m) => (
-                      <div key={m.id} title={m.title} className="group shrink-0 snap-start">
+                      <div key={m.id} title={m.title} className="group w-28 shrink-0 snap-start">
                         <ShelfCover src={m.poster_url} alt={m.title} kind="movie" />
+                        <p className="mt-1.5 truncate text-center text-xs font-extrabold text-[#131512]">
+                          {m.title}
+                        </p>
                       </div>
                     ))}
                   </div>
@@ -739,9 +742,12 @@ export default function UserProfileViewPage() {
                       <div
                         key={s.id}
                         title={s.artist ? `${s.title} — ${s.artist}` : s.title}
-                        className="group shrink-0 snap-start"
+                        className="group w-28 shrink-0 snap-start"
                       >
                         <ShelfCover src={s.artwork_url} alt={s.title} kind="song" />
+                        <p className="mt-1.5 truncate text-center text-xs font-extrabold text-[#131512]">
+                          {s.title}
+                        </p>
                       </div>
                     ))}
                   </div>
