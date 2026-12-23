@@ -188,7 +188,8 @@ export function QotdWidget({
         </div>
 
         <div className="ks-collapse" data-open={expanded ? "true" : "false"}>
-          <div className="px-3.5 pb-4 pt-1 border-t border-[rgba(19,21,18,0.08)]">
+          <div>
+            <div className="px-3.5 pb-4 pt-1 border-t border-[rgba(19,21,18,0.08)]">
             <p className="text-[14px] font-bold text-[#131512] mb-3 mt-2 leading-snug">
               {qotd.text}
             </p>
@@ -243,6 +244,7 @@ export function QotdWidget({
                 Suggest tomorrow&apos;s question
               </button>
             </div>
+          </div>
           </div>
         </div>
       </div>
