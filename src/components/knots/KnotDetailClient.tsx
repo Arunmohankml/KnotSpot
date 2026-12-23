@@ -287,7 +287,7 @@ export function KnotDetailClient({ postId }: { postId: string }) {
           className={`${
             node.depth === 0
               ? "border-y border-x-0 sm:border sm:rounded-2xl border-[rgba(19,21,18,0.1)] bg-white px-3 py-3 sm:p-4"
-              : "rounded-2xl border border-[rgba(19,21,18,0.08)] bg-[#f7f9f2]/80 px-3 py-2.5 sm:p-3"
+              : "rounded-2xl border border-[rgba(19,21,18,0.09)] bg-white px-3 py-2.5 sm:p-3"
           }`}
         >
           <div className="flex items-start justify-between gap-2">
