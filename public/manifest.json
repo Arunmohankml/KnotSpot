@@ -7,7 +7,7 @@
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#f7f9f2",
-  "theme_color": "#c5eb52",
+  "theme_color": "#ffffff",
   "categories": ["social", "education", "lifestyle"],
   "icons": [
     {
@@ -17,7 +17,7 @@
       "purpose": "any"
     },
     {
-      "src": "/static/favicon.png",
+      "src": "/static/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"

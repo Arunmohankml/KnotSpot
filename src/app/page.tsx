@@ -9,6 +9,7 @@ import { FilledIcon } from "@/components/ui/FilledIcon";
 import { QotdWidget, type QotdData } from "@/components/home/QotdWidget";
 import { VoiceLounge, type VoiceRoomSummary } from "@/components/home/VoiceLounge";
 import { SpotlightFormModal } from "@/components/spotlights/SpotlightFormModal";
+import { getCached, setCached } from "@/lib/swr-cache";
 import { CONTENT_TYPES } from "@/lib/campus-config";
 import LoginPage from "@/app/login/page";
 
@@ -87,7 +88,9 @@ export default function HomePage() {
     triggerDailySparkReward,
   } = useApp();
 
-  const [homeData, setHomeData] = useState<HomePayload | null>(null);
+  const [homeData, setHomeData] = useState<Partial<HomePayload> | null>(() =>
+    getCached<Partial<HomePayload>>("home_v1", 10 * 60 * 1000)
+  );
   const [spotIdx, setSpotIdx] = useState(0);
   const [spotModalOpen, setSpotModalOpen] = useState(false);
   const [countdownText, setCountdownText] = useState("");
@@ -103,17 +106,40 @@ export default function HomePage() {
       return;
     }
 
-    fetch("/api/home")
+    let cancelled = false;
+    // Progressive loading: fetch fast per-user core and cached global feed independently.
+    // Whichever resolves first renders immediately into its own slots without blocking!
+    const mergeHome = (patch: Partial<HomePayload>) => {
+      if (cancelled) return;
+      setHomeData((prev) => {
+        const next = { ...(prev || {}), ...patch };
+        setCached("home_v1", next);
+        return next;
+      });
+    };
+
+    fetch("/api/home?part=feed")
       .then((r) => r.json())
       .then((d) => {
-        if (d.total_users !== undefined) {
-          setHomeData(d);
+        if (d.total_users !== undefined) mergeHome(d);
+      })
+      .catch(() => {});
+
+    fetch("/api/home?part=core")
+      .then((r) => r.json())
+      .then((d) => {
+        if (d.voice !== undefined) {
+          mergeHome(d);
           if (d.spark_reward_earned) {
             triggerDailySparkReward();
           }
         }
       })
       .catch(() => {});
+
+    return () => {
+      cancelled = true;
+    };
   }, [
     loading,
     authenticated,
@@ -164,72 +190,78 @@ export default function HomePage() {
         {/* Mobile Home App Bar */}
         <header className="sticky top-0 z-30 -mt-1.5 -mb-0.5 flex h-12 items-center justify-between gap-2 border-b border-[rgba(19,21,18,0.09)] bg-white/95 px-3 backdrop-blur-md lg:hidden">
           <div className="flex items-center gap-2">
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#c5eb52] text-[#131512] font-heading text-base font-black">
-              K
-            </span>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/static/logo.png"
+              alt="KnotSpot"
+              className="h-8 w-8 rounded-lg object-contain shrink-0"
+            />
             <span className="font-heading text-[18px] font-extrabold tracking-tight text-[#131512]">
               KnotSpot
             </span>
           </div>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-[#eff4e4] border border-[rgba(19,21,18,0.08)] px-3 py-1 text-[11.5px] font-extrabold text-[#131512]">
             <FilledIcon name="group" size={14} className="text-[#466109]" />
-            {homeData?.total_users ?? 273} students
+            {homeData?.total_users ?? "—"} students
           </span>
         </header>
 
         {/* Row 1: Topbar QOTD / User Count */}
-        <div
-          className={`${
-            homeData?.qotd ? "flex" : "hidden lg:flex"
-          } lg:col-span-2 items-start justify-between px-2.5 lg:px-0`}
-        >
+        <div className="flex lg:col-span-2 items-start justify-between px-2.5 lg:px-0">
           <QotdWidget
             qotd={homeData?.qotd ?? null}
-            totalUsers={homeData?.total_users ?? 273}
+            totalUsers={homeData?.total_users ?? 0}
           />
         </div>
 
         {/* Desktop Left Column (Match+Roomie + Voice Lounge); flat on mobile via contents */}
         <div className="contents lg:flex lg:flex-col lg:gap-5 lg:min-w-0">
           {/* Row 2 Left: Match + Roomie 2-Col Hero Grid */}
-          <div className="order-1 lg:order-none grid grid-cols-2 gap-2 px-2.5 lg:px-0 sm:gap-3.5 items-stretch">
-          {/* Match Card (Highlighted Sage-Lime) */}
+          <div className="order-1 lg:order-none grid grid-cols-2 gap-2.5 px-2.5 lg:px-0 sm:gap-3.5 items-stretch">
+          {/* Match Card (Vibrant Dark Forest Green + Acid Lime Accent) */}
           <Link
             href="/match"
-            className="ks-tap flex flex-col items-center text-center px-3.5 py-5 rounded-[18px] bg-[#e8f0d6] border border-[#c5eb52] no-underline hover:bg-[#e1ecc8] hover:-translate-y-0.5 transition-all"
+            className="ks-tap group relative overflow-hidden flex flex-col justify-between p-4 sm:p-5 rounded-[20px] bg-gradient-to-br from-[#132917] via-[#19381e] to-[#0f1f12] border border-[#2a4d2f]/60 no-underline hover:-translate-y-0.5 transition-all shadow-sm"
           >
-            <div className="w-11 h-11 rounded-[12px] mb-2.5 flex items-center justify-center bg-[#c5eb52] text-[#131512]">
-              <FilledIcon name="handshake" size={23} />
+            <div className="pointer-events-none absolute -right-6 -top-6 h-24 w-24 rounded-full bg-[#c5eb52]/15 blur-xl" />
+            <div className="flex items-start justify-between gap-2 mb-3">
+              <div className="w-11 h-11 rounded-[14px] flex items-center justify-center bg-[#c5eb52] text-[#131512] shadow-sm">
+                <FilledIcon name="handshake" size={23} />
+              </div>
+              <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-white/10 text-[#c5eb52] transition-transform group-hover:translate-x-0.5">
+                <FilledIcon name="arrow_forward" size={16} />
+              </span>
             </div>
-            <h3 className="text-[19px] font-extrabold tracking-tight text-[#131512] mb-0.5">
-              Match
-            </h3>
-            <p className="text-[12px] leading-[1.35] text-[#2b2e29] max-w-[155px] mx-auto mb-2.5">
-              Quiz-matched campus connections
-            </p>
-            <div className="mt-auto inline-flex items-center gap-1 text-[13px] font-extrabold text-[#131512]">
-              <span>Enter Match</span>
-              <FilledIcon name="arrow_forward" size={15} />
+            <div>
+              <h3 className="text-[20px] font-extrabold tracking-tight text-white leading-tight">
+                Match
+              </h3>
+              <p className="text-[12px] leading-[1.35] text-[#d5e8bd] mt-1">
+                Quiz-matched campus connections
+              </p>
             </div>
           </Link>
 
-          {/* Roomie Card */}
+          {/* Roomie Card (Crisp Sage-Cream Card with Bold Lime Pill) */}
           <Link
             href="/roomfinder"
-            className="ks-tap flex flex-col items-center text-center px-3.5 py-5 rounded-[18px] bg-white border border-[rgba(19,21,18,0.1)] no-underline hover:border-[rgba(19,21,18,0.25)] hover:-translate-y-0.5 transition-all"
+            className="ks-tap group relative overflow-hidden flex flex-col justify-between p-4 sm:p-5 rounded-[20px] bg-gradient-to-br from-white to-[#eef4e1] border border-[#cfe0ad] no-underline hover:border-[#9dc236] hover:-translate-y-0.5 transition-all shadow-sm"
           >
-            <div className="w-11 h-11 rounded-[12px] mb-2.5 flex items-center justify-center bg-[#eff4e4] text-[#131512]">
-              <FilledIcon name="bed" size={23} />
+            <div className="flex items-start justify-between gap-2 mb-3">
+              <div className="w-11 h-11 rounded-[14px] flex items-center justify-center bg-[#131512] text-[#c5eb52] shadow-sm">
+                <FilledIcon name="bed" size={22} />
+              </div>
+              <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[#e8f0d6] text-[#131512] transition-transform group-hover:translate-x-0.5">
+                <FilledIcon name="arrow_forward" size={16} />
+              </span>
             </div>
-            <h3 className="text-[19px] font-extrabold tracking-tight text-[#131512] mb-0.5">
-              Roomie
-            </h3>
-            <p className="text-[12px] leading-[1.35] text-[#555d4e] max-w-[155px] mx-auto mb-2.5">
-              Flats, PGs &amp; verified roommates
-            </p>
-            <div className="mt-auto inline-flex items-center gap-1 text-[13px] font-extrabold text-[#131512]">
-              <span>Find Rooms</span>
-              <FilledIcon name="arrow_forward" size={15} />
+            <div>
+              <h3 className="text-[20px] font-extrabold tracking-tight text-[#131512] leading-tight">
+                Roomie
+              </h3>
+              <p className="text-[12px] leading-[1.35] text-[#555d4e] mt-1">
+                Flats, PGs &amp; verified roommates
+              </p>
             </div>
           </Link>
         </div>
@@ -502,81 +534,111 @@ export default function HomePage() {
             </Link>
           </div>
 
-          {!homeData ? (
-            <div className="flex gap-3 overflow-x-auto scrollbar-hide sm:grid sm:grid-cols-3 sm:overflow-visible">
-              {[1, 2, 3].map((i) => (
-                <div
-                  key={i}
-                  className="min-w-[76%] sm:min-w-0 rounded-[16px] overflow-hidden bg-white border border-[rgba(19,21,18,0.08)] flex flex-col"
-                >
-                  <div className="h-[164px] ks-shimmer" />
-                  <div className="p-3 flex items-center gap-2.5">
-                    <div className="w-9 h-9 rounded-full ks-shimmer shrink-0" />
-                    <div className="space-y-1.5 flex-1">
-                      <div className="h-3.5 w-24 rounded-full ks-shimmer" />
-                      <div className="h-2.5 w-20 rounded-full ks-shimmer" />
-                    </div>
-                  </div>
-                </div>
-              ))}
+          {!homeData?.spotlights ? (
+            <div className="relative h-[252px] w-full flex items-center justify-center">
+              <div className="hidden sm:block w-[28%] h-[200px] rounded-[16px] ks-shimmer opacity-60 -mr-6" />
+              <div className="w-[82%] sm:w-[46%] h-[244px] rounded-[18px] ks-shimmer z-10 shadow-sm" />
+              <div className="hidden sm:block w-[28%] h-[200px] rounded-[16px] ks-shimmer opacity-60 -ml-6" />
             </div>
           ) : spotlights.length > 0 ? (
-            <div className="flex gap-3 overflow-x-auto scrollbar-hide snap-x snap-mandatory sm:grid sm:grid-cols-3 sm:overflow-visible">
-              {spotlights.slice(0, 3).map((sp) => {
-                const href = sp.instagram_handle.startsWith("http")
-                  ? sp.instagram_handle
-                  : `https://instagram.com/${sp.instagram_handle.replace(/^@/, "")}`;
+            <div className="space-y-2.5">
+              <div className="relative h-[252px] w-full overflow-hidden">
+                {spotlights.map((sp, i) => {
+                  const len = spotlights.length;
+                  const rel = (i - (spotIdx % len) + len) % len;
+                  const isCenter = rel === 0;
+                  const isRight = len > 1 && rel === 1;
+                  const isLeft = len > 2 && rel === len - 1;
 
-                return (
-                  <a
-                    key={sp.id}
-                    href={href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="min-w-[76%] sm:min-w-0 snap-start rounded-[16px] overflow-hidden bg-white border border-[rgba(19,21,18,0.12)] no-underline transition-all duration-200 hover:-translate-y-0.5 hover:border-[rgba(19,21,18,0.28)] flex flex-col"
-                  >
-                    <div className="h-[164px] bg-[#eff4e4] relative overflow-hidden">
-                      {sp.cover_image ? (
-                        <img
-                          src={sp.cover_image}
-                          alt={sp.name}
-                          className="w-full h-full object-cover"
-                        />
-                      ) : (
-                        <div className="w-full h-full flex items-center justify-center bg-[#e8f0d6] text-[#131512]">
-                          <FilledIcon name="stars" size={32} />
-                        </div>
-                      )}
-                      <span
-                        className="absolute top-2 left-2 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold text-white uppercase"
-                        style={{ backgroundColor: getContentBadgeColor(sp.content_type) }}
-                      >
-                        {sp.content_type}
-                      </span>
-                    </div>
-                    <div className="p-3 flex items-center gap-2.5">
-                      <img
-                        src={sp.profile_pic}
-                        alt={sp.name}
-                        className="w-9 h-9 rounded-full object-cover shrink-0 border border-[rgba(19,21,18,0.12)]"
-                      />
-                      <div className="min-w-0">
-                        <div className="text-[13px] font-extrabold text-[#131512] truncate">
-                          {sp.name}
-                        </div>
-                        <div className="text-[11px] font-bold text-[#466109] truncate">
-                          @{sp.instagram_handle.replace(/^@/, "")}
-                        </div>
-                        {sp.note && (
-                          <p className="text-[11px] text-[#555d4e] truncate mt-0.5">
-                            {sp.note}
-                          </p>
+                  let tx = "translate-x-[140%] scale-[0.72] opacity-0 pointer-events-none z-[1]";
+                  if (isCenter) {
+                    tx = "left-1/2 -translate-x-1/2 w-[78%] sm:w-[48%] scale-100 opacity-100 z-[3] shadow-md";
+                  } else if (isRight) {
+                    tx = "left-1/2 translate-x-[24%] sm:translate-x-[36%] w-[56%] sm:w-[34%] scale-[0.82] opacity-65 z-[2]";
+                  } else if (isLeft) {
+                    tx = "left-1/2 -translate-x-[124%] sm:-translate-x-[136%] w-[56%] sm:w-[34%] scale-[0.82] opacity-65 z-[2]";
+                  } else {
+                    tx = "left-1/2 -translate-x-1/2 w-[46%] scale-[0.7] opacity-0 pointer-events-none z-[1]";
+                  }
+
+                  const href = sp.instagram_handle.startsWith("http")
+                    ? sp.instagram_handle
+                    : `https://instagram.com/${sp.instagram_handle.replace(/^@/, "")}`;
+
+                  return (
+                    <a
+                      key={sp.id}
+                      href={isCenter ? href : "#"}
+                      target={isCenter ? "_blank" : undefined}
+                      rel={isCenter ? "noopener noreferrer" : undefined}
+                      onClick={(e) => {
+                        if (!isCenter) {
+                          e.preventDefault();
+                          setSpotIdx(i);
+                        }
+                      }}
+                      className={`absolute top-1 h-[240px] rounded-[18px] overflow-hidden bg-white border border-[rgba(19,21,18,0.12)] no-underline flex flex-col transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${tx}`}
+                    >
+                      <div className="h-[164px] bg-[#eff4e4] relative overflow-hidden shrink-0">
+                        {sp.cover_image ? (
+                          <img
+                            src={sp.cover_image}
+                            alt={sp.name}
+                            className="w-full h-full object-cover"
+                          />
+                        ) : (
+                          <div className="w-full h-full flex items-center justify-center bg-[#e8f0d6] text-[#131512]">
+                            <FilledIcon name="stars" size={32} />
+                          </div>
                         )}
+                        <span
+                          className="absolute top-2 left-2 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold text-white uppercase"
+                          style={{ backgroundColor: getContentBadgeColor(sp.content_type) }}
+                        >
+                          {sp.content_type}
+                        </span>
                       </div>
-                    </div>
-                  </a>
-                );
-              })}
+                      <div className="p-3 flex items-center gap-2.5 bg-white">
+                        <img
+                          src={sp.profile_pic}
+                          alt={sp.name}
+                          className="w-9 h-9 rounded-full object-cover shrink-0 border border-[rgba(19,21,18,0.12)]"
+                        />
+                        <div className="min-w-0">
+                          <div className="text-[13px] font-extrabold text-[#131512] truncate">
+                            {sp.name}
+                          </div>
+                          <div className="text-[11px] font-bold text-[#466109] truncate">
+                            @{sp.instagram_handle.replace(/^@/, "")}
+                          </div>
+                          {sp.note && (
+                            <p className="text-[11px] text-[#555d4e] truncate mt-0.5">
+                              {sp.note}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    </a>
+                  );
+                })}
+              </div>
+              {spotlights.length > 1 && (
+                <div className="flex items-center justify-center gap-1.5">
+                  {spotlights.map((sp, i) => (
+                    <button
+                      key={sp.id}
+                      type="button"
+                      aria-label={`Spotlight ${i + 1}`}
+                      onClick={() => setSpotIdx(i)}
+                      className={`h-1.5 rounded-full transition-all duration-300 cursor-pointer ${
+                        spotIdx % spotlights.length === i
+                          ? "w-5 bg-[#131512]"
+                          : "w-1.5 bg-[rgba(19,21,18,0.2)] hover:bg-[rgba(19,21,18,0.4)]"
+                      }`}
+                    />
+                  ))}
+                </div>
+              )}
             </div>
           ) : (
             <div className="py-4">

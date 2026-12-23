@@ -580,31 +580,20 @@ export default function UserProfileViewPage() {
                 </section>
               )}
 
-              {/* Profile Prompts (Hinge-style editorial cards) */}
+              {/* Profile Prompts (Single clean container with dividers) */}
               {data.profile.prompts && data.profile.prompts.length > 0 && (
-                <div className="space-y-3">
+                <section className="border-y border-x-0 sm:border border-[rgba(19,21,18,0.11)] sm:rounded-[24px] bg-white divide-y divide-[rgba(19,21,18,0.08)] overflow-hidden">
                   {data.profile.prompts.map((pr, idx) => (
-                    <section
-                      key={idx}
-                      className={`border-y border-x-0 sm:border sm:rounded-[24px] px-4 py-5 sm:p-6 ${
-                        idx === 0
-                          ? "border-[#131512] bg-[#131512] text-white"
-                          : "border-[rgba(19,21,18,0.11)] bg-white text-[#131512]"
-                      }`}
-                    >
-                      <p
-                        className={`text-[11px] font-extrabold uppercase tracking-[0.08em] ${
-                          idx === 0 ? "text-[#c5eb52]" : "text-[#466109]"
-                        }`}
-                      >
+                    <div key={idx} className="px-4 py-4 sm:px-6 sm:py-5">
+                      <p className="text-[11px] font-extrabold uppercase tracking-[0.08em] text-[#466109]">
                         {pr.prompt}
                       </p>
-                      <p className="mt-2 font-heading text-[19px] font-extrabold leading-snug">
+                      <p className="mt-1.5 font-heading text-[18px] font-extrabold leading-snug text-[#131512]">
                         “{pr.answer}”
                       </p>
-                    </section>
+                    </div>
                   ))}
-                </div>
+                </section>
               )}
 
               {/* Match Compatibility Reasons (for others) */}

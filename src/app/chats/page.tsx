@@ -8,6 +8,7 @@ import { MobilePageHeader } from "@/components/layout/MobilePageHeader";
 import { FilledIcon } from "@/components/ui/FilledIcon";
 import { SegmentedTabs } from "@/components/ui/SegmentedTabs";
 import { useApp } from "@/components/providers/AppProvider";
+import { getCached, setCached } from "@/lib/swr-cache";
 
 interface ChatSummary {
   partner_id: number;
@@ -69,7 +70,15 @@ function ChatListInner() {
       if (opts.append) {
         setLoadingMoreChats(true);
       } else {
-        setLoadingChats(true);
+        const cached = getCached<{ chats: ChatSummary[]; total: number; has_more: boolean }>("chats_p0", 3 * 60 * 1000);
+        if (cached) {
+          setChats(cached.chats);
+          setTotalChats(cached.total);
+          setHasMoreChats(cached.has_more);
+          setLoadingChats(false);
+        } else {
+          setLoadingChats(true);
+        }
       }
       try {
         const res = await fetch(`/api/chats?limit=10&offset=${opts.offset}`);
@@ -83,6 +92,13 @@ function ChatListInner() {
           });
           setTotalChats(data.total ?? list.length);
           setHasMoreChats(Boolean(data.has_more));
+          if (!opts.append && opts.offset === 0) {
+            setCached("chats_p0", {
+              chats: list,
+              total: data.total ?? list.length,
+              has_more: Boolean(data.has_more),
+            });
+          }
           if (typeof data.total_unread === "number") {
             setUnreadCount(data.total_unread);
           }
@@ -96,13 +112,23 @@ function ChatListInner() {
   );
 
   const loadCommunities = useCallback(async () => {
-    setLoadingComms(true);
+    const cached = getCached<{ communities: CommunitySummary[]; total_unread: number }>("comms_list", 5 * 60 * 1000);
+    if (cached) {
+      setCommunities(cached.communities);
+      setCommUnread(cached.total_unread);
+      setLoadingComms(false);
+    } else {
+      setLoadingComms(true);
+    }
     try {
       const res = await fetch("/api/communities/list");
       const data = await res.json();
       if (data.success) {
-        setCommunities(data.communities || []);
-        setCommUnread(data.total_unread || 0);
+        const comms = data.communities || [];
+        const totalUnread = data.total_unread || 0;
+        setCommunities(comms);
+        setCommUnread(totalUnread);
+        setCached("comms_list", { communities: comms, total_unread: totalUnread });
       }
     } finally {
       setLoadingComms(false);

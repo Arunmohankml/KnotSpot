@@ -195,9 +195,9 @@ export default function LoginPage() {
           <div className="rounded-[22px] bg-gradient-to-br from-[#122616] via-[#18331c] to-[#0f1f12] border border-[#2a4d2f]/40 p-5 sm:p-7">
             <div className="flex items-center gap-3 mb-4">
               <img
-                src="/static/favicon.png"
+                src="/static/logo.png"
                 alt="KnotSpot"
-                className="w-10 h-10 rounded-[12px] object-cover border border-[rgba(232,240,214,0.2)]"
+                className="w-10 h-10 rounded-[12px] object-contain shrink-0"
               />
               <span className="text-[16px] font-extrabold tracking-tight text-[#e8f0d6]">
                 KnotSpot

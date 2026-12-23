@@ -348,13 +348,6 @@ export default function ConfessionDetailPage() {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
-                  <Link
-                    href={`/confessions/${confession.id}/story`}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#e8f0d6] px-3.5 py-2 text-xs font-extrabold text-[#131512] hover:bg-[#c5eb52] no-underline"
-                  >
-                    <FilledIcon name="auto_awesome" size={16} />
-                    Story Card
-                  </Link>
                   {confession.is_owner && (
                     <Link
                       href={`/confessions/${confession.id}/edit`}

@@ -138,9 +138,9 @@ export function PersistentChrome({ children }: { children: React.ReactNode }) {
             className="flex items-center gap-3 px-3 pt-1 pb-4 mb-3 border-b border-[rgba(19,21,18,0.08)] no-underline"
           >
             <img
-              src="/static/favicon.png"
+              src="/static/logo.png"
               alt="KnotSpot"
-              className="w-9 h-9 rounded-[10px] object-cover border border-[rgba(19,21,18,0.12)] shrink-0"
+              className="w-9 h-9 rounded-[10px] object-contain shrink-0"
             />
             <div className="flex flex-col min-w-0">
               <span className="text-[19px] font-extrabold tracking-[-0.04em] text-[#131512] leading-tight">

@@ -6,6 +6,7 @@ import { useParams, useRouter } from "next/navigation";
 import { AppShell } from "@/components/layout/AppShell";
 import { useApp } from "@/components/providers/AppProvider";
 import { FilledIcon } from "@/components/ui/FilledIcon";
+import { getCached, setCached } from "@/lib/swr-cache";
 
 interface RoomListingDetail {
   id: number;
@@ -43,9 +44,12 @@ export default function RoomListingDetailPage() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
   const { authenticated, showToast, showConfirm } = useApp();
+  const cacheKey = `room_detail_${params.id}`;
 
-  const [listing, setListing] = useState<RoomListingDetail | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [listing, setListing] = useState<RoomListingDetail | null>(() =>
+    getCached<RoomListingDetail>(cacheKey, 5 * 60 * 1000)
+  );
+  const [loading, setLoading] = useState(() => !getCached<RoomListingDetail>(cacheKey, 5 * 60 * 1000));
   const [slide, setSlide] = useState(0);
   const [lightbox, setLightbox] = useState<string | null>(null);
 
@@ -55,25 +59,31 @@ export default function RoomListingDetailPage() {
   const [editContact, setEditContact] = useState("");
   const [editNote, setEditNote] = useState("");
 
+  const syncEditFields = (item: RoomListingDetail) => {
+    setEditRent(String(item.rent || ""));
+    setEditLocation(item.location || "");
+    setEditContact(item.contact_info || "");
+    setEditNote(item.custom_note || "");
+  };
+
   const loadListing = useCallback(async () => {
-    setLoading(true);
     try {
       const res = await fetch(`/api/roomfinder/${params.id}/get`, { cache: "no-store" });
       const data = await res.json();
-      if (data.success) {
+      if (data.success && data.listing) {
         setListing(data.listing);
-        setEditRent(String(data.listing.rent || ""));
-        setEditLocation(data.listing.location || "");
-        setEditContact(data.listing.contact_info || "");
-        setEditNote(data.listing.custom_note || "");
+        setCached(cacheKey, data.listing);
+        syncEditFields(data.listing);
       }
     } finally {
       setLoading(false);
     }
-  }, [params.id]);
+  }, [params.id, cacheKey]);
 
   useEffect(() => {
+    if (listing) syncEditFields(listing);
     void loadListing();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loadListing]);
 
   const handleSaveToggle = async () => {
@@ -82,11 +92,17 @@ export default function RoomListingDetailPage() {
       router.push(`/login?next=/roomfinder/${listing.id}`);
       return;
     }
+    const nextSaved = !listing.is_saved;
+    setListing({ ...listing, is_saved: nextSaved });
     const res = await fetch(`/api/roomfinder/${listing.id}/save`, { method: "POST" });
     const data = await res.json();
     if (data.success) {
-      setListing({ ...listing, is_saved: Boolean(data.is_saved) });
+      const updated = { ...listing, is_saved: Boolean(data.is_saved) };
+      setListing(updated);
+      setCached(cacheKey, updated);
       showToast(data.is_saved ? "Listing saved!" : "Removed from saved.", "info");
+    } else {
+      setListing(listing);
     }
   };
 
@@ -152,47 +168,80 @@ export default function RoomListingDetailPage() {
 
   return (
     <AppShell>
-      <div className="mx-auto w-full max-w-[980px] pb-20 pt-0 sm:pt-1">
-        <div className="mb-3 px-2.5 sm:px-0 flex items-center justify-between">
+      <div className="mx-auto w-full max-w-[820px] pb-28 sm:pb-16 pt-1">
+        {/* Top Action Bar (Icon-only back button) */}
+        <header className="mb-3 px-3 sm:px-0 flex items-center justify-between gap-2">
           <Link
             href="/roomfinder"
-            className="ks-tap inline-flex items-center gap-1.5 rounded-full border border-[rgba(19,21,18,0.14)] bg-white px-4 py-2 text-xs font-extrabold text-[#131512] no-underline hover:border-[#131512]/40"
+            aria-label="Back to RoomFinder"
+            className="ks-tap flex h-10 w-10 items-center justify-center rounded-full border border-[rgba(19,21,18,0.12)] bg-white text-[#131512] no-underline hover:bg-[#eff4e4]"
           >
-            <FilledIcon name="arrow_back" size={17} />
-            Back to RoomFinder
+            <FilledIcon name="arrow_back" size={20} />
           </Link>
-          {listing?.can_edit && (
-            <div className="flex gap-2">
+
+          <div className="flex items-center gap-2">
+            {listing && (
               <button
                 type="button"
-                onClick={() => setEditOpen(true)}
-                className="inline-flex items-center gap-1 rounded-full border border-[rgba(19,21,18,0.14)] bg-white px-3.5 py-2 text-xs font-extrabold text-[#131512] cursor-pointer"
+                onClick={handleSaveToggle}
+                aria-label={listing.is_saved ? "Unsave listing" : "Save listing"}
+                className={`ks-tap flex h-10 w-10 items-center justify-center rounded-full border cursor-pointer ${
+                  listing.is_saved
+                    ? "border-[#9dc236] bg-[#c5eb52] text-[#131512]"
+                    : "border-[rgba(19,21,18,0.12)] bg-white text-[#131512]"
+                }`}
               >
-                <FilledIcon name="edit" size={16} />
-                Edit
+                <FilledIcon name={listing.is_saved ? "bookmark" : "bookmark_border"} size={19} />
               </button>
-              <button
-                type="button"
-                onClick={handleDelete}
-                className="inline-flex items-center gap-1 rounded-full bg-[#fef2f2] border border-[#fecaca] px-3.5 py-2 text-xs font-extrabold text-[#dc2626] cursor-pointer"
-              >
-                <FilledIcon name="delete" size={16} />
-                Delete
-              </button>
-            </div>
-          )}
-        </div>
+            )}
+            {listing?.can_edit && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setEditOpen(true)}
+                  aria-label="Edit listing"
+                  className="ks-tap flex h-10 w-10 items-center justify-center rounded-full border border-[rgba(19,21,18,0.12)] bg-white text-[#131512] cursor-pointer"
+                >
+                  <FilledIcon name="edit" size={18} />
+                </button>
+                <button
+                  type="button"
+                  onClick={handleDelete}
+                  aria-label="Delete listing"
+                  className="ks-tap flex h-10 w-10 items-center justify-center rounded-full border border-[#fecaca] bg-[#fef2f2] text-[#dc2626] cursor-pointer"
+                >
+                  <FilledIcon name="delete" size={18} />
+                </button>
+              </>
+            )}
+          </div>
+        </header>
 
         {loading ? (
-          <div className="h-96 animate-pulse rounded-[20px] border border-[rgba(19,21,18,0.08)] bg-white" />
+          <div className="overflow-hidden border-y sm:border border-[rgba(19,21,18,0.09)] bg-white sm:rounded-[26px]">
+            <div className="aspect-[16/10] w-full ks-shimmer" />
+            <div className="p-5 space-y-4">
+              <div className="flex justify-between gap-4">
+                <div className="space-y-2 flex-1">
+                  <div className="h-5 w-24 rounded-full ks-shimmer" />
+                  <div className="h-7 w-3/4 rounded-full ks-shimmer" />
+                  <div className="h-3.5 w-1/2 rounded-full ks-shimmer" />
+                </div>
+                <div className="h-14 w-28 rounded-2xl ks-shimmer shrink-0" />
+              </div>
+              <div className="h-16 w-full rounded-2xl ks-shimmer" />
+              <div className="h-20 w-full rounded-2xl ks-shimmer" />
+            </div>
+          </div>
         ) : !listing ? (
           <div className="ks-card p-10 text-center">
-            <h2 className="text-xl font-extrabold text-[#131512]">Room listing not found</h2>
+            <FilledIcon name="apartment" size={40} className="mx-auto text-[#7a8272] mb-2" />
+            <h2 className="text-lg font-extrabold text-[#131512]">Room listing not found</h2>
           </div>
         ) : (
-          <div className="overflow-hidden border-y border-x-0 sm:border sm:rounded-[24px] border-[rgba(19,21,18,0.11)] bg-white">
+          <div className="overflow-hidden border-y border-x-0 sm:border sm:rounded-[26px] border-[rgba(19,21,18,0.1)] bg-white animate-fade-in">
             {/* Gallery Carousel */}
-            <div className="relative aspect-[16/9] max-h-[420px] w-full bg-[#eff4e4]">
+            <div className="relative aspect-[16/10] max-h-[420px] w-full bg-[#eff4e4]">
               {listing.images.length > 0 ? (
                 <>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -211,204 +260,278 @@ export default function RoomListingDetailPage() {
                             (s) => (s - 1 + listing.images.length) % listing.images.length
                           )
                         }
-                        className="absolute left-3 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-[#131512]/80 text-white cursor-pointer"
+                        aria-label="Previous photo"
+                        className="absolute left-3 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-[#131512]/75 text-white backdrop-blur-sm cursor-pointer"
                       >
                         <FilledIcon name="chevron_left" size={22} />
                       </button>
                       <button
                         type="button"
                         onClick={() => setSlide((s) => (s + 1) % listing.images.length)}
-                        className="absolute right-3 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-[#131512]/80 text-white cursor-pointer"
+                        aria-label="Next photo"
+                        className="absolute right-3 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-[#131512]/75 text-white backdrop-blur-sm cursor-pointer"
                       >
                         <FilledIcon name="chevron_right" size={22} />
                       </button>
+                      <span className="absolute bottom-3 right-3 rounded-full bg-[#131512]/75 px-2.5 py-1 text-[11px] font-extrabold text-white backdrop-blur-sm">
+                        {slide + 1} / {listing.images.length}
+                      </span>
                     </>
                   )}
                 </>
               ) : (
                 <div className="flex h-full items-center justify-center text-[#7a8272]">
-                  <FilledIcon name="apartment" size={64} />
+                  <FilledIcon name="apartment" size={56} />
                 </div>
               )}
+              <span className="absolute top-3 left-3 rounded-full bg-white/95 px-3 py-1 text-[11px] font-extrabold text-[#131512] shadow-sm backdrop-blur-sm">
+                {listing.campus_display || listing.campus}
+              </span>
             </div>
 
-            <div className="p-4 sm:p-8">
-              <div className="flex flex-wrap items-start justify-between gap-4">
-                <div>
-                  <span className="rounded-md bg-[#e8f0d6] px-3 py-1 text-xs font-extrabold text-[#131512]">
-                    {listing.campus_display || listing.campus}
-                  </span>
-                  <h1 className="mt-2.5 text-2xl font-extrabold text-[#131512] sm:text-3xl">
+            {/* Core Info */}
+            <div className="p-4 sm:p-7 space-y-5">
+              <div className="flex items-start justify-between gap-4">
+                <div className="min-w-0">
+                  <h1 className="text-[22px] sm:text-[26px] font-extrabold leading-tight tracking-tight text-[#131512]">
                     {listing.location}
                   </h1>
-                  <p className="mt-1 text-sm font-semibold text-[#555d4e]">
-                    {listing.distance_from_campus || "Near campus"} •{" "}
-                    {listing.available_from_date
-                      ? `Available ${listing.available_from_date}`
-                      : "Available now"}
+                  <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] font-semibold text-[#555d4e]">
+                    <span className="inline-flex items-center gap-1">
+                      <FilledIcon name="near_me" size={14} className="text-[#466109]" />
+                      {listing.distance_from_campus || "Near campus"}
+                    </span>
+                    <span>•</span>
+                    <span>
+                      {listing.available_from_date
+                        ? `From ${listing.available_from_date}`
+                        : "Available now"}
+                    </span>
                   </p>
                 </div>
 
-                <div className="rounded-2xl bg-[#f7f9f2] border border-[rgba(19,21,18,0.1)] px-5 py-3 text-right">
-                  <p className="text-[11px] font-extrabold uppercase text-[#555d4e]">Monthly Rent</p>
-                  <p className="text-2xl font-extrabold text-[#131512]">
+                <div className="shrink-0 rounded-[18px] bg-[#131512] px-4 py-2.5 text-right text-white">
+                  <p className="text-[20px] sm:text-[22px] font-extrabold leading-none text-[#c5eb52]">
                     ₹{listing.rent.toLocaleString("en-IN")}
                   </p>
-                  {listing.advance > 0 && (
-                    <p className="text-[11px] font-bold text-[#466109]">
-                      Deposit ₹{listing.advance.toLocaleString("en-IN")}
-                    </p>
-                  )}
+                  <p className="mt-1 text-[10px] font-bold uppercase tracking-wider text-white/75">
+                    per month
+                  </p>
                 </div>
               </div>
 
-              {/* Specs Grid */}
-              <div className="mt-5 grid grid-cols-2 divide-x divide-y sm:divide-y-0 sm:grid-cols-4 divide-[rgba(19,21,18,0.1)] rounded-2xl border border-[rgba(19,21,18,0.1)] bg-[#f7f9f2] overflow-hidden">
+              {/* Quick Specs Row (Single Clean Container) */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 divide-x divide-y sm:divide-y-0 divide-[rgba(19,21,18,0.08)] rounded-[18px] border border-[rgba(19,21,18,0.09)] bg-[#f7f9f2] overflow-hidden">
                 {[
-                  { label: "Room Type", value: listing.room_type, icon: "bed" },
-                  { label: "Furnished", value: listing.furnished_status, icon: "chair" },
+                  { label: "Room", value: listing.room_type, icon: "bed" },
+                  { label: "Setup", value: listing.furnished_status, icon: "chair" },
                   {
-                    label: "Needed",
-                    value: `${listing.needed_occupants} spot(s)`,
+                    label: "Spots",
+                    value: `${listing.needed_occupants} needed`,
                     icon: "group",
                   },
-                  { label: "Preference", value: listing.gender_preference, icon: "wc" },
+                  { label: "For", value: listing.gender_preference, icon: "wc" },
                 ].map((spec) => (
-                  <div key={spec.label} className="p-3.5">
-                    <div className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase text-[#555d4e]">
-                      <FilledIcon name={spec.icon} size={15} className="text-[#466109]" />
+                  <div key={spec.label} className="px-3.5 py-3">
+                    <div className="flex items-center gap-1 text-[10.5px] font-extrabold uppercase tracking-wider text-[#555d4e]">
+                      <FilledIcon name={spec.icon} size={14} className="text-[#466109]" />
                       {spec.label}
                     </div>
-                    <p className="mt-1 text-sm font-extrabold capitalize text-[#131512]">
+                    <p className="mt-1 text-[13.5px] font-extrabold capitalize text-[#131512] truncate">
                       {spec.value}
                     </p>
                   </div>
                 ))}
               </div>
 
-              {listing.custom_note && (
-                <div className="mt-5 rounded-2xl border border-[rgba(19,21,18,0.09)] bg-[#f7f9f2] p-4">
-                  <h2 className="mb-1 text-xs font-extrabold uppercase tracking-wider text-[#466109]">
-                    Room &amp; Flatmate Notes
-                  </h2>
-                  <p className="whitespace-pre-wrap text-sm font-medium text-[#131512]">
-                    {listing.custom_note}
-                  </p>
+              {/* Extra Metadata Pills (Deposit, Food, Lifestyle, Languages) */}
+              {(listing.advance > 0 ||
+                listing.food_preference ||
+                listing.smoking_drinking_preference ||
+                listing.languages_preferred) && (
+                <div className="flex flex-wrap gap-2">
+                  {listing.advance > 0 && (
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#e8f0d6] px-3 py-1 text-[12px] font-bold text-[#131512]">
+                      <FilledIcon name="account_balance_wallet" size={14} className="text-[#466109]" />
+                      Deposit ₹{listing.advance.toLocaleString("en-IN")}
+                    </span>
+                  )}
+                  {listing.food_preference && (
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#eff4e4] px-3 py-1 text-[12px] font-bold text-[#131512] capitalize">
+                      <FilledIcon name="restaurant" size={14} className="text-[#466109]" />
+                      {listing.food_preference}
+                    </span>
+                  )}
+                  {listing.smoking_drinking_preference && (
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#eff4e4] px-3 py-1 text-[12px] font-bold text-[#131512] capitalize">
+                      <FilledIcon name="smoke_free" size={14} className="text-[#466109]" />
+                      {listing.smoking_drinking_preference}
+                    </span>
+                  )}
+                  {listing.languages_preferred && (
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#eff4e4] px-3 py-1 text-[12px] font-bold text-[#131512]">
+                      <FilledIcon name="translate" size={14} className="text-[#466109]" />
+                      {listing.languages_preferred}
+                    </span>
+                  )}
                 </div>
               )}
 
-              {listing.contact_info && (
-                <p className="mt-3 text-xs font-extrabold text-[#555d4e]">
-                  Contact Info:{" "}
-                  <span className="text-[#131512]">{listing.contact_info}</span>
-                </p>
+              {/* Notes & Contact */}
+              {(listing.custom_note || listing.contact_info) && (
+                <div className="border-t border-[rgba(19,21,18,0.08)] pt-4 space-y-2.5">
+                  {listing.custom_note && (
+                    <>
+                      <h2 className="text-[11px] font-extrabold uppercase tracking-wider text-[#466109]">
+                        About this room
+                      </h2>
+                      <p className="whitespace-pre-wrap text-[14px] font-medium leading-relaxed text-[#2b2e29]">
+                        {listing.custom_note}
+                      </p>
+                    </>
+                  )}
+                  {listing.contact_info && (
+                    <div className="inline-flex items-center gap-2 rounded-xl bg-[#f7f9f2] border border-[rgba(19,21,18,0.08)] px-3.5 py-2 text-[12.5px] font-bold text-[#131512]">
+                      <FilledIcon name="call" size={15} className="text-[#466109]" />
+                      <span>{listing.contact_info}</span>
+                    </div>
+                  )}
+                </div>
               )}
 
-              {/* Poster + Actions */}
-              <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-[rgba(19,21,18,0.1)] pt-5">
+              {/* Poster Card + Desktop CTA */}
+              <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[rgba(19,21,18,0.08)] pt-4">
                 <Link
                   href={`/profile/${listing.poster.user_id}`}
-                  className="flex items-center gap-3 no-underline"
+                  className="flex items-center gap-3 no-underline group"
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={listing.poster.profile_pic}
                     alt={listing.poster.name}
-                    className="h-11 w-11 rounded-full border border-[rgba(19,21,18,0.14)] object-cover"
+                    className="h-11 w-11 rounded-full border border-[rgba(19,21,18,0.12)] object-cover"
                   />
                   <div>
-                    <p className="flex items-center gap-1 text-sm font-extrabold text-[#131512]">
+                    <p className="flex items-center gap-1 text-[14.5px] font-extrabold text-[#131512] group-hover:text-[#466109]">
                       {listing.poster.name}
                       {listing.poster.is_face_verified && (
                         <FilledIcon name="verified" size={16} className="text-[#466109]" />
                       )}
                     </p>
-                    <p className="text-xs font-semibold text-[#555d4e]">
-                      {listing.poster.campus_display}
+                    <p className="text-[12px] font-semibold text-[#555d4e]">
+                      {listing.poster.campus_display} • View profile
                     </p>
                   </div>
                 </Link>
 
-                <div className="flex flex-wrap gap-2.5">
+                {!listing.is_owner && (
                   <button
                     type="button"
-                    onClick={handleSaveToggle}
-                    className={`inline-flex items-center gap-1.5 rounded-full border px-4 py-2.5 text-xs font-extrabold cursor-pointer ${
-                      listing.is_saved
-                        ? "border-[#c5eb52] bg-[#c5eb52] text-[#131512]"
-                        : "border-[rgba(19,21,18,0.14)] bg-[#eff4e4] text-[#131512]"
-                    }`}
+                    onClick={handleStartChat}
+                    className="ks-btn-primary hidden sm:inline-flex items-center gap-2 px-6 py-3 text-[13.5px]"
                   >
-                    <FilledIcon name="bookmark" size={17} />
-                    {listing.is_saved ? "Saved" : "Save"}
+                    <FilledIcon name="chat" size={18} />
+                    Chat with Poster
                   </button>
-                  {!listing.is_owner && (
-                    <button
-                      type="button"
-                      onClick={handleStartChat}
-                      className="ks-btn-primary inline-flex items-center gap-1.5 px-5 py-2.5 text-xs font-extrabold"
-                    >
-                      <FilledIcon name="chat" size={17} />
-                      Chat with Poster
-                    </button>
-                  )}
-                </div>
+                )}
               </div>
             </div>
           </div>
         )}
       </div>
 
+      {/* Mobile Sticky Bottom CTA */}
+      {listing && !listing.is_owner && (
+        <div className="fixed bottom-[76px] inset-x-3 z-30 sm:hidden">
+          <button
+            type="button"
+            onClick={handleStartChat}
+            className="ks-btn-primary w-full py-3.5 text-[14.5px] flex items-center justify-center gap-2 shadow-lg"
+          >
+            <FilledIcon name="chat" size={19} />
+            Chat with {listing.poster.name.split(" ")[0]}
+          </button>
+        </div>
+      )}
+
+      {/* Edit Listing Modal (Labeled Inputs) */}
       {editOpen && (
         <div
-          className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/50 p-4"
+          className="fixed inset-0 z-[10000] flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-sm p-0 sm:p-4"
           onClick={() => setEditOpen(false)}
         >
           <form
             onSubmit={handleSaveEdit}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md rounded-[24px] bg-white border border-[rgba(19,21,18,0.12)] p-6"
+            className="w-full max-w-md rounded-t-[26px] sm:rounded-[24px] bg-white border border-[rgba(19,21,18,0.12)] p-6 space-y-3.5 animate-slide-up"
           >
-            <h3 className="mb-4 text-lg font-extrabold text-[#131512]">Edit Room Listing</h3>
-            <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <h3 className="text-lg font-extrabold text-[#131512]">Edit Room Listing</h3>
+              <button
+                type="button"
+                onClick={() => setEditOpen(false)}
+                className="flex h-8 w-8 items-center justify-center rounded-full bg-[#eff4e4] text-[#131512] cursor-pointer"
+              >
+                <FilledIcon name="close" size={18} />
+              </button>
+            </div>
+            <div>
+              <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#555d4e] mb-1">
+                Location / Building
+              </label>
               <input
                 value={editLocation}
                 onChange={(e) => setEditLocation(e.target.value)}
-                placeholder="Location"
-                className="h-10 w-full rounded-xl border border-[rgba(19,21,18,0.14)] bg-[#f7f9f2] px-3 text-sm text-[#131512]"
+                placeholder="e.g. Estancia Tower 2"
+                className="h-11 w-full rounded-xl border border-[rgba(19,21,18,0.14)] bg-[#f7f9f2] px-3.5 text-sm font-semibold text-[#131512] outline-none focus:border-[#131512]"
               />
+            </div>
+            <div>
+              <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#555d4e] mb-1">
+                Monthly Rent (₹)
+              </label>
               <input
                 type="number"
                 value={editRent}
                 onChange={(e) => setEditRent(e.target.value)}
-                placeholder="Rent ₹"
-                className="h-10 w-full rounded-xl border border-[rgba(19,21,18,0.14)] bg-[#f7f9f2] px-3 text-sm text-[#131512]"
+                placeholder="e.g. 8500"
+                className="h-11 w-full rounded-xl border border-[rgba(19,21,18,0.14)] bg-[#f7f9f2] px-3.5 text-sm font-semibold text-[#131512] outline-none focus:border-[#131512]"
               />
+            </div>
+            <div>
+              <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#555d4e] mb-1">
+                Contact Info (Optional)
+              </label>
               <input
                 value={editContact}
                 onChange={(e) => setEditContact(e.target.value)}
-                placeholder="Contact info"
-                className="h-10 w-full rounded-xl border border-[rgba(19,21,18,0.14)] bg-[#f7f9f2] px-3 text-sm text-[#131512]"
+                placeholder="Phone number or @instagram"
+                className="h-11 w-full rounded-xl border border-[rgba(19,21,18,0.14)] bg-[#f7f9f2] px-3.5 text-sm font-semibold text-[#131512] outline-none focus:border-[#131512]"
               />
+            </div>
+            <div>
+              <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#555d4e] mb-1">
+                Notes &amp; House Rules
+              </label>
               <textarea
                 rows={3}
                 value={editNote}
                 onChange={(e) => setEditNote(e.target.value)}
-                placeholder="Notes"
-                className="w-full rounded-xl border border-[rgba(19,21,18,0.14)] bg-[#f7f9f2] p-3 text-sm text-[#131512]"
+                placeholder="AC, WiFi, flat rules, sharing details..."
+                className="w-full rounded-xl border border-[rgba(19,21,18,0.14)] bg-[#f7f9f2] p-3 text-sm font-medium text-[#131512] outline-none focus:border-[#131512]"
               />
             </div>
-            <div className="mt-4 flex gap-2">
+            <div className="pt-1 flex gap-2">
               <button
                 type="button"
                 onClick={() => setEditOpen(false)}
-                className="flex-1 rounded-full bg-[#eff4e4] py-2.5 text-xs font-extrabold text-[#131512] cursor-pointer"
+                className="flex-1 rounded-full bg-[#eff4e4] py-3 text-xs font-extrabold text-[#131512] cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                className="flex-1 rounded-full bg-[#c5eb52] py-2.5 text-xs font-extrabold text-[#131512] cursor-pointer"
+                className="ks-btn-primary flex-1 py-3 text-xs font-extrabold"
               >
                 Save Changes
               </button>
@@ -419,7 +542,7 @@ export default function RoomListingDetailPage() {
 
       {lightbox && (
         <div
-          className="fixed inset-0 z-[10050] flex items-center justify-center bg-black/85 p-4"
+          className="fixed inset-0 z-[10050] flex items-center justify-center bg-black/90 p-4"
           onClick={() => setLightbox(null)}
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}

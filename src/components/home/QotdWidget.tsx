@@ -39,6 +39,12 @@ export function QotdWidget({
   const { showToast, showAlert } = useApp();
   const [qotd, setQotd] = useState<QotdData | null>(initialQotd);
   const [expanded, setExpanded] = useState(false);
+
+  React.useEffect(() => {
+    if (initialQotd) {
+      setQotd((prev) => (prev && prev.id === initialQotd.id && prev.user_vote && !initialQotd.user_vote ? prev : initialQotd));
+    }
+  }, [initialQotd]);
   const [voting, setVoting] = useState(false);
 
   const [suggestOpen, setSuggestOpen] = useState(false);

@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import {
   checkDailyLoginReward,
   getCurrentUser,
@@ -30,19 +30,244 @@ import {
 import { and, asc, desc, eq, gte, inArray, lt, or, sql } from "drizzle-orm";
 import { formatCampusDisplay } from "@/lib/campus-config";
 
-export async function GET() {
+// Shared in-memory server cache for public/global Home widgets (30s TTL)
+// Keeps pool usage tiny and makes Home load in <50ms on warm hits.
+interface GlobalHomeCache {
+  ts: number;
+  totalUsers: number;
+  ads: Array<{ id: number; title: string; image_url: string; link_url: string }>;
+  giveaway: {
+    is_active: boolean;
+    count: number;
+    show_timer: boolean;
+    timer_end_time: string | null;
+  };
+  spotlights: Array<{
+    id: number;
+    user_id: number;
+    name: string;
+    profile_pic: string;
+    instagram_handle: string;
+    content_type: string;
+    note: string;
+    cover_image: string;
+  }>;
+  upcomingEvents: Array<{
+    id: number;
+    slug: string;
+    title: string;
+    poster: string;
+    campus: string;
+    campus_display: string;
+    event_date: string;
+    fee_type: string;
+    fee_amount: string | null;
+    is_past: boolean;
+  }>;
+  latestConfession: {
+    id: number;
+    content: string;
+    likes_count: number;
+    comments_count: number;
+    campus_display: string;
+    created_at: string;
+  } | null;
+  latestAnnouncement: {
+    id: number;
+    text: string;
+    created_at: string;
+  } | null;
+}
+
+let globalHomeCache: GlobalHomeCache | null = null;
+let globalHomeInflight: Promise<GlobalHomeCache> | null = null;
+const GLOBAL_TTL_MS = 30 * 1000;
+
+async function getGlobalHomeData(todayStr: string): Promise<GlobalHomeCache> {
+  if (globalHomeCache && Date.now() - globalHomeCache.ts < GLOBAL_TTL_MS) {
+    return globalHomeCache;
+  }
+  if (globalHomeInflight) return globalHomeInflight;
+
+  globalHomeInflight = (async () => {
+    try {
+      // Run in two small batches so we never exhaust Supabase session pool (max 15)
+      const [
+        totalUsersRow,
+        activeAds,
+        giveawayStateRows,
+        giveawayCountRow,
+        spotlights,
+      ] = await Promise.all([
+        db.select({ count: sql<number>`count(*)::int` }).from(authUser),
+        db
+          .select()
+          .from(homeAdvertisement)
+          .where(eq(homeAdvertisement.isActive, true))
+          .orderBy(asc(homeAdvertisement.order), desc(homeAdvertisement.createdAt))
+          .limit(6),
+        db.select().from(homeGiveawayState).limit(1),
+        db.select({ count: sql<number>`count(*)::int` }).from(homeGiveawayEntry),
+        db
+          .select()
+          .from(homeCampusSpotlight)
+          .where(eq(homeCampusSpotlight.isActive, true))
+          .orderBy(asc(homeCampusSpotlight.order), desc(homeCampusSpotlight.createdAt))
+          .limit(10),
+      ]);
+
+      const spotUserIds = Array.from(new Set(spotlights.map((s) => s.userId)));
+      const [
+        upcomingEventsRaw,
+        latestConfessions,
+        latestAnnouncements,
+        spotProfiles,
+      ] = await Promise.all([
+        db
+          .select()
+          .from(homeEvent)
+          .where(and(eq(homeEvent.status, "approved"), gte(homeEvent.eventDate, todayStr)))
+          .orderBy(asc(homeEvent.eventDate), asc(homeEvent.createdAt))
+          .limit(6),
+        db
+          .select()
+          .from(homeConfession)
+          .where(eq(homeConfession.moderationStatus, "approved"))
+          .orderBy(desc(homeConfession.createdAt))
+          .limit(1),
+        db
+          .select()
+          .from(homeAnnouncement)
+          .orderBy(desc(homeAnnouncement.createdAt))
+          .limit(1),
+        spotUserIds.length
+          ? db
+              .select()
+              .from(homeProfile)
+              .where(inArray(homeProfile.userId, spotUserIds))
+          : Promise.resolve([]),
+      ]);
+
+      const eventsFinal =
+        upcomingEventsRaw.length > 0
+          ? upcomingEventsRaw
+          : await db
+              .select()
+              .from(homeEvent)
+              .where(and(eq(homeEvent.status, "approved"), lt(homeEvent.eventDate, todayStr)))
+              .orderBy(desc(homeEvent.eventDate), desc(homeEvent.createdAt))
+              .limit(3);
+
+      let latestConfession: GlobalHomeCache["latestConfession"] = null;
+      if (latestConfessions[0]) {
+        const c = latestConfessions[0];
+        const [ccRow] = await db
+          .select({ count: sql<number>`count(*)::int` })
+          .from(homeConfessionComment)
+          .where(eq(homeConfessionComment.confessionId, c.id));
+        latestConfession = {
+          id: c.id,
+          content: c.content,
+          likes_count: c.likesCount,
+          comments_count: ccRow?.count ?? 0,
+          campus_display: formatCampusDisplay(c.campus),
+          created_at: c.createdAt.toISOString(),
+        };
+      }
+
+      const spotProfileMap = new Map(spotProfiles.map((p) => [p.userId, p]));
+      const gw = giveawayStateRows[0];
+
+      const result: GlobalHomeCache = {
+        ts: Date.now(),
+        totalUsers: (totalUsersRow[0]?.count ?? 0) + 273,
+        ads: activeAds.map((a) => ({
+          id: a.id,
+          title: a.title,
+          image_url: a.imageUrl,
+          link_url: a.linkUrl,
+        })),
+        giveaway: {
+          is_active: Boolean(gw?.isActive),
+          count: (giveawayCountRow[0]?.count ?? 0) + 70,
+          show_timer: Boolean(gw?.showTimer),
+          timer_end_time: gw?.timerEndTime ? gw.timerEndTime.toISOString() : null,
+        },
+        spotlights: spotlights.map((s) => {
+          const prof = spotProfileMap.get(s.userId);
+          return {
+            id: s.id,
+            user_id: s.userId,
+            name: prof?.name || "Student",
+            profile_pic: getProfilePicThumbUrl(prof?.profilePic, prof?.name),
+            instagram_handle: s.instagramHandle,
+            content_type: s.contentType,
+            note: s.note,
+            cover_image: s.coverImage,
+          };
+        }),
+        upcomingEvents: eventsFinal.map((e) => ({
+          id: e.id,
+          slug: e.slug,
+          title: e.title,
+          poster: e.poster,
+          campus: e.campus,
+          campus_display: formatCampusDisplay(e.campus),
+          event_date: e.eventDate,
+          fee_type: e.feeType,
+          fee_amount: e.feeAmount ? String(e.feeAmount) : null,
+          is_past: e.eventDate < todayStr,
+        })),
+        latestConfession,
+        latestAnnouncement: latestAnnouncements[0]
+          ? {
+              id: latestAnnouncements[0].id,
+              text: latestAnnouncements[0].text,
+              created_at: latestAnnouncements[0].createdAt.toISOString(),
+            }
+          : null,
+      };
+      globalHomeCache = result;
+      return result;
+    } finally {
+      globalHomeInflight = null;
+    }
+  })();
+
+  return globalHomeInflight;
+}
+
+export async function GET(req: NextRequest) {
   const user = await getCurrentUser();
   if (!user) {
     return NextResponse.json({ authenticated: false }, { status: 401 });
   }
 
-  const sparkRewardEarned = await checkDailyLoginReward(user.id);
+  const part = req.nextUrl.searchParams.get("part") || "all";
   const todayStr = getTodayISTDateString();
-  const staleCutoff = new Date(Date.now() - 120 * 1000);
 
-  // Clean stale voice participants
-  await db
-    .delete(homeVoiceParticipant)
+  // Fast global feed-only endpoint (cached 30s on server!)
+  if (part === "feed") {
+    const g = await getGlobalHomeData(todayStr);
+    return NextResponse.json(
+      {
+        total_users: g.totalUsers,
+        ads: g.ads,
+        giveaway: g.giveaway,
+        spotlights: g.spotlights,
+        upcoming_events: g.upcomingEvents,
+        latest_confession: g.latestConfession,
+        latest_announcement: g.latestAnnouncement,
+      },
+      {
+        headers: { "Cache-Control": "private, max-age=15, stale-while-revalidate=60" },
+      }
+    );
+  }
+
+  // Non-blocking stale voice cleanup so it never delays response
+  const staleCutoff = new Date(Date.now() - 120 * 1000);
+  db.delete(homeVoiceParticipant)
     .where(
       or(
         sql`${homeVoiceParticipant.lastHeartbeat} < ${staleCutoff}`,
@@ -51,51 +276,20 @@ export async function GET() {
           sql`${homeVoiceParticipant.joinedAt} < ${staleCutoff}`
         )
       )
-    );
+    )
+    .catch(() => {});
 
+  // Per-user fast core queries (tiny batch, safe for pooler)
   const [
-    totalUsersRow,
-    latestConfessions,
-    latestAnnouncements,
-    giveawayStateRows,
-    giveawayCountRow,
-    spotlights,
-    upcomingEvents,
+    sparkRewardEarned,
     voiceRooms,
     voiceParticipants,
     qotdRows,
     unreadFeedbackRow,
     unreadChatRow,
-    acceptedMatchRows,
-    pendingMatchRows,
-    activeAds,
+    matchRows,
   ] = await Promise.all([
-    db.select({ count: sql<number>`count(*)::int` }).from(authUser),
-    db
-      .select()
-      .from(homeConfession)
-      .where(eq(homeConfession.moderationStatus, "approved"))
-      .orderBy(desc(homeConfession.createdAt))
-      .limit(1),
-    db
-      .select()
-      .from(homeAnnouncement)
-      .orderBy(desc(homeAnnouncement.createdAt))
-      .limit(1),
-    db.select().from(homeGiveawayState).limit(1),
-    db.select({ count: sql<number>`count(*)::int` }).from(homeGiveawayEntry),
-    db
-      .select()
-      .from(homeCampusSpotlight)
-      .where(eq(homeCampusSpotlight.isActive, true))
-      .orderBy(asc(homeCampusSpotlight.order), desc(homeCampusSpotlight.createdAt))
-      .limit(10),
-    db
-      .select()
-      .from(homeEvent)
-      .where(and(eq(homeEvent.status, "approved"), gte(homeEvent.eventDate, todayStr)))
-      .orderBy(asc(homeEvent.eventDate), asc(homeEvent.createdAt))
-      .limit(6),
+    checkDailyLoginReward(user.id),
     db.select().from(homeVoiceRoom).orderBy(asc(homeVoiceRoom.id)),
     db.select().from(homeVoiceParticipant),
     db
@@ -122,57 +316,49 @@ export async function GET() {
       .from(homeMatchRequest)
       .where(
         and(
-          eq(homeMatchRequest.status, "accepted"),
+          or(
+            eq(homeMatchRequest.status, "accepted"),
+            eq(homeMatchRequest.status, "pending")
+          ),
           or(
             eq(homeMatchRequest.senderId, user.id),
             eq(homeMatchRequest.receiverId, user.id)
           )
         )
       ),
-    db
-      .select()
-      .from(homeMatchRequest)
-      .where(
-        and(
-          eq(homeMatchRequest.status, "pending"),
-          or(
-            eq(homeMatchRequest.senderId, user.id),
-            eq(homeMatchRequest.receiverId, user.id)
-          )
-        )
-      ),
-    db
-      .select()
-      .from(homeAdvertisement)
-      .where(eq(homeAdvertisement.isActive, true))
-      .orderBy(asc(homeAdvertisement.order), desc(homeAdvertisement.createdAt))
-      .limit(6),
   ]);
 
   const friendIds = Array.from(
     new Set(
-      acceptedMatchRows.map((m) =>
-        m.senderId === user.id ? m.receiverId : m.senderId
-      )
+      matchRows
+        .filter((m) => m.status === "accepted")
+        .map((m) => (m.senderId === user.id ? m.receiverId : m.senderId))
     )
   );
-  const pendingSentIds = pendingMatchRows
-    .filter((m) => m.senderId === user.id)
+  const pendingSentIds = matchRows
+    .filter((m) => m.status === "pending" && m.senderId === user.id)
     .map((m) => m.receiverId);
-  const pendingReceivedIds = pendingMatchRows
-    .filter((m) => m.receiverId === user.id)
+  const pendingReceivedIds = matchRows
+    .filter((m) => m.status === "pending" && m.receiverId === user.id)
     .map((m) => m.senderId);
 
-  // Hydrate voice rooms & participants
   const vpUserIds = Array.from(new Set(voiceParticipants.map((p) => p.userId)));
-  const vpProfiles = vpUserIds.length
-    ? await db
-        .select()
-        .from(homeProfile)
-        .where(inArray(homeProfile.userId, vpUserIds))
-    : [];
-  const vpProfileMap = new Map(vpProfiles.map((p) => [p.userId, p]));
 
+  // Hydrate voice profiles + QOTD options in parallel
+  const [vpProfiles, qotdOptions] = await Promise.all([
+    vpUserIds.length
+      ? db.select().from(homeProfile).where(inArray(homeProfile.userId, vpUserIds))
+      : Promise.resolve([]),
+    qotdRows[0]
+      ? db
+          .select()
+          .from(homeQuestionOption)
+          .where(eq(homeQuestionOption.questionId, qotdRows[0].id))
+          .orderBy(asc(homeQuestionOption.order))
+      : Promise.resolve([]),
+  ]);
+
+  const vpProfileMap = new Map(vpProfiles.map((p) => [p.userId, p]));
   const roomsHydrated = voiceRooms.map((r) => {
     const parts = voiceParticipants.filter((p) => p.roomId === r.id);
     return {
@@ -201,64 +387,27 @@ export async function GET() {
     };
   });
 
-  // Hydrate Spotlights with user profiles
-  const spotUserIds = Array.from(new Set(spotlights.map((s) => s.userId)));
-  const spotProfiles = spotUserIds.length
-    ? await db
-        .select()
-        .from(homeProfile)
-        .where(inArray(homeProfile.userId, spotUserIds))
-    : [];
-  const spotProfileMap = new Map(spotProfiles.map((p) => [p.userId, p]));
-
-  const spotlightsHydrated = spotlights.map((s) => {
-    const prof = spotProfileMap.get(s.userId);
-    return {
-      id: s.id,
-      user_id: s.userId,
-      name: prof?.name || "Student",
-      profile_pic: getProfilePicThumbUrl(prof?.profilePic, prof?.name),
-      instagram_handle: s.instagramHandle,
-      content_type: s.contentType,
-      note: s.note,
-      cover_image: s.coverImage,
-    };
-  });
-
-  // Hydrate Latest Confession comments count
-  let latestConfessionData = null;
-  if (latestConfessions[0]) {
-    const c = latestConfessions[0];
-    const [ccRow] = await db
-      .select({ count: sql<number>`count(*)::int` })
-      .from(homeConfessionComment)
-      .where(eq(homeConfessionComment.confessionId, c.id));
-    latestConfessionData = {
-      id: c.id,
-      content: c.content,
-      likes_count: c.likesCount,
-      comments_count: ccRow?.count ?? 0,
-      campus_display: formatCampusDisplay(c.campus),
-      created_at: c.createdAt.toISOString(),
-    };
-  }
-
-  // Hydrate QOTD
+  // Hydrate QOTD votes + questioner in parallel
   let qotdData = null;
   if (qotdRows[0]) {
     const q = qotdRows[0];
-    const options = await db
-      .select()
-      .from(homeQuestionOption)
-      .where(eq(homeQuestionOption.questionId, q.id))
-      .orderBy(asc(homeQuestionOption.order));
-    const optIds = options.map((o) => o.id);
-    const votes = optIds.length
-      ? await db
-          .select()
-          .from(homeQuestionVote)
-          .where(inArray(homeQuestionVote.optionId, optIds))
-      : [];
+    const optIds = qotdOptions.map((o) => o.id);
+    const [votes, qpRows] = await Promise.all([
+      optIds.length
+        ? db
+            .select()
+            .from(homeQuestionVote)
+            .where(inArray(homeQuestionVote.optionId, optIds))
+        : Promise.resolve([]),
+      !q.isAdminQuestion && q.createdById
+        ? db
+            .select()
+            .from(homeProfile)
+            .where(eq(homeProfile.userId, q.createdById))
+            .limit(1)
+        : Promise.resolve([]),
+    ]);
+
     const totalVotes = votes.length;
     let userVoteOptionId: number | null = null;
     const countMap = new Map<number, number>();
@@ -267,25 +416,20 @@ export async function GET() {
       if (v.userId === user.id) userVoteOptionId = v.optionId;
     }
 
-    let questioner: {
+    const questioner: {
       type: "knotspot" | "user";
       id?: number;
       name?: string;
       avatar?: string;
-    } = { type: "knotspot" };
-    if (!q.isAdminQuestion && q.createdById) {
-      const [qp] = await db
-        .select()
-        .from(homeProfile)
-        .where(eq(homeProfile.userId, q.createdById))
-        .limit(1);
-      questioner = {
-        type: "user",
-        id: q.createdById,
-        name: qp?.name || "Student",
-        avatar: getProfilePicThumbUrl(qp?.profilePic, qp?.name),
-      };
-    }
+    } =
+      !q.isAdminQuestion && q.createdById
+        ? {
+            type: "user",
+            id: q.createdById,
+            name: qpRows[0]?.name || "Student",
+            avatar: getProfilePicThumbUrl(qpRows[0]?.profilePic, qpRows[0]?.name),
+          }
+        : { type: "knotspot" };
 
     qotdData = {
       id: q.id,
@@ -294,7 +438,7 @@ export async function GET() {
       questioner,
       total_votes: totalVotes,
       user_vote: userVoteOptionId,
-      options: options.map((o) => {
+      options: qotdOptions.map((o) => {
         const vc = countMap.get(o.id) || 0;
         return {
           id: o.id,
@@ -307,11 +451,8 @@ export async function GET() {
     };
   }
 
-  const gw = giveawayStateRows[0];
-
-  return NextResponse.json({
+  const corePayload = {
     spark_reward_earned: sparkRewardEarned,
-    total_users: (totalUsersRow[0]?.count ?? 0) + 273,
     unread_chat_count: unreadChatRow[0]?.count ?? 0,
     feedback_unread_count: unreadFeedbackRow[0]?.count ?? 0,
     qotd: qotdData,
@@ -327,47 +468,28 @@ export async function GET() {
         is_admin: user.isAdmin,
       },
     },
-    upcoming_events: (
-      upcomingEvents.length > 0
-        ? upcomingEvents
-        : await db
-            .select()
-            .from(homeEvent)
-            .where(and(eq(homeEvent.status, "approved"), lt(homeEvent.eventDate, todayStr)))
-            .orderBy(desc(homeEvent.eventDate), desc(homeEvent.createdAt))
-            .limit(3)
-    ).map((e) => ({
-      id: e.id,
-      slug: e.slug,
-      title: e.title,
-      poster: e.poster,
-      campus: e.campus,
-      campus_display: formatCampusDisplay(e.campus),
-      event_date: e.eventDate,
-      fee_type: e.feeType,
-      fee_amount: e.feeAmount ? String(e.feeAmount) : null,
-      is_past: e.eventDate < todayStr,
-    })),
-    giveaway: {
-      is_active: Boolean(gw?.isActive),
-      count: (giveawayCountRow[0]?.count ?? 0) + 70,
-      show_timer: Boolean(gw?.showTimer),
-      timer_end_time: gw?.timerEndTime ? gw.timerEndTime.toISOString() : null,
+  };
+
+  if (part === "core") {
+    return NextResponse.json(corePayload, {
+      headers: { "Cache-Control": "private, max-age=5, stale-while-revalidate=20" },
+    });
+  }
+
+  const g = await getGlobalHomeData(todayStr);
+  return NextResponse.json(
+    {
+      ...corePayload,
+      total_users: g.totalUsers,
+      ads: g.ads,
+      giveaway: g.giveaway,
+      spotlights: g.spotlights,
+      upcoming_events: g.upcomingEvents,
+      latest_confession: g.latestConfession,
+      latest_announcement: g.latestAnnouncement,
     },
-    spotlights: spotlightsHydrated,
-    ads: activeAds.map((a) => ({
-      id: a.id,
-      title: a.title,
-      image_url: a.imageUrl,
-      link_url: a.linkUrl,
-    })),
-    latest_confession: latestConfessionData,
-    latest_announcement: latestAnnouncements[0]
-      ? {
-          id: latestAnnouncements[0].id,
-          text: latestAnnouncements[0].text,
-          created_at: latestAnnouncements[0].createdAt.toISOString(),
-        }
-      : null,
-  });
+    {
+      headers: { "Cache-Control": "private, max-age=10, stale-while-revalidate=30" },
+    }
+  );
 }

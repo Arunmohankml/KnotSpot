@@ -144,9 +144,9 @@ export default function MatchPage() {
 
   return (
     <AppShell requireAuth>
-      <div className="max-w-[780px] mx-auto h-[calc(100dvh-78px)] overflow-hidden flex flex-col justify-between gap-2 pt-1 lg:h-auto lg:overflow-visible lg:block lg:space-y-5">
+      <div className="max-w-[780px] mx-auto pb-24 pt-1 space-y-3 sm:space-y-5">
         {/* Header */}
-        <header className="shrink-0 flex items-center justify-between gap-2 px-2.5 py-1 sm:px-0">
+        <header className="flex items-center justify-between gap-2 px-3 py-1 sm:px-0">
           <div className="flex items-center gap-2.5 min-w-0">
             <Link
               href="/"
@@ -181,20 +181,20 @@ export default function MatchPage() {
         </header>
 
         {loading ? (
-          <div className="ks-card flex-1 min-h-0 flex flex-col p-4 sm:p-6">
-            <div className="flex items-center gap-2.5 mb-3">
-              <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-full ks-shimmer shrink-0" />
+          <div className="ks-card p-4 sm:p-6 space-y-4">
+            <div className="flex items-center gap-2.5">
+              <div className="w-10 h-10 rounded-full ks-shimmer shrink-0" />
               <div className="space-y-1.5 flex-1">
                 <div className="h-3 w-24 rounded-full ks-shimmer" />
                 <div className="h-3.5 w-48 rounded-full ks-shimmer" />
               </div>
             </div>
-            <div className="mb-4 space-y-1.5">
+            <div className="space-y-1.5">
               <div className="h-3 w-40 rounded-full ks-shimmer" />
               <div className="w-full h-2 rounded-full ks-shimmer" />
             </div>
-            <div className="my-auto py-2 space-y-3">
-              <div className="h-6 w-3/4 rounded-full ks-shimmer mb-4" />
+            <div className="pt-2 space-y-2.5">
+              <div className="h-6 w-3/4 rounded-full ks-shimmer mb-3" />
               {[1, 2, 3, 4].map((i) => (
                 <div key={i} className="h-12 w-full rounded-[14px] ks-shimmer" />
               ))}
@@ -294,7 +294,7 @@ export default function MatchPage() {
           <>
             {/* Active Quiz Card */}
             {currentQ ? (
-              <div className="ks-card flex-1 min-h-0 flex flex-col p-4 sm:p-6 relative overflow-hidden lg:block">
+              <div className="ks-card p-4 sm:p-6 relative overflow-hidden space-y-4">
                 {savingQuiz && (
                   <div className="absolute inset-0 bg-white/95 z-20 flex flex-col items-center justify-center gap-2">
                     <div className="w-10 h-10 rounded-full border-3 border-[#e8f0d6] border-t-[#131512] animate-spin" />
@@ -324,14 +324,14 @@ export default function MatchPage() {
                 </div>
 
                 {/* Progress Bar */}
-                <div className="mb-2 sm:mb-5">
-                  <div className="flex justify-between text-[11.5px] sm:text-[12px] font-bold text-[#555d4e] mb-1">
+                <div>
+                  <div className="flex justify-between text-[12px] font-bold text-[#555d4e] mb-1.5">
                     <span>
                       {qIdx} / {questions.length} answered (Round: {roundSize})
                     </span>
                     <span className="text-[#131512] font-extrabold">{pct}%</span>
                   </div>
-                  <div className="w-full h-1.5 sm:h-2 rounded-full bg-[#eff4e4] overflow-hidden">
+                  <div className="w-full h-2 rounded-full bg-[#eff4e4] overflow-hidden">
                     <div
                       className="h-full rounded-full bg-[#c5eb52] transition-all duration-300"
                       style={{ width: `${pct}%` }}
@@ -339,8 +339,8 @@ export default function MatchPage() {
                   </div>
                 </div>
 
-                <div className="my-auto py-2 lg:my-0 lg:py-0">
-                  <h2 className="text-[18px] sm:text-[19px] font-extrabold text-[#131512] leading-snug mb-3.5 sm:mb-4">
+                <div>
+                  <h2 className="text-[19px] font-extrabold text-[#131512] leading-snug mb-3.5">
                     {currentQ.text}
                   </h2>
 
@@ -353,7 +353,7 @@ export default function MatchPage() {
                           type="button"
                           disabled={selectedOptId !== null}
                           onClick={() => handleOptionSelect(currentQ.id, opt.id)}
-                          className={`w-full text-left px-4 py-3 sm:py-3.5 rounded-[14px] border text-[14px] font-bold transition-all duration-150 cursor-pointer flex items-center justify-between active:scale-[0.98] ${
+                          className={`w-full text-left px-4 py-3.5 rounded-[14px] border text-[14px] font-bold transition-all duration-150 cursor-pointer flex items-center justify-between active:scale-[0.98] ${
                             isPicked
                               ? "bg-[#c5eb52] text-[#131512] border-[#131512]"
                               : "bg-[#f7f9f2] text-[#131512] border-[rgba(19,21,18,0.12)] hover:border-[#131512] hover:bg-[#eff4e4]"
@@ -367,7 +367,7 @@ export default function MatchPage() {
                   </div>
                 </div>
 
-                <div className="mt-3 pt-2.5 sm:mt-4 sm:pt-3 border-t border-[rgba(19,21,18,0.08)] flex items-center justify-between">
+                <div className="pt-3 border-t border-[rgba(19,21,18,0.08)] flex items-center justify-between">
                   <span className="text-[12px] font-semibold text-[#555d4e]">
                     Total answered: {data?.answered_count || 0}
                   </span>

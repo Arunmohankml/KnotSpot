@@ -10,6 +10,7 @@ import { FilledIcon } from "@/components/ui/FilledIcon";
 import { AppFooter } from "@/components/ui/AppFooter";
 import { KnotPostCard, type KnotPostItem } from "@/components/knots/KnotPostCard";
 import { KNOT_REPORT_REASONS, getCampusesByOrg, getOrgGroups } from "@/lib/campus-config";
+import { getCached, setCached } from "@/lib/swr-cache";
 
 const SORT_OPTIONS = [
   { code: "newest", label: "Newest", icon: "schedule" },
@@ -56,8 +57,17 @@ export default function KnotsFeedPage() {
 
   const fetchPosts = useCallback(async () => {
     const append = page > 1;
-    if (append) setLoadingMore(true);
-    else setLoading(true);
+    const isDefaultFeed = !debouncedQ && sort === "newest" && colleges.length === 0 && campuses.length === 0 && page === 1;
+    const cached = isDefaultFeed ? getCached<{ posts: KnotPostItem[]; total_pages: number }>("knots_feed_p1", 5 * 60 * 1000) : null;
+    if (cached && !append) {
+      setPosts(cached.posts);
+      setTotalPages(cached.total_pages);
+      setLoading(false);
+    } else if (append) {
+      setLoadingMore(true);
+    } else {
+      setLoading(true);
+    }
     try {
       const qs = new URLSearchParams();
       if (debouncedQ) qs.set("q", debouncedQ);
@@ -79,6 +89,9 @@ export default function KnotsFeedPage() {
           return [...prev, ...incoming.filter((x) => !seen.has(x.id))];
         });
         setTotalPages(data.total_pages || 1);
+        if (isDefaultFeed) {
+          setCached("knots_feed_p1", { posts: incoming, total_pages: data.total_pages || 1 });
+        }
       }
     } finally {
       setLoading(false);

@@ -6,6 +6,7 @@ import { useParams, useRouter } from "next/navigation";
 import { AppShell } from "@/components/layout/AppShell";
 import { useApp } from "@/components/providers/AppProvider";
 import { FilledIcon } from "@/components/ui/FilledIcon";
+import { getCached, setCached } from "@/lib/swr-cache";
 
 interface RoomRequestDetail {
   id: number;
@@ -38,34 +39,43 @@ export default function RoomRequestDetailPage() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
   const { authenticated, showToast, showConfirm } = useApp();
+  const cacheKey = `room_req_${params.id}`;
 
-  const [reqItem, setReqItem] = useState<RoomRequestDetail | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [reqItem, setReqItem] = useState<RoomRequestDetail | null>(() =>
+    getCached<RoomRequestDetail>(cacheKey, 5 * 60 * 1000)
+  );
+  const [loading, setLoading] = useState(() => !getCached<RoomRequestDetail>(cacheKey, 5 * 60 * 1000));
   const [editOpen, setEditOpen] = useState(false);
   const [editTitle, setEditTitle] = useState("");
   const [editNear, setEditNear] = useState("");
   const [editMaxRent, setEditMaxRent] = useState("");
   const [editNote, setEditNote] = useState("");
 
+  const syncEdit = (item: RoomRequestDetail) => {
+    setEditTitle(item.title || "");
+    setEditNear(item.looking_near || "");
+    setEditMaxRent(String(item.max_rent || ""));
+    setEditNote(item.extra_note || "");
+  };
+
   const loadReq = useCallback(async () => {
-    setLoading(true);
     try {
       const res = await fetch(`/api/roomrequests/${params.id}/get`, { cache: "no-store" });
       const data = await res.json();
-      if (data.success) {
+      if (data.success && data.request) {
         setReqItem(data.request);
-        setEditTitle(data.request.title || "");
-        setEditNear(data.request.looking_near || "");
-        setEditMaxRent(String(data.request.max_rent || ""));
-        setEditNote(data.request.extra_note || "");
+        setCached(cacheKey, data.request);
+        syncEdit(data.request);
       }
     } finally {
       setLoading(false);
     }
-  }, [params.id]);
+  }, [params.id, cacheKey]);
 
   useEffect(() => {
+    if (reqItem) syncEdit(reqItem);
     void loadReq();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loadReq]);
 
   const handleChat = async () => {
@@ -130,98 +140,122 @@ export default function RoomRequestDetailPage() {
 
   return (
     <AppShell>
-      <div className="mx-auto w-full max-w-[780px] pb-20 pt-0 sm:pt-1">
-        <div className="mb-3 px-2.5 sm:px-0 flex items-center justify-between">
+      <div className="mx-auto w-full max-w-[740px] pb-28 sm:pb-16 pt-1">
+        {/* Icon-only back button */}
+        <header className="mb-3 px-3 sm:px-0 flex items-center justify-between gap-2">
           <Link
-            href="/roomfinder"
-            className="ks-tap inline-flex items-center gap-1.5 rounded-full border border-[rgba(19,21,18,0.14)] bg-white px-4 py-2 text-xs font-extrabold text-[#131512] no-underline hover:border-[#131512]/40"
+            href="/roomfinder?tab=requests"
+            aria-label="Back to RoomFinder"
+            className="ks-tap flex h-10 w-10 items-center justify-center rounded-full border border-[rgba(19,21,18,0.12)] bg-white text-[#131512] no-underline hover:bg-[#eff4e4]"
           >
-            <FilledIcon name="arrow_back" size={17} />
-            Back to RoomFinder
+            <FilledIcon name="arrow_back" size={20} />
           </Link>
           {reqItem?.can_edit && (
             <div className="flex gap-2">
               <button
                 type="button"
                 onClick={() => setEditOpen(true)}
-                className="inline-flex items-center gap-1 rounded-full border border-[rgba(19,21,18,0.14)] bg-white px-3.5 py-2 text-xs font-extrabold text-[#131512] cursor-pointer"
+                aria-label="Edit request"
+                className="ks-tap flex h-10 w-10 items-center justify-center rounded-full border border-[rgba(19,21,18,0.12)] bg-white text-[#131512] cursor-pointer"
               >
-                <FilledIcon name="edit" size={16} />
-                Edit
+                <FilledIcon name="edit" size={18} />
               </button>
               <button
                 type="button"
                 onClick={handleDelete}
-                className="inline-flex items-center gap-1 rounded-full bg-[#fef2f2] border border-[#fecaca] px-3.5 py-2 text-xs font-extrabold text-[#dc2626] cursor-pointer"
+                aria-label="Delete request"
+                className="ks-tap flex h-10 w-10 items-center justify-center rounded-full border border-[#fecaca] bg-[#fef2f2] text-[#dc2626] cursor-pointer"
               >
-                <FilledIcon name="delete" size={16} />
-                Delete
+                <FilledIcon name="delete" size={18} />
               </button>
             </div>
           )}
-        </div>
+        </header>
 
         {loading ? (
-          <div className="h-72 animate-pulse rounded-[20px] border border-[rgba(19,21,18,0.08)] bg-white" />
+          <div className="bg-white border-y sm:border border-[rgba(19,21,18,0.09)] sm:rounded-[26px] p-5 sm:p-7 space-y-5">
+            <div className="flex justify-between gap-3">
+              <div className="space-y-2 flex-1">
+                <div className="h-5 w-24 rounded-full ks-shimmer" />
+                <div className="h-7 w-4/5 rounded-full ks-shimmer" />
+                <div className="h-3.5 w-1/2 rounded-full ks-shimmer" />
+              </div>
+              <div className="h-14 w-28 rounded-2xl ks-shimmer shrink-0" />
+            </div>
+            <div className="h-16 w-full rounded-2xl ks-shimmer" />
+            <div className="h-16 w-full rounded-2xl ks-shimmer" />
+          </div>
         ) : !reqItem ? (
           <div className="ks-card p-10 text-center">
-            <h2 className="text-xl font-extrabold text-[#131512]">Room request not found</h2>
+            <FilledIcon name="person_search" size={40} className="mx-auto text-[#7a8272] mb-2" />
+            <h2 className="text-lg font-extrabold text-[#131512]">Room request not found</h2>
           </div>
         ) : (
-          <div className="bg-white border-y border-x-0 sm:border border-[rgba(19,21,18,0.11)] sm:rounded-[24px] px-3 py-4 sm:p-8">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <span className="rounded-md bg-[#e8f0d6] px-3 py-1 text-xs font-extrabold text-[#131512]">
+          <div className="bg-white border-y border-x-0 sm:border border-[rgba(19,21,18,0.1)] sm:rounded-[26px] p-4 sm:p-7 space-y-5 animate-fade-in">
+            <div className="flex items-start justify-between gap-4">
+              <div className="min-w-0">
+                <span className="inline-flex items-center gap-1 rounded-full bg-[#e8f0d6] px-3 py-1 text-[11px] font-extrabold text-[#131512]">
                   {reqItem.campus_display || reqItem.campus}
                 </span>
-                <h1 className="mt-2.5 text-2xl font-extrabold text-[#131512]">
+                <h1 className="mt-2.5 text-[22px] sm:text-[26px] font-extrabold leading-tight tracking-tight text-[#131512]">
                   {reqItem.title}
                 </h1>
-                <p className="mt-1 text-sm font-semibold text-[#555d4e]">
-                  Near {reqItem.looking_near} • Move-in {reqItem.move_in_date}
+                <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] font-semibold text-[#555d4e]">
+                  <span className="inline-flex items-center gap-1">
+                    <FilledIcon name="location_on" size={14} className="text-[#466109]" />
+                    Near {reqItem.looking_near}
+                  </span>
+                  <span>•</span>
+                  <span>Move-in {reqItem.move_in_date}</span>
                 </p>
               </div>
-              <div className="rounded-2xl bg-[#f7f9f2] border border-[rgba(19,21,18,0.1)] px-4 py-2.5 text-right">
-                <p className="text-[10px] font-extrabold uppercase text-[#555d4e]">Budget</p>
-                <p className="text-lg font-extrabold text-[#131512]">
-                  ₹{reqItem.min_rent}–₹{reqItem.max_rent}
+              <div className="shrink-0 rounded-[18px] bg-[#131512] px-4 py-2.5 text-right text-white">
+                <p className="text-[16px] sm:text-[18px] font-extrabold leading-none text-[#c5eb52]">
+                  ₹{reqItem.min_rent.toLocaleString("en-IN")}–{reqItem.max_rent.toLocaleString("en-IN")}
+                </p>
+                <p className="mt-1 text-[10px] font-bold uppercase tracking-wider text-white/75">
+                  budget / mo
                 </p>
               </div>
             </div>
 
-            <div className="mt-5 grid grid-cols-2 divide-x divide-y sm:divide-y-0 sm:grid-cols-3 divide-[rgba(19,21,18,0.1)] rounded-2xl bg-[#f7f9f2] border border-[rgba(19,21,18,0.1)] overflow-hidden">
-              <div className="p-3">
-                <p className="text-[10px] font-extrabold uppercase text-[#555d4e]">Room Type</p>
-                <p className="mt-0.5 text-sm font-extrabold capitalize text-[#131512]">
+            <div className="grid grid-cols-2 sm:grid-cols-3 divide-x divide-y sm:divide-y-0 divide-[rgba(19,21,18,0.08)] rounded-[18px] bg-[#f7f9f2] border border-[rgba(19,21,18,0.09)] overflow-hidden">
+              <div className="px-3.5 py-3">
+                <p className="text-[10.5px] font-extrabold uppercase tracking-wider text-[#555d4e]">
+                  Room Type
+                </p>
+                <p className="mt-1 text-[13.5px] font-extrabold capitalize text-[#131512]">
                   {reqItem.preferred_room_type}
                 </p>
               </div>
-              <div className="p-3">
-                <p className="text-[10px] font-extrabold uppercase text-[#555d4e]">Sharing</p>
-                <p className="mt-0.5 text-sm font-extrabold capitalize text-[#131512]">
-                  {reqItem.sharing_preference}
+              <div className="px-3.5 py-3">
+                <p className="text-[10.5px] font-extrabold uppercase tracking-wider text-[#555d4e]">
+                  Sharing
+                </p>
+                <p className="mt-1 text-[13.5px] font-extrabold capitalize text-[#131512]">
+                  {reqItem.sharing_preference || "Any"}
                 </p>
               </div>
-              <div className="p-3 col-span-2 sm:col-span-1">
-                <p className="text-[10px] font-extrabold uppercase text-[#555d4e]">
+              <div className="px-3.5 py-3 col-span-2 sm:col-span-1">
+                <p className="text-[10.5px] font-extrabold uppercase tracking-wider text-[#555d4e]">
                   Native Place
                 </p>
-                <p className="mt-0.5 text-sm font-extrabold text-[#131512]">
+                <p className="mt-1 text-[13.5px] font-extrabold text-[#131512]">
                   {reqItem.requester.native_place || "Not specified"}
                 </p>
               </div>
             </div>
 
             {reqItem.needed_amenities.length > 0 && (
-              <div className="mt-4">
-                <p className="mb-1.5 text-xs font-extrabold text-[#466109]">
-                  Needed Amenities
+              <div>
+                <p className="mb-2 text-[11px] font-extrabold uppercase tracking-wider text-[#466109]">
+                  Must-have Amenities
                 </p>
                 <div className="flex flex-wrap gap-1.5">
                   {reqItem.needed_amenities.map((a) => (
                     <span
                       key={a}
-                      className="rounded-full bg-[#eff4e4] px-3 py-1 text-xs font-bold text-[#131512]"
+                      className="rounded-full bg-[#eff4e4] px-3 py-1 text-[12px] font-bold text-[#131512]"
                     >
                       {a}
                     </span>
@@ -231,31 +265,36 @@ export default function RoomRequestDetailPage() {
             )}
 
             {reqItem.extra_note && (
-              <p className="mt-4 rounded-2xl bg-[#f7f9f2] border border-[rgba(19,21,18,0.09)] p-4 text-sm font-medium text-[#131512]">
-                {reqItem.extra_note}
-              </p>
+              <div className="border-t border-[rgba(19,21,18,0.08)] pt-4">
+                <h2 className="mb-1 text-[11px] font-extrabold uppercase tracking-wider text-[#466109]">
+                  Note
+                </h2>
+                <p className="text-[14px] font-medium leading-relaxed text-[#2b2e29]">
+                  {reqItem.extra_note}
+                </p>
+              </div>
             )}
 
-            <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-[rgba(19,21,18,0.1)] pt-5">
+            <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[rgba(19,21,18,0.08)] pt-4">
               <Link
                 href={`/profile/${reqItem.requester.user_id}`}
-                className="flex items-center gap-3 no-underline"
+                className="flex items-center gap-3 no-underline group"
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={reqItem.requester.profile_pic}
                   alt={reqItem.requester.name}
-                  className="h-11 w-11 rounded-full border border-[rgba(19,21,18,0.14)] object-cover"
+                  className="h-11 w-11 rounded-full border border-[rgba(19,21,18,0.12)] object-cover"
                 />
                 <div>
-                  <p className="flex items-center gap-1 text-sm font-extrabold text-[#131512]">
+                  <p className="flex items-center gap-1 text-[14.5px] font-extrabold text-[#131512] group-hover:text-[#466109]">
                     {reqItem.requester.name}
                     {reqItem.requester.is_face_verified && (
                       <FilledIcon name="verified" size={16} className="text-[#466109]" />
                     )}
                   </p>
-                  <p className="text-xs font-semibold text-[#555d4e]">
-                    {reqItem.requester.mother_tongues.join(", ") || reqItem.requester.campus_display}
+                  <p className="text-[12px] font-semibold text-[#555d4e]">
+                    {reqItem.requester.mother_tongues.join(", ") || reqItem.requester.campus_display} • View profile
                   </p>
                 </div>
               </Link>
@@ -264,9 +303,9 @@ export default function RoomRequestDetailPage() {
                 <button
                   type="button"
                   onClick={handleChat}
-                  className="ks-btn-primary inline-flex items-center gap-1.5 px-5 py-2.5 text-xs font-extrabold"
+                  className="ks-btn-primary hidden sm:inline-flex items-center gap-2 px-6 py-3 text-[13.5px]"
                 >
-                  <FilledIcon name="chat" size={17} />
+                  <FilledIcon name="chat" size={18} />
                   Message Requester
                 </button>
               )}
@@ -275,55 +314,97 @@ export default function RoomRequestDetailPage() {
         )}
       </div>
 
+      {/* Mobile Sticky Bottom CTA */}
+      {reqItem && !reqItem.is_owner && (
+        <div className="fixed bottom-[76px] inset-x-3 z-30 sm:hidden">
+          <button
+            type="button"
+            onClick={handleChat}
+            className="ks-btn-primary w-full py-3.5 text-[14.5px] flex items-center justify-center gap-2 shadow-lg"
+          >
+            <FilledIcon name="chat" size={19} />
+            Message {reqItem.requester.name.split(" ")[0]}
+          </button>
+        </div>
+      )}
+
       {editOpen && (
         <div
-          className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/50 p-4"
+          className="fixed inset-0 z-[10000] flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-sm p-0 sm:p-4"
           onClick={() => setEditOpen(false)}
         >
           <form
             onSubmit={handleSaveEdit}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md rounded-[24px] bg-white border border-[rgba(19,21,18,0.12)] p-6"
+            className="w-full max-w-md rounded-t-[26px] sm:rounded-[24px] bg-white border border-[rgba(19,21,18,0.12)] p-6 space-y-3.5 animate-slide-up"
           >
-            <h3 className="mb-4 text-lg font-extrabold text-[#131512]">Edit Room Request</h3>
-            <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <h3 className="text-lg font-extrabold text-[#131512]">Edit Room Request</h3>
+              <button
+                type="button"
+                onClick={() => setEditOpen(false)}
+                className="flex h-8 w-8 items-center justify-center rounded-full bg-[#eff4e4] text-[#131512] cursor-pointer"
+              >
+                <FilledIcon name="close" size={18} />
+              </button>
+            </div>
+            <div>
+              <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#555d4e] mb-1">
+                Headline
+              </label>
               <input
                 value={editTitle}
                 onChange={(e) => setEditTitle(e.target.value)}
-                placeholder="Title"
-                className="h-10 w-full rounded-xl border border-[rgba(19,21,18,0.14)] bg-[#f7f9f2] px-3 text-sm text-[#131512]"
+                placeholder="e.g. Looking for 2BHK near Estancia"
+                className="h-11 w-full rounded-xl border border-[rgba(19,21,18,0.14)] bg-[#f7f9f2] px-3.5 text-sm font-semibold text-[#131512] outline-none focus:border-[#131512]"
               />
+            </div>
+            <div>
+              <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#555d4e] mb-1">
+                Preferred Locality / Gate
+              </label>
               <input
                 value={editNear}
                 onChange={(e) => setEditNear(e.target.value)}
-                placeholder="Looking near"
-                className="h-10 w-full rounded-xl border border-[rgba(19,21,18,0.14)] bg-[#f7f9f2] px-3 text-sm text-[#131512]"
+                placeholder="e.g. Potheri / Main Gate"
+                className="h-11 w-full rounded-xl border border-[rgba(19,21,18,0.14)] bg-[#f7f9f2] px-3.5 text-sm font-semibold text-[#131512] outline-none focus:border-[#131512]"
               />
+            </div>
+            <div>
+              <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#555d4e] mb-1">
+                Max Budget (₹ / month)
+              </label>
               <input
                 type="number"
                 value={editMaxRent}
                 onChange={(e) => setEditMaxRent(e.target.value)}
-                placeholder="Max rent ₹"
-                className="h-10 w-full rounded-xl border border-[rgba(19,21,18,0.14)] bg-[#f7f9f2] px-3 text-sm text-[#131512]"
-              />
-              <input
-                value={editNote}
-                onChange={(e) => setEditNote(e.target.value)}
-                placeholder="Extra note"
-                className="h-10 w-full rounded-xl border border-[rgba(19,21,18,0.14)] bg-[#f7f9f2] px-3 text-sm text-[#131512]"
+                placeholder="e.g. 9000"
+                className="h-11 w-full rounded-xl border border-[rgba(19,21,18,0.14)] bg-[#f7f9f2] px-3.5 text-sm font-semibold text-[#131512] outline-none focus:border-[#131512]"
               />
             </div>
-            <div className="mt-4 flex gap-2">
+            <div>
+              <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#555d4e] mb-1">
+                Short Note
+              </label>
+              <textarea
+                rows={2}
+                value={editNote}
+                onChange={(e) => setEditNote(e.target.value)}
+                placeholder="Any preference or detail..."
+                className="w-full rounded-xl border border-[rgba(19,21,18,0.14)] bg-[#f7f9f2] p-3 text-sm font-medium text-[#131512] outline-none focus:border-[#131512]"
+              />
+            </div>
+            <div className="pt-1 flex gap-2">
               <button
                 type="button"
                 onClick={() => setEditOpen(false)}
-                className="flex-1 rounded-full bg-[#eff4e4] py-2.5 text-xs font-extrabold text-[#131512] cursor-pointer"
+                className="flex-1 rounded-full bg-[#eff4e4] py-3 text-xs font-extrabold text-[#131512] cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                className="flex-1 rounded-full bg-[#c5eb52] py-2.5 text-xs font-extrabold text-[#131512] cursor-pointer"
+                className="ks-btn-primary flex-1 py-3 text-xs font-extrabold"
               >
                 Save Changes
               </button>

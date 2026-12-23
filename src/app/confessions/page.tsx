@@ -12,6 +12,7 @@ import { SegmentedTabs } from "@/components/ui/SegmentedTabs";
 import { AppFooter } from "@/components/ui/AppFooter";
 import { CAMPUS_CHOICES, getOrgGroups } from "@/lib/campus-config";
 import { clampConsecutiveNewlines, shouldSuggestKnots, type KnotsSuggestionResult } from "@/lib/knots-suggestion";
+import { getCached, setCached } from "@/lib/swr-cache";
 
 interface ConfessionItem {
   id: number;
@@ -77,8 +78,18 @@ function ConfessionsInner() {
 
   const loadConfessions = useCallback(
     async (s: string, col: string, p: number, append = false, silent = false) => {
-      if (append) setLoadingMore(true);
-      else if (!silent) setLoading(true);
+      const cacheKey = `conf_${s}_${col}_p1`;
+      const cached = !append && p === 1 ? getCached<{ items: ConfessionItem[]; total_pages: number; has_next: boolean }>(cacheKey, 5 * 60 * 1000) : null;
+      if (cached) {
+        setItems(cached.items);
+        setTotalPages(cached.total_pages);
+        setHasNext(cached.has_next);
+        setLoading(false);
+      } else if (append) {
+        setLoadingMore(true);
+      } else if (!silent) {
+        setLoading(true);
+      }
       try {
         const qs = new URLSearchParams();
         qs.set("sort", s);
@@ -95,6 +106,13 @@ function ConfessionsInner() {
           });
           setTotalPages(data.total_pages || 1);
           setHasNext(Boolean(data.has_next));
+          if (!append && p === 1) {
+            setCached(cacheKey, {
+              items: incoming,
+              total_pages: data.total_pages || 1,
+              has_next: Boolean(data.has_next),
+            });
+          }
           if (data.college !== undefined && col === "" && data.college !== "") {
             setCollege(data.college);
           }
@@ -573,13 +591,6 @@ function ConfessionsInner() {
                       </div>
 
                       <div className="flex items-center gap-2">
-                        <Link
-                          href={`/confessions/${item.id}/story`}
-                          className="inline-flex items-center gap-1 rounded-full bg-[#e8f0d6] px-3 py-1.5 text-[11px] font-extrabold text-[#131512] hover:bg-[#c5eb52] no-underline transition-colors"
-                        >
-                          <FilledIcon name="auto_awesome" size={14} />
-                          Story Card
-                        </Link>
                         <Link
                           href={`/confessions/${item.id}`}
                           className="inline-flex items-center gap-1 rounded-full bg-[#eff4e4] px-3 py-1.5 text-[11px] font-extrabold text-[#131512] hover:bg-[#e8f0d6] no-underline"

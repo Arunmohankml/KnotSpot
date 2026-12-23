@@ -786,12 +786,9 @@ function ProfilePromptsPicker({
           Tap to pick a fun prompt (Optional)
         </button>
       ) : (
-        <div className="space-y-2.5">
+        <div className="divide-y divide-[rgba(19,21,18,0.08)] rounded-2xl border border-[rgba(19,21,18,0.1)] bg-[#f7f9f2] overflow-hidden">
           {prompts.map((pr, idx) => (
-            <div
-              key={idx}
-              className="relative rounded-2xl border border-[rgba(19,21,18,0.12)] bg-[#f7f9f2] p-3.5"
-            >
+            <div key={idx} className="relative p-3.5">
               <button
                 type="button"
                 onClick={() => onChange(prompts.filter((_, i) => i !== idx))}
@@ -814,7 +811,7 @@ function ProfilePromptsPicker({
                   onChange(next);
                 }}
                 placeholder="Write your answer..."
-                className="mt-1.5 w-full rounded-xl border border-[rgba(19,21,18,0.1)] bg-white p-2.5 text-sm font-bold text-[#131512] outline-none focus:border-[#131512]"
+                className="mt-1 w-full bg-transparent text-sm font-bold text-[#131512] placeholder-[#7a8272] outline-none resize-none"
               />
             </div>
           ))}

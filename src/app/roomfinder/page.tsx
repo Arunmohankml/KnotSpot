@@ -842,18 +842,23 @@ export default function RoomFinderPage() {
       {/* Create Room Listing Modal */}
       {createRoomOpen && (
         <div
-          className="fixed inset-0 z-[10000] flex items-end justify-center bg-black/50 sm:items-center sm:p-4"
+          className="fixed inset-0 z-[10000] flex items-end justify-center bg-black/50 backdrop-blur-sm sm:items-center sm:p-4"
           onClick={() => setCreateRoomOpen(false)}
         >
           <form
             onSubmit={handleCreateRoom}
             onClick={(e) => e.stopPropagation()}
-            className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-[24px] bg-white border border-[rgba(19,21,18,0.12)] p-6 sm:rounded-[24px]"
+            className="flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-t-[26px] bg-white border border-[rgba(19,21,18,0.12)] sm:rounded-[24px] animate-slide-up"
           >
-            <div className="mb-4 flex items-center justify-between">
-              <h3 className="text-lg font-extrabold text-[#131512]">
-                List Available Room
-              </h3>
+            <div className="shrink-0 flex items-center justify-between border-b border-[rgba(19,21,18,0.08)] px-5 py-4">
+              <div>
+                <h3 className="text-[18px] font-extrabold text-[#131512]">
+                  List Available Room
+                </h3>
+                <p className="text-[11.5px] font-semibold text-[#555d4e]">
+                  Help students find a flat, PG or shared bed
+                </p>
+              </div>
               <button
                 type="button"
                 onClick={() => setCreateRoomOpen(false)}
@@ -863,123 +868,226 @@ export default function RoomFinderPage() {
               </button>
             </div>
 
-            <div className="space-y-3">
-              <CustomSelect
-                value={rfCampus}
-                onChange={setRfCampus}
-                options={CAMPUS_CHOICES.map((c) => ({ value: c, label: c }))}
-                placeholder="Select Campus *"
-              />
-              <input
-                required
-                value={rfLocation}
-                onChange={(e) => setRfLocation(e.target.value)}
-                placeholder="Building / Society / Area *"
-                className="h-11 w-full rounded-xl border border-[rgba(19,21,18,0.14)] bg-[#f7f9f2] px-3.5 text-sm font-medium text-[#131512] placeholder-[#7a8272] outline-none focus:border-[#131512]"
-              />
-              <div className="grid grid-cols-2 gap-2.5">
-                <input
-                  required
-                  type="number"
-                  value={rfRent}
-                  onChange={(e) => setRfRent(e.target.value)}
-                  placeholder="Monthly Rent ₹ *"
-                  className="h-11 rounded-xl border border-[rgba(19,21,18,0.14)] bg-[#f7f9f2] px-3.5 text-sm font-medium text-[#131512] placeholder-[#7a8272] outline-none focus:border-[#131512]"
-                />
-                <input
-                  type="number"
-                  value={rfAdvance}
-                  onChange={(e) => setRfAdvance(e.target.value)}
-                  placeholder="Security Advance ₹"
-                  className="h-11 rounded-xl border border-[rgba(19,21,18,0.14)] bg-[#f7f9f2] px-3.5 text-sm font-medium text-[#131512] placeholder-[#7a8272] outline-none focus:border-[#131512]"
-                />
+            <div className="scrollbar-hide flex-1 overflow-y-auto px-5 py-4 space-y-4">
+              {/* Location */}
+              <div className="space-y-3">
+                <div>
+                  <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#555d4e] mb-1">
+                    Campus *
+                  </label>
+                  <CustomSelect
+                    value={rfCampus}
+                    onChange={setRfCampus}
+                    options={CAMPUS_CHOICES.map((c) => ({ value: c, label: c }))}
+                    placeholder="Select your campus"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#555d4e] mb-1">
+                    Building / Society / Area *
+                  </label>
+                  <input
+                    required
+                    value={rfLocation}
+                    onChange={(e) => setRfLocation(e.target.value)}
+                    placeholder="e.g. Estancia, Abode Valley, Potheri"
+                    className="h-11 w-full rounded-xl border border-[rgba(19,21,18,0.14)] bg-[#f7f9f2] px-3.5 text-sm font-semibold text-[#131512] placeholder-[#7a8272] outline-none focus:border-[#131512]"
+                  />
+                </div>
               </div>
-              <div className="grid grid-cols-2 gap-2.5">
-                <CustomSelect
-                  value={rfType}
-                  onChange={setRfType}
-                  options={ROOM_TYPES.map((r) => ({ value: r.value, label: r.label }))}
-                />
-                <CustomSelect
-                  value={rfFurnished}
-                  onChange={setRfFurnished}
-                  options={FURNISHED_CHOICES.map((f) => ({ value: f.value, label: f.label }))}
-                />
+
+              {/* Rent & Deposit */}
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#555d4e] mb-1">
+                    Monthly Rent (₹) *
+                  </label>
+                  <input
+                    required
+                    type="number"
+                    value={rfRent}
+                    onChange={(e) => setRfRent(e.target.value)}
+                    placeholder="e.g. 8500"
+                    className="h-11 w-full rounded-xl border border-[rgba(19,21,18,0.14)] bg-[#f7f9f2] px-3.5 text-sm font-semibold text-[#131512] placeholder-[#7a8272] outline-none focus:border-[#131512]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#555d4e] mb-1">
+                    Security Deposit (₹)
+                  </label>
+                  <input
+                    type="number"
+                    value={rfAdvance}
+                    onChange={(e) => setRfAdvance(e.target.value)}
+                    placeholder="e.g. 15000"
+                    className="h-11 w-full rounded-xl border border-[rgba(19,21,18,0.14)] bg-[#f7f9f2] px-3.5 text-sm font-semibold text-[#131512] placeholder-[#7a8272] outline-none focus:border-[#131512]"
+                  />
+                </div>
               </div>
-              <div className="grid grid-cols-3 gap-2">
-                <input
-                  type="number"
-                  value={rfCurrOcc}
-                  onChange={(e) => setRfCurrOcc(e.target.value)}
-                  placeholder="Current occ."
-                  className="h-10 rounded-xl border border-[rgba(19,21,18,0.14)] bg-[#f7f9f2] px-3 text-xs font-semibold text-[#131512] placeholder-[#7a8272] outline-none"
-                />
-                <input
-                  type="number"
-                  min={1}
-                  value={rfNeedOcc}
-                  onChange={(e) => setRfNeedOcc(e.target.value)}
-                  placeholder="Needed occ."
-                  className="h-10 rounded-xl border border-[rgba(19,21,18,0.14)] bg-[#f7f9f2] px-3 text-xs font-semibold text-[#131512] placeholder-[#7a8272] outline-none"
-                />
-                <CustomSelect
-                  value={rfGender}
-                  onChange={setRfGender}
-                  options={[
-                    { value: "any", label: "Any" },
+
+              {/* Room Setup */}
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#555d4e] mb-1">
+                    Room Type
+                  </label>
+                  <CustomSelect
+                    value={rfType}
+                    onChange={setRfType}
+                    options={ROOM_TYPES.map((r) => ({ value: r.value, label: r.label }))}
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#555d4e] mb-1">
+                    Furnishing
+                  </label>
+                  <CustomSelect
+                    value={rfFurnished}
+                    onChange={setRfFurnished}
+                    options={FURNISHED_CHOICES.map((f) => ({ value: f.value, label: f.label }))}
+                  />
+                </div>
+              </div>
+
+              {/* Gender Preference Pill Selector */}
+              <div>
+                <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#555d4e] mb-1.5">
+                  Who can stay?
+                </label>
+                <div className="grid grid-cols-3 gap-2">
+                  {[
+                    { value: "any", label: "Anyone" },
                     { value: "boys", label: "Boys" },
                     { value: "girls", label: "Girls" },
-                  ]}
-                  compact
+                  ].map((g) => (
+                    <button
+                      key={g.value}
+                      type="button"
+                      onClick={() => setRfGender(g.value)}
+                      className={`rounded-xl border py-2.5 text-xs font-extrabold cursor-pointer transition-colors ${
+                        rfGender === g.value
+                          ? "border-[#131512] bg-[#c5eb52] text-[#131512]"
+                          : "border-[rgba(19,21,18,0.12)] bg-[#f7f9f2] text-[#555d4e]"
+                      }`}
+                    >
+                      {g.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Occupants */}
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#555d4e] mb-1">
+                    Current Occupants
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={rfCurrOcc}
+                    onChange={(e) => setRfCurrOcc(e.target.value)}
+                    placeholder="e.g. 2"
+                    className="h-11 w-full rounded-xl border border-[rgba(19,21,18,0.14)] bg-[#f7f9f2] px-3.5 text-sm font-semibold text-[#131512] placeholder-[#7a8272] outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#555d4e] mb-1">
+                    Spots Needed *
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    value={rfNeedOcc}
+                    onChange={(e) => setRfNeedOcc(e.target.value)}
+                    placeholder="e.g. 1"
+                    className="h-11 w-full rounded-xl border border-[rgba(19,21,18,0.14)] bg-[#f7f9f2] px-3.5 text-sm font-semibold text-[#131512] placeholder-[#7a8272] outline-none"
+                  />
+                </div>
+              </div>
+
+              {/* Distance & Move-in Date */}
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#555d4e] mb-1">
+                    Distance to Campus
+                  </label>
+                  <input
+                    value={rfDistance}
+                    onChange={(e) => setRfDistance(e.target.value)}
+                    placeholder="e.g. 500m / 1.2km"
+                    className="h-11 w-full rounded-xl border border-[rgba(19,21,18,0.14)] bg-[#f7f9f2] px-3.5 text-sm font-semibold text-[#131512] placeholder-[#7a8272] outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#555d4e] mb-1">
+                    Available From
+                  </label>
+                  <input
+                    type="date"
+                    value={rfAvailDate}
+                    onChange={(e) => setRfAvailDate(e.target.value)}
+                    className="h-11 w-full rounded-xl border border-[rgba(19,21,18,0.14)] bg-[#f7f9f2] px-3 text-xs font-semibold text-[#131512] outline-none"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#555d4e] mb-1">
+                  Contact Info (Optional)
+                </label>
+                <input
+                  value={rfContact}
+                  onChange={(e) => setRfContact(e.target.value)}
+                  placeholder="Phone number or @instagram handle"
+                  className="h-11 w-full rounded-xl border border-[rgba(19,21,18,0.14)] bg-[#f7f9f2] px-3.5 text-sm font-semibold text-[#131512] placeholder-[#7a8272] outline-none"
                 />
               </div>
-              <div className="grid grid-cols-2 gap-2.5">
-                <input
-                  value={rfDistance}
-                  onChange={(e) => setRfDistance(e.target.value)}
-                  placeholder="Distance (e.g. 500m)"
-                  className="h-10 rounded-xl border border-[rgba(19,21,18,0.14)] bg-[#f7f9f2] px-3 text-xs font-medium text-[#131512] placeholder-[#7a8272] outline-none"
-                />
-                <input
-                  type="date"
-                  value={rfAvailDate}
-                  onChange={(e) => setRfAvailDate(e.target.value)}
-                  className="h-10 rounded-xl border border-[rgba(19,21,18,0.14)] bg-[#f7f9f2] px-3 text-xs font-medium text-[#131512] outline-none"
+
+              <div>
+                <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#555d4e] mb-1">
+                  Room Details &amp; Rules
+                </label>
+                <textarea
+                  value={rfNote}
+                  onChange={(e) => setRfNote(e.target.value)}
+                  rows={3}
+                  placeholder="AC, WiFi, maid, veg/non-veg, chill flat rules..."
+                  className="w-full rounded-xl border border-[rgba(19,21,18,0.14)] bg-[#f7f9f2] p-3 text-sm font-medium text-[#131512] placeholder-[#7a8272] outline-none"
                 />
               </div>
-              <input
-                value={rfContact}
-                onChange={(e) => setRfContact(e.target.value)}
-                placeholder="Phone or @instagram (optional)"
-                className="h-10 w-full rounded-xl border border-[rgba(19,21,18,0.14)] bg-[#f7f9f2] px-3.5 text-xs font-medium text-[#131512] placeholder-[#7a8272] outline-none"
-              />
-              <textarea
-                value={rfNote}
-                onChange={(e) => setRfNote(e.target.value)}
-                rows={3}
-                placeholder="Roommate rules, AC, WiFi, flat details..."
-                className="w-full rounded-xl border border-[rgba(19,21,18,0.14)] bg-[#f7f9f2] p-3 text-xs font-medium text-[#131512] placeholder-[#7a8272] outline-none"
-              />
-              <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-dashed border-[rgba(19,21,18,0.22)] bg-[#f7f9f2] p-3 text-xs font-bold text-[#131512]">
-                <FilledIcon name="add_photo_alternate" size={18} className="text-[#466109]" />
-                Upload up to 5 photos ({rfFiles.length} selected)
-                <input
-                  type="file"
-                  multiple
-                  accept="image/*"
-                  onChange={(e) => setRfFiles(Array.from(e.target.files || []).slice(0, 5))}
-                  className="hidden"
-                />
-              </label>
+
+              <div>
+                <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#555d4e] mb-1">
+                  Photos (Up to 5)
+                </label>
+                <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-dashed border-[rgba(19,21,18,0.18)] bg-[#f7f9f2] py-4 text-xs font-extrabold text-[#131512] hover:border-[#466109]">
+                  <FilledIcon name="add_photo_alternate" size={20} className="text-[#466109]" />
+                  <span>
+                    {rfFiles.length > 0
+                      ? `${rfFiles.length} photo(s) selected — tap to change`
+                      : "Tap to upload room photos"}
+                  </span>
+                  <input
+                    type="file"
+                    multiple
+                    accept="image/*"
+                    onChange={(e) => setRfFiles(Array.from(e.target.files || []).slice(0, 5))}
+                    className="hidden"
+                  />
+                </label>
+              </div>
             </div>
 
-            <button
-              type="submit"
-              disabled={submitting}
-              className="ks-btn-primary mt-4 w-full py-3 text-xs font-extrabold disabled:opacity-50"
-            >
-              {submitting ? "Publishing..." : "Publish Room Listing"}
-            </button>
+            <div className="shrink-0 border-t border-[rgba(19,21,18,0.08)] px-5 py-3.5 bg-white">
+              <button
+                type="submit"
+                disabled={submitting}
+                className="ks-btn-primary w-full py-3.5 text-[14px] font-extrabold disabled:opacity-50"
+              >
+                {submitting ? "Publishing..." : "Publish Room Listing"}
+              </button>
+            </div>
           </form>
         </div>
       )}
@@ -987,18 +1095,23 @@ export default function RoomFinderPage() {
       {/* Create Room Request Modal */}
       {createReqOpen && (
         <div
-          className="fixed inset-0 z-[10000] flex items-end justify-center bg-black/50 sm:items-center sm:p-4"
+          className="fixed inset-0 z-[10000] flex items-end justify-center bg-black/50 backdrop-blur-sm sm:items-center sm:p-4"
           onClick={() => setCreateReqOpen(false)}
         >
           <form
             onSubmit={handleCreateRequest}
             onClick={(e) => e.stopPropagation()}
-            className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-[24px] bg-white border border-[rgba(19,21,18,0.12)] p-6 sm:rounded-[24px]"
+            className="flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-t-[26px] bg-white border border-[rgba(19,21,18,0.12)] sm:rounded-[24px] animate-slide-up"
           >
-            <div className="mb-4 flex items-center justify-between">
-              <h3 className="text-lg font-extrabold text-[#131512]">
-                Post Roommate Request
-              </h3>
+            <div className="shrink-0 flex items-center justify-between border-b border-[rgba(19,21,18,0.08)] px-5 py-4">
+              <div>
+                <h3 className="text-[18px] font-extrabold text-[#131512]">
+                  Post Roommate Request
+                </h3>
+                <p className="text-[11.5px] font-semibold text-[#555d4e]">
+                  Tell people your budget, area and vibe
+                </p>
+              </div>
               <button
                 type="button"
                 onClick={() => setCreateReqOpen(false)}
@@ -1008,71 +1121,116 @@ export default function RoomFinderPage() {
               </button>
             </div>
 
-            <div className="space-y-3">
-              <input
-                required
-                maxLength={70}
-                value={rqTitle}
-                onChange={(e) => setRqTitle(e.target.value)}
-                placeholder="Headline (e.g. Looking for 2BHK near Estancia) *"
-                className="h-11 w-full rounded-xl border border-[rgba(19,21,18,0.14)] bg-[#f7f9f2] px-3.5 text-sm font-medium text-[#131512] placeholder-[#7a8272] outline-none focus:border-[#131512]"
-              />
-              <CustomSelect
-                value={rqCampus}
-                onChange={setRqCampus}
-                options={CAMPUS_CHOICES.map((c) => ({ value: c, label: c }))}
-                placeholder="Select Campus *"
-              />
-              <input
-                required
-                value={rqNear}
-                onChange={(e) => setRqNear(e.target.value)}
-                placeholder="Preferred Locality / Gate *"
-                className="h-11 w-full rounded-xl border border-[rgba(19,21,18,0.14)] bg-[#f7f9f2] px-3.5 text-sm font-medium text-[#131512] placeholder-[#7a8272] outline-none focus:border-[#131512]"
-              />
-              <div className="grid grid-cols-2 gap-2.5">
+            <div className="scrollbar-hide flex-1 overflow-y-auto px-5 py-4 space-y-4">
+              <div>
+                <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#555d4e] mb-1">
+                  Headline *
+                </label>
                 <input
                   required
-                  type="number"
-                  value={rqMinRent}
-                  onChange={(e) => setRqMinRent(e.target.value)}
-                  placeholder="Min Budget ₹"
-                  className="h-10 rounded-xl border border-[rgba(19,21,18,0.14)] bg-[#f7f9f2] px-3 text-xs font-semibold text-[#131512] placeholder-[#7a8272] outline-none"
-                />
-                <input
-                  required
-                  type="number"
-                  value={rqMaxRent}
-                  onChange={(e) => setRqMaxRent(e.target.value)}
-                  placeholder="Max Budget ₹"
-                  className="h-10 rounded-xl border border-[rgba(19,21,18,0.14)] bg-[#f7f9f2] px-3 text-xs font-semibold text-[#131512] placeholder-[#7a8272] outline-none"
+                  maxLength={70}
+                  value={rqTitle}
+                  onChange={(e) => setRqTitle(e.target.value)}
+                  placeholder="e.g. Looking for 2BHK near Estancia"
+                  className="h-11 w-full rounded-xl border border-[rgba(19,21,18,0.14)] bg-[#f7f9f2] px-3.5 text-sm font-semibold text-[#131512] placeholder-[#7a8272] outline-none focus:border-[#131512]"
                 />
               </div>
-              <div className="grid grid-cols-2 gap-2.5">
-                <CustomSelect
-                  value={rqType}
-                  onChange={setRqType}
-                  options={ROOM_TYPES.map((r) => ({ value: r.value, label: r.label }))}
-                />
-                <input
-                  required
-                  type="date"
-                  value={rqMoveIn}
-                  onChange={(e) => setRqMoveIn(e.target.value)}
-                  className="h-10 rounded-xl border border-[rgba(19,21,18,0.14)] bg-[#f7f9f2] px-3 text-xs font-semibold text-[#131512] outline-none"
-                />
-              </div>
-              <input
-                value={rqShare}
-                onChange={(e) => setRqShare(e.target.value)}
-                placeholder="Sharing preference (e.g. 2-sharing)"
-                className="h-10 w-full rounded-xl border border-[rgba(19,21,18,0.14)] bg-[#f7f9f2] px-3.5 text-xs font-medium text-[#131512] placeholder-[#7a8272] outline-none"
-              />
 
               <div>
-                <p className="mb-1.5 text-xs font-extrabold text-[#555d4e]">
+                <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#555d4e] mb-1">
+                  Campus *
+                </label>
+                <CustomSelect
+                  value={rqCampus}
+                  onChange={setRqCampus}
+                  options={CAMPUS_CHOICES.map((c) => ({ value: c, label: c }))}
+                  placeholder="Select your campus"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#555d4e] mb-1">
+                  Preferred Locality / Gate *
+                </label>
+                <input
+                  required
+                  value={rqNear}
+                  onChange={(e) => setRqNear(e.target.value)}
+                  placeholder="e.g. Potheri / Main Gate / Guduvanchery"
+                  className="h-11 w-full rounded-xl border border-[rgba(19,21,18,0.14)] bg-[#f7f9f2] px-3.5 text-sm font-semibold text-[#131512] placeholder-[#7a8272] outline-none focus:border-[#131512]"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#555d4e] mb-1">
+                    Min Budget (₹) *
+                  </label>
+                  <input
+                    required
+                    type="number"
+                    value={rqMinRent}
+                    onChange={(e) => setRqMinRent(e.target.value)}
+                    placeholder="e.g. 5000"
+                    className="h-11 w-full rounded-xl border border-[rgba(19,21,18,0.14)] bg-[#f7f9f2] px-3.5 text-sm font-semibold text-[#131512] placeholder-[#7a8272] outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#555d4e] mb-1">
+                    Max Budget (₹) *
+                  </label>
+                  <input
+                    required
+                    type="number"
+                    value={rqMaxRent}
+                    onChange={(e) => setRqMaxRent(e.target.value)}
+                    placeholder="e.g. 9000"
+                    className="h-11 w-full rounded-xl border border-[rgba(19,21,18,0.14)] bg-[#f7f9f2] px-3.5 text-sm font-semibold text-[#131512] placeholder-[#7a8272] outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#555d4e] mb-1">
+                    Room Type
+                  </label>
+                  <CustomSelect
+                    value={rqType}
+                    onChange={setRqType}
+                    options={ROOM_TYPES.map((r) => ({ value: r.value, label: r.label }))}
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#555d4e] mb-1">
+                    Move-in Date *
+                  </label>
+                  <input
+                    required
+                    type="date"
+                    value={rqMoveIn}
+                    onChange={(e) => setRqMoveIn(e.target.value)}
+                    className="h-11 w-full rounded-xl border border-[rgba(19,21,18,0.14)] bg-[#f7f9f2] px-3 text-xs font-semibold text-[#131512] outline-none"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#555d4e] mb-1">
+                  Sharing Preference
+                </label>
+                <input
+                  value={rqShare}
+                  onChange={(e) => setRqShare(e.target.value)}
+                  placeholder="e.g. Private room, 2-sharing, 3-sharing"
+                  className="h-11 w-full rounded-xl border border-[rgba(19,21,18,0.14)] bg-[#f7f9f2] px-3.5 text-sm font-semibold text-[#131512] placeholder-[#7a8272] outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#555d4e] mb-1.5">
                   Needed Amenities
-                </p>
+                </label>
                 <div className="flex flex-wrap gap-1.5">
                   {ROOM_AMENITIES.map((am) => {
                     const active = rqAmenities.includes(am);
@@ -1085,7 +1243,7 @@ export default function RoomFinderPage() {
                             active ? prev.filter((x) => x !== am) : [...prev, am]
                           )
                         }
-                        className={`rounded-full px-3 py-1 text-[11px] font-bold cursor-pointer ${
+                        className={`rounded-full px-3.5 py-1.5 text-[11.5px] font-bold cursor-pointer transition-colors ${
                           active
                             ? "bg-[#c5eb52] text-[#131512]"
                             : "bg-[#eff4e4] text-[#131512]"
@@ -1098,22 +1256,29 @@ export default function RoomFinderPage() {
                 </div>
               </div>
 
-              <input
-                maxLength={110}
-                value={rqNote}
-                onChange={(e) => setRqNote(e.target.value)}
-                placeholder="Short note (max 110 chars)"
-                className="h-10 w-full rounded-xl border border-[rgba(19,21,18,0.14)] bg-[#f7f9f2] px-3.5 text-xs font-medium text-[#131512] placeholder-[#7a8272] outline-none"
-              />
+              <div>
+                <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#555d4e] mb-1">
+                  Short Note (max 110 chars)
+                </label>
+                <input
+                  maxLength={110}
+                  value={rqNote}
+                  onChange={(e) => setRqNote(e.target.value)}
+                  placeholder="e.g. Veg, non-smoker, quiet study vibes"
+                  className="h-11 w-full rounded-xl border border-[rgba(19,21,18,0.14)] bg-[#f7f9f2] px-3.5 text-sm font-semibold text-[#131512] placeholder-[#7a8272] outline-none"
+                />
+              </div>
             </div>
 
-            <button
-              type="submit"
-              disabled={submitting}
-              className="ks-btn-primary mt-4 w-full py-3 text-xs font-extrabold disabled:opacity-50"
-            >
-              {submitting ? "Posting..." : "Post Room Request"}
-            </button>
+            <div className="shrink-0 border-t border-[rgba(19,21,18,0.08)] px-5 py-3.5 bg-white">
+              <button
+                type="submit"
+                disabled={submitting}
+                className="ks-btn-primary w-full py-3.5 text-[14px] font-extrabold disabled:opacity-50"
+              >
+                {submitting ? "Posting..." : "Post Room Request"}
+              </button>
+            </div>
           </form>
         </div>
       )}
