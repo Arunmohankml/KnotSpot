@@ -104,7 +104,13 @@ export default function CheckMatchPage() {
   const loadCandidate = async () => {
     setLoading(true);
     try {
-      const res = await fetch("/api/check-match", { cache: "no-store" });
+      const isPreview =
+        typeof window !== "undefined" &&
+        new URLSearchParams(window.location.search).get("preview") === "1";
+      const res = await fetch(
+        isPreview ? "/api/check-match?preview=1" : "/api/check-match",
+        { cache: "no-store" }
+      );
       const data = await res.json();
       if (data.no_match || !data.candidate) {
         setNoMatch(true);

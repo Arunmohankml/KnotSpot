@@ -954,6 +954,41 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         </div>
       )}
 
+      {/* Owner-only UI Preview Bar (arunmohankml@gmail.com only) */}
+      {authenticated && user?.email?.toLowerCase() === "arunmohankml@gmail.com" && (
+        <div className="fixed bottom-[76px] right-3 lg:bottom-4 lg:right-4 z-[9000] flex items-center gap-1.5 rounded-full border border-[#131512]/20 bg-[#131512]/90 px-2.5 py-1.5 text-[11px] font-extrabold text-white shadow-lg backdrop-blur-md">
+          <button
+            type="button"
+            onClick={() => router.push(`/check-match?preview=1&t=${Date.now()}`)}
+            className="rounded-full bg-[#c5eb52] px-2.5 py-1 text-[#131512] hover:bg-[#b8e33b] cursor-pointer"
+          >
+            Found Match
+          </button>
+          <button
+            type="button"
+            onClick={async () => {
+              try {
+                const res = await fetch("/api/check-match?preview=1", { cache: "no-store" });
+                const d = await res.json();
+                if (d?.candidate) {
+                  setMatchPopup({
+                    req_id: 0,
+                    receiver_id: d.candidate.user_id,
+                    receiver_name: d.candidate.name,
+                    receiver_pic:
+                      d.candidate.photos?.[0] ||
+                      `https://ui-avatars.com/api/?name=${encodeURIComponent(d.candidate.name || "M")}&background=e8f0d6&color=131512&size=256`,
+                  });
+                }
+              } catch {}
+            }}
+            className="rounded-full bg-white/15 px-2.5 py-1 text-white hover:bg-white/25 cursor-pointer"
+          >
+            Match Popup
+          </button>
+        </div>
+      )}
+
       {/* You Matched! Celebration Overlay */}
       {matchPopup && (
         <div className="fixed inset-0 z-[105000] flex items-center justify-center bg-black/55 backdrop-blur-md p-5 animate-fade-in">

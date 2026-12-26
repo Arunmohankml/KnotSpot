@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import {
   getCurrentUser,
   getDisplayName,
@@ -23,15 +23,19 @@ import { formatCampusDisplay, getCampusNamesByOrg } from "@/lib/campus-config";
 import { parseProfilePrompts } from "@/lib/profile-visuals";
 import { calculateIntelligentMatch, getDailyMatchRemaining } from "@/lib/matching";
 
-export async function GET() {
+export async function GET(req: NextRequest) {
   const user = await getCurrentUser();
   if (!user || !user.profile) {
     return NextResponse.json({ success: false, error: "Login required" }, { status: 403 });
   }
 
+  const isPreview =
+    req.nextUrl.searchParams.get("preview") === "1" &&
+    user.email.trim().toLowerCase() === "arunmohankml@gmail.com";
+
   const prof = user.profile;
   const { remaining, limit } = await getDailyMatchRemaining(user.id, prof.gender);
-  if (remaining <= 0) {
+  if (!isPreview && remaining <= 0) {
     return NextResponse.json({
       success: true,
       no_match: true,
@@ -83,7 +87,17 @@ export async function GET() {
     return userPrefOk && candPrefOk;
   });
 
-  if (eligible.length === 0) {
+  const previewPool = eligible.length > 0 ? eligible : allProfiles.filter((c) => c.userId !== user.id);
+
+  if (!isPreview && eligible.length === 0) {
+    return NextResponse.json({
+      success: true,
+      no_match: true,
+      daily_remaining: remaining,
+      daily_limit: limit,
+    });
+  }
+  if (isPreview && previewPool.length === 0) {
     return NextResponse.json({
       success: true,
       no_match: true,
@@ -95,12 +109,14 @@ export async function GET() {
   let seenIds = user.session.seenMatchIds || [];
   let chosen: typeof homeProfile.$inferSelect | undefined;
 
-  if (user.session.currentMatchId) {
+  if (isPreview) {
+    chosen = previewPool[Math.floor(Math.random() * previewPool.length)];
+  } else if (user.session.currentMatchId) {
     chosen = eligible.find((c) => c.userId === user.session.currentMatchId);
   }
 
   const userAnsMap = new Map(userAnswers.map((a) => [a.questionId, a.optionId]));
-  const candIds = eligible.map((c) => c.userId);
+  const candIds = (isPreview ? previewPool : eligible).map((c) => c.userId);
   const candAnswersRows = await db
     .select()
     .from(homeUserAnswer)
