@@ -8,7 +8,7 @@ import {
   homeDailyMatchAction,
   homeMatchRequest,
 } from "./db/schema";
-import { and, asc, eq, inArray, notInArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, notInArray, sql } from "drizzle-orm";
 import { parseTags } from "./auth";
 import { getTodayISTDateString } from "./auth";
 
@@ -44,77 +44,22 @@ export async function getDailyMatchRemaining(
 }
 
 export async function getUnansweredQuizQuestions(userId: number, limit: number) {
-  const [userRow] = await db
-    .select({ dateJoined: authUser.dateJoined })
-    .from(authUser)
-    .where(eq(authUser.id, userId))
-    .limit(1);
-
   const answeredRows = await db
     .select({ questionId: homeUserAnswer.questionId })
     .from(homeUserAnswer)
     .where(eq(homeUserAnswer.userId, userId));
 
   const answeredIds = answeredRows.map((r) => r.questionId);
-  const usePriorityMix =
-    userRow &&
-    userRow.dateJoined >= PRIORITY_ROLLOUT_AT &&
-    answeredIds.length < NEW_USER_PRIORITY_ANSWER_LIMIT;
+  const whereClause = answeredIds.length
+    ? notInArray(homeQuestion.id, answeredIds)
+    : undefined;
 
-  let selectedQuestions: Array<typeof homeQuestion.$inferSelect> = [];
-
-  if (usePriorityMix) {
-    const priorityTarget = Math.floor(limit / 2);
-    const nonPriorityTarget = limit - priorityTarget;
-
-    const pWhere = answeredIds.length
-      ? and(eq(homeQuestion.isPriority, true), notInArray(homeQuestion.id, answeredIds))
-      : eq(homeQuestion.isPriority, true);
-    const pQs = await db
-      .select()
-      .from(homeQuestion)
-      .where(pWhere)
-      .orderBy(asc(homeQuestion.id))
-      .limit(priorityTarget);
-
-    const npWhere = answeredIds.length
-      ? and(eq(homeQuestion.isPriority, false), notInArray(homeQuestion.id, answeredIds))
-      : eq(homeQuestion.isPriority, false);
-    const npQs = await db
-      .select()
-      .from(homeQuestion)
-      .where(npWhere)
-      .orderBy(asc(homeQuestion.id))
-      .limit(nonPriorityTarget);
-
-    selectedQuestions = [...pQs, ...npQs];
-    if (selectedQuestions.length < limit) {
-      const excludeIds = [
-        ...answeredIds,
-        ...selectedQuestions.map((q) => q.id),
-      ];
-      const extraWhere = excludeIds.length
-        ? notInArray(homeQuestion.id, excludeIds)
-        : undefined;
-      const extras = await db
-        .select()
-        .from(homeQuestion)
-        .where(extraWhere)
-        .orderBy(asc(homeQuestion.id))
-        .limit(limit - selectedQuestions.length);
-      selectedQuestions = [...selectedQuestions, ...extras];
-    }
-  } else {
-    const whereClause = answeredIds.length
-      ? notInArray(homeQuestion.id, answeredIds)
-      : undefined;
-    selectedQuestions = await db
-      .select()
-      .from(homeQuestion)
-      .where(whereClause)
-      .orderBy(asc(homeQuestion.id))
-      .limit(limit);
-  }
+  const selectedQuestions = await db
+    .select()
+    .from(homeQuestion)
+    .where(whereClause)
+    .orderBy(desc(homeQuestion.isPriority), asc(homeQuestion.id))
+    .limit(limit);
 
   if (selectedQuestions.length === 0) return [];
 
@@ -158,11 +103,9 @@ export function calculateIntelligentMatch(params: {
       if (candOid === oid) sameCount++;
     }
   }
-  let quizScore = 0;
-  if (commonCount >= 5) {
-    quizScore = Math.min(50, (sameCount / commonCount) * 50);
-  } else if (commonCount >= 1) {
-    quizScore = Math.min(50, (sameCount / commonCount) * 25);
+  let quizScore = 25;
+  if (commonCount >= 1) {
+    quizScore = Math.min(50, ((sameCount + 1.5) / (commonCount + 3)) * 50);
   }
   reasons.push(`Quiz: ${sameCount}/${commonCount} match -> ${quizScore.toFixed(1)}/50`);
 
