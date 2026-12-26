@@ -225,53 +225,61 @@ export default function MatchPage() {
     | { type: "tot"; key: string; pair: ThisOrThatPair };
 
   const deckItems: DeckItem[] = useMemo(() => {
+    const isFemale = Boolean(data?.is_female);
+    const targetLen = isFemale ? 8 : 15;
+    const pattern: Array<"quiz" | "movie" | "song"> = isFemale
+      ? ["quiz", "movie", "quiz", "song"]
+      : ["quiz", "quiz", "movie", "song"];
+
     const qList = prefs.byQuiz ? data?.quiz_questions || [] : [];
     const rawPool = getThisOrThatPool(prefs);
     const seenSet = new Set(seenTotIds);
     const unseen = rawPool.filter((p) => !seenSet.has(p.id));
     const pool = unseen.length > 0 ? unseen : rawPool;
 
-    // Interleave movies and songs evenly
     const movies = pool.filter((p) => p.kind === "movie");
     const songs = pool.filter((p) => p.kind === "song");
-    const mediaQueue: ThisOrThatPair[] = [];
-    const maxMedia = Math.max(movies.length, songs.length);
-    for (let i = 0; i < maxMedia; i++) {
-      if (movies[i]) mediaQueue.push(movies[i]);
-      if (songs[i]) mediaQueue.push(songs[i]);
-    }
 
-    if (qList.length === 0) {
-      return mediaQueue.slice(0, 8).map((pair) => ({
-        type: "tot",
-        key: pair.id,
-        pair,
-      }));
-    }
-
-    if (mediaQueue.length === 0) {
-      return qList.map((quiz) => ({
-        type: "quiz",
-        key: `q_${quiz.id}`,
-        quiz,
-      }));
-    }
-
-    // Mix quiz questions + movie/song This-or-That cards
     const mixed: DeckItem[] = [];
-    let mIdx = 0;
-    for (let i = 0; i < qList.length; i++) {
-      mixed.push({ type: "quiz", key: `q_${qList[i].id}`, quiz: qList[i] });
-      if (mIdx < mediaQueue.length && (i % 1 === 0)) {
-        // Interleave a movie or song pick between quiz prompts (up to ~4-5 per round)
-        if (mIdx < Math.max(4, Math.ceil(qList.length / 2))) {
-          const pair = mediaQueue[mIdx++];
-          mixed.push({ type: "tot", key: pair.id, pair });
-        }
+    let qIdxPtr = 0;
+    let mIdxPtr = 0;
+    let sIdxPtr = 0;
+
+    const pushNext = (kind: "quiz" | "movie" | "song"): boolean => {
+      if (kind === "quiz" && qIdxPtr < qList.length) {
+        const quiz = qList[qIdxPtr++];
+        mixed.push({ type: "quiz", key: `q_${quiz.id}`, quiz });
+        return true;
+      }
+      if (kind === "movie" && mIdxPtr < movies.length) {
+        const pair = movies[mIdxPtr++];
+        mixed.push({ type: "tot", key: pair.id, pair });
+        return true;
+      }
+      if (kind === "song" && sIdxPtr < songs.length) {
+        const pair = songs[sIdxPtr++];
+        mixed.push({ type: "tot", key: pair.id, pair });
+        return true;
+      }
+      return false;
+    };
+
+    for (let step = 0; mixed.length < targetLen && step < targetLen * 3; step++) {
+      const slot = pattern[step % pattern.length];
+      if (!pushNext(slot)) {
+        // Fallback if that category is disabled or exhausted
+        const fallbackOrder: Array<"quiz" | "movie" | "song"> = [
+          "quiz",
+          "movie",
+          "song",
+        ];
+        const pushed = fallbackOrder.some((k) => pushNext(k));
+        if (!pushed) break;
       }
     }
+
     return mixed;
-  }, [data?.quiz_questions, prefs, seenTotIds]);
+  }, [data?.is_female, data?.quiz_questions, prefs, seenTotIds]);
 
   const persistProgress = (
     nextQIdx: number,
