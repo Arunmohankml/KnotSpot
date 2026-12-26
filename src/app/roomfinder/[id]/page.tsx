@@ -168,7 +168,7 @@ export default function RoomListingDetailPage() {
 
   return (
     <AppShell>
-      <div className="mx-auto w-full max-w-[820px] pb-28 sm:pb-16 pt-1">
+      <div className="mx-auto w-full max-w-[820px] pb-36 sm:pb-16 pt-1">
         {/* Top Action Bar (Icon-only back button) */}
         <header className="mb-3 px-3 sm:px-0 flex items-center justify-between gap-2">
           <Link
@@ -325,21 +325,30 @@ export default function RoomListingDetailPage() {
                 </div>
               </div>
 
-              {/* Compact App-Style Spec Pills */}
-              <div className="flex flex-wrap gap-2">
+              {/* Sleek 2x2 (4-col desktop) Room Spec Grid */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                 {[
-                  { label: listing.room_type, icon: "bed" },
-                  { label: `${listing.furnished_status} furnished`, icon: "chair" },
-                  { label: `${listing.needed_occupants} spot(s) left`, icon: "group" },
-                  { label: `For ${listing.gender_preference}`, icon: "wc" },
+                  { title: "Room Type", label: listing.room_type, icon: "bed" },
+                  { title: "Furnishing", label: `${listing.furnished_status} furnished`, icon: "chair" },
+                  { title: "Vacancy", label: `${listing.needed_occupants} spot(s) left`, icon: "group" },
+                  { title: "Preference", label: `For ${listing.gender_preference}`, icon: "wc" },
                 ].map((spec) => (
-                  <span
-                    key={spec.label}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-[rgba(19,21,18,0.09)] bg-[#f7f9f2] px-3.5 py-1.5 text-[12.5px] font-extrabold capitalize text-[#131512]"
+                  <div
+                    key={spec.title}
+                    className="flex items-center gap-2.5 rounded-2xl border border-[rgba(19,21,18,0.08)] bg-[#f7f9f2] px-3 py-2.5"
                   >
-                    <FilledIcon name={spec.icon} size={15} className="text-[#466109]" />
-                    {spec.label}
-                  </span>
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#e8f0d6] text-[#466109]">
+                      <FilledIcon name={spec.icon} size={17} />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-[#555d4e]">
+                        {spec.title}
+                      </p>
+                      <p className="truncate text-[12.5px] font-extrabold capitalize text-[#131512]">
+                        {spec.label}
+                      </p>
+                    </div>
+                  </div>
                 ))}
               </div>
 
@@ -369,104 +378,139 @@ export default function RoomListingDetailPage() {
                 </div>
               )}
 
-              {/* Notes & Smart Contact Action (Call vs Instagram) */}
-              {(listing.custom_note || listing.contact_info) && (
-                <div className="border-t border-[rgba(19,21,18,0.08)] pt-4 space-y-3">
-                  {listing.custom_note && (
-                    <p className="whitespace-pre-wrap text-[14px] font-medium leading-relaxed text-[#2b2e29]">
-                      {listing.custom_note}
-                    </p>
-                  )}
-                  {listing.contact_info && (() => {
-                    const raw = listing.contact_info.trim();
-                    const digits = raw.replace(/[\s\-()]/g, "");
-                    const isPhone = /^\+?\d{7,15}$/.test(digits);
-                    const igHandle = raw.replace(/^@/, "").replace(/^https?:\/\/(www\.)?instagram\.com\//i, "").replace(/\/$/, "");
-                    if (isPhone) {
-                      return (
-                        <a
-                          href={`tel:${digits}`}
-                          className="inline-flex items-center gap-2.5 rounded-2xl bg-[#eff4e4] border border-[#cfe0ad] px-4 py-2.5 text-[13px] font-extrabold text-[#131512] no-underline hover:bg-[#e8f0d6] transition-colors"
-                        >
-                          <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#c5eb52] text-[#131512]">
-                            <FilledIcon name="call" size={15} />
-                          </span>
-                          <span>Call {raw}</span>
-                        </a>
-                      );
-                    }
-                    return (
-                      <a
-                        href={`https://instagram.com/${igHandle}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-2.5 rounded-2xl bg-gradient-to-r from-[#fdf2f8] to-[#eff4e4] border border-[rgba(19,21,18,0.1)] px-4 py-2.5 text-[13px] font-extrabold text-[#131512] no-underline hover:border-[#131512]/30 transition-colors"
-                      >
-                        <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#131512] text-[#c5eb52]">
-                          <FilledIcon name="alternate_email" size={15} />
-                        </span>
-                        <span>Instagram @{igHandle}</span>
-                        <FilledIcon name="open_in_new" size={14} className="text-[#555d4e]" />
-                      </a>
-                    );
-                  })()}
+              {/* Notes */}
+              {listing.custom_note && (
+                <div className="border-t border-[rgba(19,21,18,0.08)] pt-4">
+                  <p className="whitespace-pre-wrap text-[14px] font-medium leading-relaxed text-[#2b2e29]">
+                    {listing.custom_note}
+                  </p>
                 </div>
               )}
 
-              {/* Poster Card + Desktop CTA */}
-              <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[rgba(19,21,18,0.08)] pt-4">
-                <Link
-                  href={`/profile/${listing.poster.user_id}`}
-                  className="flex items-center gap-3 no-underline group"
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={listing.poster.profile_pic}
-                    alt={listing.poster.name}
-                    className="h-11 w-11 rounded-full border border-[rgba(19,21,18,0.12)] object-cover"
-                  />
-                  <div>
-                    <p className="flex items-center gap-1 text-[14.5px] font-extrabold text-[#131512] group-hover:text-[#466109]">
-                      {listing.poster.name}
-                      {listing.poster.is_face_verified && (
-                        <FilledIcon name="verified" size={16} className="text-[#466109]" />
-                      )}
-                    </p>
-                    <p className="text-[12px] font-semibold text-[#555d4e]">
-                      {listing.poster.campus_display} • View profile
-                    </p>
-                  </div>
-                </Link>
+              {/* Poster Card + Desktop Call & Chat CTAs */}
+              {(() => {
+                const rawContact = (listing.contact_info || "").trim();
+                const digits = rawContact.replace(/[\s\-()]/g, "");
+                const isPhone = /^\+?\d{7,15}$/.test(digits);
+                const igHandle = rawContact
+                  .replace(/^@/, "")
+                  .replace(/^https?:\/\/(www\.)?instagram\.com\//i, "")
+                  .replace(/\/$/, "");
 
-                {!listing.is_owner && (
-                  <button
-                    type="button"
-                    onClick={handleStartChat}
-                    className="ks-btn-primary hidden sm:inline-flex items-center gap-2 px-6 py-3 text-[13.5px]"
-                  >
-                    <FilledIcon name="chat" size={18} />
-                    Chat with Poster
-                  </button>
-                )}
-              </div>
+                return (
+                  <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[rgba(19,21,18,0.08)] pt-4">
+                    <Link
+                      href={`/profile/${listing.poster.user_id}`}
+                      className="flex items-center gap-3 no-underline group"
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={listing.poster.profile_pic}
+                        alt={listing.poster.name}
+                        className="h-11 w-11 rounded-full border border-[rgba(19,21,18,0.12)] object-cover"
+                      />
+                      <div>
+                        <p className="flex items-center gap-1 text-[14.5px] font-extrabold text-[#131512] group-hover:text-[#466109]">
+                          {listing.poster.name}
+                          {listing.poster.is_face_verified && (
+                            <FilledIcon name="verified" size={16} className="text-[#466109]" />
+                          )}
+                        </p>
+                        <p className="text-[12px] font-semibold text-[#555d4e]">
+                          {listing.poster.campus_display} • View profile
+                        </p>
+                      </div>
+                    </Link>
+
+                    <div className="hidden sm:flex items-center gap-2.5">
+                      {rawContact &&
+                        (isPhone ? (
+                          <a
+                            href={`tel:${digits}`}
+                            className="inline-flex items-center gap-2 rounded-full border border-[rgba(19,21,18,0.14)] bg-[#eff4e4] px-5 py-3 text-[13.5px] font-extrabold text-[#131512] no-underline hover:bg-[#e8f0d6] transition-colors"
+                          >
+                            <FilledIcon name="call" size={17} className="text-[#466109]" />
+                            <span>Call {rawContact}</span>
+                          </a>
+                        ) : (
+                          <a
+                            href={`https://instagram.com/${igHandle}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-2 rounded-full border border-[rgba(19,21,18,0.14)] bg-[#eff4e4] px-5 py-3 text-[13.5px] font-extrabold text-[#131512] no-underline hover:bg-[#e8f0d6] transition-colors"
+                          >
+                            <FilledIcon name="alternate_email" size={17} className="text-[#466109]" />
+                            <span>@{igHandle}</span>
+                          </a>
+                        ))}
+
+                      {!listing.is_owner && (
+                        <button
+                          type="button"
+                          onClick={handleStartChat}
+                          className="ks-btn-primary inline-flex items-center gap-2 px-6 py-3 text-[13.5px]"
+                        >
+                          <FilledIcon name="chat" size={18} />
+                          Chat with Poster
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })()}
             </div>
           </div>
         )}
       </div>
 
-      {/* Mobile Sticky Bottom CTA */}
-      {listing && !listing.is_owner && (
-        <div className="fixed bottom-[76px] inset-x-3 z-30 sm:hidden">
-          <button
-            type="button"
-            onClick={handleStartChat}
-            className="ks-btn-primary w-full py-3.5 text-[14.5px] flex items-center justify-center gap-2 shadow-lg"
-          >
-            <FilledIcon name="chat" size={19} />
-            Chat with {listing.poster.name.split(" ")[0]}
-          </button>
-        </div>
-      )}
+      {/* Mobile Sticky Bottom CTA (Call + Chat side-by-side) */}
+      {listing && (!listing.is_owner || listing.contact_info) && (() => {
+        const rawContact = (listing.contact_info || "").trim();
+        const digits = rawContact.replace(/[\s\-()]/g, "");
+        const isPhone = /^\+?\d{7,15}$/.test(digits);
+        const igHandle = rawContact
+          .replace(/^@/, "")
+          .replace(/^https?:\/\/(www\.)?instagram\.com\//i, "")
+          .replace(/\/$/, "");
+
+        return (
+          <div className="fixed bottom-[76px] inset-x-3 z-30 sm:hidden">
+            <div className="flex items-center gap-2.5 rounded-full bg-white/95 p-1.5 shadow-[0_12px_32px_rgba(19,21,18,0.16)] border border-[rgba(19,21,18,0.1)] backdrop-blur-md">
+              {rawContact &&
+                (isPhone ? (
+                  <a
+                    href={`tel:${digits}`}
+                    className="flex-1 inline-flex items-center justify-center gap-2 rounded-full bg-[#131512] py-3 px-4 text-[13.5px] font-extrabold text-[#c5eb52] no-underline active:scale-[0.98] transition"
+                  >
+                    <FilledIcon name="call" size={17} />
+                    <span>Call</span>
+                  </a>
+                ) : (
+                  <a
+                    href={`https://instagram.com/${igHandle}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-full bg-[#131512] py-3 px-4 text-[13px] font-extrabold text-[#c5eb52] no-underline active:scale-[0.98] transition"
+                  >
+                    <FilledIcon name="alternate_email" size={16} />
+                    <span className="truncate">Instagram</span>
+                  </a>
+                ))}
+
+              {!listing.is_owner && (
+                <button
+                  type="button"
+                  onClick={handleStartChat}
+                  className="ks-btn-primary flex-[1.4] py-3 px-4 text-[13.5px] flex items-center justify-center gap-2"
+                >
+                  <FilledIcon name="chat" size={18} />
+                  <span className="truncate">Chat with {listing.poster.name.split(" ")[0]}</span>
+                </button>
+              )}
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Edit Listing Modal (Labeled Inputs) */}
       {editOpen && (
