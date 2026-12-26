@@ -297,6 +297,17 @@ a, button, label, summary, select, textarea, [role="button"], [role="tab"] {
   70% { box-shadow: 0 0 0 12px rgba(197, 235, 82, 0); }
   100% { box-shadow: 0 0 0 0 rgba(197, 235, 82, 0); }
 }
+@keyframes matchCardSwap {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
 @keyframes matchCardLeft {
   0% {
     opacity: 0;

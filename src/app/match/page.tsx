@@ -1,12 +1,22 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AppShell } from "@/components/layout/AppShell";
 import { FilledIcon } from "@/components/ui/FilledIcon";
 import { useApp } from "@/components/providers/AppProvider";
 import { getCached, setCached } from "@/lib/swr-cache";
+import {
+  DEFAULT_MATCH_PREFS,
+  MOVIE_INDUSTRIES,
+  SONG_LANGUAGES,
+  getThisOrThatPool,
+  type MatchPrefs,
+  type MovieIndustryId,
+  type SongLanguageId,
+  type ThisOrThatPair,
+} from "@/lib/this-or-that-bank";
 
 interface QuizQuestion {
   id: number;
@@ -60,6 +70,45 @@ export default function MatchPage() {
   const [sentSuggestedIds, setSentSuggestedIds] = useState<Record<number, boolean>>({});
   const [sendingSuggestedId, setSendingSuggestedId] = useState<number | null>(null);
   const [showAllSuggested, setShowAllSuggested] = useState(false);
+
+  // Match Preferences & This-or-That Interactive State
+  const [prefs, setPrefs] = useState<MatchPrefs>(DEFAULT_MATCH_PREFS);
+  const [draftPrefs, setDraftPrefs] = useState<MatchPrefs>(DEFAULT_MATCH_PREFS);
+  const [prefsOpen, setPrefsOpen] = useState(false);
+  const [totChoice, setTotChoice] = useState<"left" | "right" | null>(null);
+  const [cardFading, setCardFading] = useState(false);
+  const [seenTotIds, setSeenTotIds] = useState<string[]>([]);
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem("ks_match_prefs_v1");
+      if (raw) {
+        const parsed = JSON.parse(raw) as Partial<MatchPrefs>;
+        const merged: MatchPrefs = {
+          byQuiz: parsed.byQuiz ?? true,
+          byMovies: parsed.byMovies ?? true,
+          bySongs: parsed.bySongs ?? true,
+          movieIndustries:
+            Array.isArray(parsed.movieIndustries) && parsed.movieIndustries.length > 0
+              ? parsed.movieIndustries
+              : DEFAULT_MATCH_PREFS.movieIndustries,
+          songLanguages:
+            Array.isArray(parsed.songLanguages) && parsed.songLanguages.length > 0
+              ? parsed.songLanguages
+              : DEFAULT_MATCH_PREFS.songLanguages,
+        };
+        if (!merged.byQuiz && !merged.byMovies && !merged.bySongs) {
+          merged.byQuiz = true;
+        }
+        setPrefs(merged);
+        setDraftPrefs(merged);
+      }
+      const seenRaw = localStorage.getItem("ks_tot_seen_v1");
+      if (seenRaw) {
+        setSeenTotIds(JSON.parse(seenRaw) as string[]);
+      }
+    } catch {}
+  }, []);
 
   const handleQuickConnect = async (e: React.MouseEvent, targetId: number) => {
     e.preventDefault();
@@ -140,41 +189,130 @@ export default function MatchPage() {
     }
   };
 
-  const handleOptionSelect = async (questionId: number, optionId: number) => {
-    if (selectedOptId !== null || savingQuiz || !data?.quiz_questions) return;
-    setSelectedOptId(optionId);
-    const nextBatch = [...batchAnswers, { question_id: questionId, option_id: optionId }];
+  type DeckItem =
+    | { type: "quiz"; key: string; quiz: QuizQuestion }
+    | { type: "tot"; key: string; pair: ThisOrThatPair };
 
-    setTimeout(async () => {
-      const isLast = qIdx + 1 >= (data.quiz_questions?.length || 0);
-      if (isLast) {
-        setSavingQuiz(true);
-        try {
-          const res = await fetch("/api/quiz/save", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ answers: nextBatch }),
-          });
-          const saved = await res.json();
-          if (saved.success) {
-            await loadFeed();
-          }
-        } finally {
-          setSavingQuiz(false);
+  const deckItems: DeckItem[] = useMemo(() => {
+    const qList = prefs.byQuiz ? data?.quiz_questions || [] : [];
+    const rawPool = getThisOrThatPool(prefs);
+    const seenSet = new Set(seenTotIds);
+    const unseen = rawPool.filter((p) => !seenSet.has(p.id));
+    const pool = unseen.length > 0 ? unseen : rawPool;
+
+    // Interleave movies and songs evenly
+    const movies = pool.filter((p) => p.kind === "movie");
+    const songs = pool.filter((p) => p.kind === "song");
+    const mediaQueue: ThisOrThatPair[] = [];
+    const maxMedia = Math.max(movies.length, songs.length);
+    for (let i = 0; i < maxMedia; i++) {
+      if (movies[i]) mediaQueue.push(movies[i]);
+      if (songs[i]) mediaQueue.push(songs[i]);
+    }
+
+    if (qList.length === 0) {
+      return mediaQueue.slice(0, 8).map((pair) => ({
+        type: "tot",
+        key: pair.id,
+        pair,
+      }));
+    }
+
+    if (mediaQueue.length === 0) {
+      return qList.map((quiz) => ({
+        type: "quiz",
+        key: `q_${quiz.id}`,
+        quiz,
+      }));
+    }
+
+    // Mix quiz questions + movie/song This-or-That cards
+    const mixed: DeckItem[] = [];
+    let mIdx = 0;
+    for (let i = 0; i < qList.length; i++) {
+      mixed.push({ type: "quiz", key: `q_${qList[i].id}`, quiz: qList[i] });
+      if (mIdx < mediaQueue.length && (i % 1 === 0)) {
+        // Interleave a movie or song pick between quiz prompts (up to ~4-5 per round)
+        if (mIdx < Math.max(4, Math.ceil(qList.length / 2))) {
+          const pair = mediaQueue[mIdx++];
+          mixed.push({ type: "tot", key: pair.id, pair });
+        }
+      }
+    }
+    return mixed;
+  }, [data?.quiz_questions, prefs, seenTotIds]);
+
+  const finishRound = async (nextBatch: Array<{ question_id: number; option_id: number }>) => {
+    setSavingQuiz(true);
+    try {
+      if (nextBatch.length > 0) {
+        const res = await fetch("/api/quiz/save", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ answers: nextBatch }),
+        });
+        const saved = await res.json();
+        if (saved.success) {
+          await loadFeed();
+          return;
         }
       } else {
+        router.push("/check-match");
+      }
+    } finally {
+      setSavingQuiz(false);
+    }
+  };
+
+  const advanceDeck = (nextBatch: Array<{ question_id: number; option_id: number }>) => {
+    const isLast = qIdx + 1 >= deckItems.length;
+    if (isLast) {
+      void finishRound(nextBatch);
+    } else {
+      setCardFading(true);
+      setTimeout(() => {
         setBatchAnswers(nextBatch);
         setQIdx((prev) => prev + 1);
         setSelectedOptId(null);
-      }
-    }, 550);
+        setTotChoice(null);
+        setCardFading(false);
+      }, 170);
+    }
   };
 
-  const questions = data?.quiz_questions || [];
-  const currentQ = questions[qIdx];
-  const roundSize = data?.round_size || questions.length || 10;
+  const handleOptionSelect = async (questionId: number, optionId: number) => {
+    if (selectedOptId !== null || savingQuiz || cardFading) return;
+    setSelectedOptId(optionId);
+    const nextBatch = [...batchAnswers, { question_id: questionId, option_id: optionId }];
+    setTimeout(() => {
+      advanceDeck(nextBatch);
+    }, 420);
+  };
+
+  const handleTotSelect = (pair: ThisOrThatPair, side: "left" | "right") => {
+    if (totChoice !== null || savingQuiz || cardFading) return;
+    setTotChoice(side);
+    const picked = side === "left" ? pair.left : pair.right;
+    try {
+      const prevPicks = JSON.parse(localStorage.getItem("ks_tot_picks_v1") || "{}") as Record<
+        string,
+        string
+      >;
+      prevPicks[pair.id] = picked.id;
+      localStorage.setItem("ks_tot_picks_v1", JSON.stringify(prevPicks));
+      const nextSeen = Array.from(new Set([...seenTotIds, pair.id])).slice(-120);
+      localStorage.setItem("ks_tot_seen_v1", JSON.stringify(nextSeen));
+    } catch {}
+
+    setTimeout(() => {
+      advanceDeck(batchAnswers);
+    }, 420);
+  };
+
+  const currentItem = deckItems[qIdx];
+  const roundSize = data?.round_size || deckItems.length || 10;
   const pct =
-    questions.length > 0 ? Math.round((qIdx / questions.length) * 100) : 0;
+    deckItems.length > 0 ? Math.round((qIdx / deckItems.length) * 100) : 0;
 
   return (
     <AppShell requireAuth>
@@ -200,18 +338,33 @@ export default function MatchPage() {
             </div>
           </div>
 
-          <Link
-            href="/connections"
-            className="relative shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white border border-[rgba(19,21,18,0.12)] text-[12.5px] sm:text-[13px] font-extrabold text-[#131512] no-underline hover:bg-[#e8f0d6]"
-          >
-            <FilledIcon name="group" size={18} className="text-[#466109]" />
-            <span>Connections</span>
-            {(data?.pending_count || 0) > 0 && (
-              <span className="px-1.5 py-0.5 min-w-[20px] text-center rounded-full bg-[#c5eb52] text-[#131512] text-[11px] font-extrabold">
-                {data?.pending_count}
-              </span>
-            )}
-          </Link>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                setDraftPrefs(prefs);
+                setPrefsOpen(true);
+              }}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full bg-white border border-[rgba(19,21,18,0.12)] text-[12px] sm:text-[13px] font-extrabold text-[#131512] hover:bg-[#e8f0d6] transition cursor-pointer"
+              title="Match Preferences"
+            >
+              <FilledIcon name="tune" size={17} className="text-[#466109]" />
+              <span className="hidden sm:inline">Preferences</span>
+            </button>
+
+            <Link
+              href="/connections"
+              className="relative inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white border border-[rgba(19,21,18,0.12)] text-[12.5px] sm:text-[13px] font-extrabold text-[#131512] no-underline hover:bg-[#e8f0d6]"
+            >
+              <FilledIcon name="group" size={18} className="text-[#466109]" />
+              <span>Connections</span>
+              {(data?.pending_count || 0) > 0 && (
+                <span className="px-1.5 py-0.5 min-w-[20px] text-center rounded-full bg-[#c5eb52] text-[#131512] text-[11px] font-extrabold">
+                  {data?.pending_count}
+                </span>
+              )}
+            </Link>
+          </div>
         </header>
 
         {loading ? (
@@ -326,8 +479,8 @@ export default function MatchPage() {
           </div>
         ) : (
           <>
-            {/* Active Quiz Card */}
-            {currentQ ? (
+            {/* Active Mixed Card (Quiz or Movie/Song This-or-That) */}
+            {currentItem ? (
               <div className="ks-card p-4 sm:p-6 relative overflow-hidden space-y-4">
                 {savingQuiz && (
                   <div className="absolute inset-0 bg-white/95 z-20 flex flex-col items-center justify-center gap-2">
@@ -349,10 +502,16 @@ export default function MatchPage() {
                   />
                   <div className="min-w-0 flex-1">
                     <div className="text-[10.5px] sm:text-[11px] font-extrabold uppercase tracking-[0.06em] text-[#466109]">
-                      Personality Quiz
+                      {currentItem.type === "quiz"
+                        ? "Personality Quiz"
+                        : currentItem.pair.kind === "movie"
+                        ? `Movie Pick · ${currentItem.pair.tag}`
+                        : `Song Pick · ${currentItem.pair.tag}`}
                     </div>
                     <div className="text-[12.5px] sm:text-[14px] font-bold text-[#131512] truncate">
-                      Answer to unlock your best campus match
+                      {currentItem.type === "quiz"
+                        ? "Answer to unlock your best campus match"
+                        : "Pick your vibe to match with similar taste"}
                     </div>
                   </div>
                 </div>
@@ -361,7 +520,7 @@ export default function MatchPage() {
                 <div>
                   <div className="flex justify-between text-[12px] font-bold text-[#555d4e] mb-1.5">
                     <span>
-                      {qIdx} / {questions.length} answered (Round: {roundSize})
+                      {qIdx} / {deckItems.length} answered (Round: {roundSize})
                     </span>
                     <span className="text-[#131512] font-extrabold">{pct}%</span>
                   </div>
@@ -373,32 +532,132 @@ export default function MatchPage() {
                   </div>
                 </div>
 
-                <div>
-                  <h2 className="text-[19px] font-extrabold text-[#131512] leading-snug mb-3.5">
-                    {currentQ.text}
-                  </h2>
+                <div
+                  key={currentItem.key}
+                  className={`transition-all duration-200 ${
+                    cardFading ? "opacity-0 translate-y-2 scale-[0.98]" : "opacity-100 translate-y-0 scale-100"
+                  }`}
+                  style={{
+                    animation: !cardFading ? "matchCardSwap 0.28s cubic-bezier(0.22, 1, 0.36, 1)" : undefined,
+                  }}
+                >
+                  {currentItem.type === "quiz" ? (
+                    <div>
+                      <h2 className="text-[19px] font-extrabold text-[#131512] leading-snug mb-3.5">
+                        {currentItem.quiz.text}
+                      </h2>
 
-                  <div className="space-y-2.5">
-                    {currentQ.options.map((opt) => {
-                      const isPicked = selectedOptId === opt.id;
-                      return (
-                        <button
-                          key={opt.id}
-                          type="button"
-                          disabled={selectedOptId !== null}
-                          onClick={() => handleOptionSelect(currentQ.id, opt.id)}
-                          className={`w-full text-left px-4 py-3.5 rounded-[14px] border text-[14px] font-bold transition-all duration-150 cursor-pointer flex items-center justify-between active:scale-[0.98] ${
-                            isPicked
-                              ? "bg-[#c5eb52] text-[#131512] border-[#131512]"
-                              : "bg-[#f7f9f2] text-[#131512] border-[rgba(19,21,18,0.12)] hover:border-[#131512] hover:bg-[#eff4e4]"
-                          }`}
-                        >
-                          <span>{opt.text}</span>
-                          {isPicked && <FilledIcon name="check_circle" size={18} />}
-                        </button>
-                      );
-                    })}
-                  </div>
+                      <div className="space-y-2.5">
+                        {currentItem.quiz.options.map((opt) => {
+                          const isPicked = selectedOptId === opt.id;
+                          return (
+                            <button
+                              key={opt.id}
+                              type="button"
+                              disabled={selectedOptId !== null}
+                              onClick={() => handleOptionSelect(currentItem.quiz.id, opt.id)}
+                              className={`w-full text-left px-4 py-3.5 rounded-[14px] border text-[14px] font-bold transition-all duration-150 cursor-pointer flex items-center justify-between active:scale-[0.98] ${
+                                isPicked
+                                  ? "bg-[#c5eb52] text-[#131512] border-[#131512]"
+                                  : "bg-[#fafafa] text-[#131512] border-[rgba(19,21,18,0.12)] hover:border-[#131512] hover:bg-[#eff4e4]"
+                              }`}
+                            >
+                              <span>{opt.text}</span>
+                              {isPicked && <FilledIcon name="check_circle" size={18} />}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ) : (
+                    <div>
+                      <h2 className="text-[19px] sm:text-[21px] font-extrabold text-[#131512] leading-snug mb-3.5">
+                        Choose your favourite
+                      </h2>
+
+                      {/* 2 Poster / Cover Banners Side-by-Side */}
+                      <div className="grid grid-cols-2 gap-3">
+                        {(["left", "right"] as const).map((side) => {
+                          const opt =
+                            side === "left" ? currentItem.pair.left : currentItem.pair.right;
+                          const isPicked = totChoice === side;
+                          const otherPicked = totChoice !== null && !isPicked;
+                          return (
+                            <button
+                              key={side}
+                              type="button"
+                              disabled={totChoice !== null}
+                              onClick={() => handleTotSelect(currentItem.pair, side)}
+                              className={`group relative flex min-h-[156px] sm:min-h-[186px] flex-col justify-between overflow-hidden rounded-[20px] bg-gradient-to-br ${opt.gradient} p-3.5 sm:p-4 text-left text-white transition-all duration-200 cursor-pointer ${
+                                isPicked
+                                  ? "ring-[3.5px] ring-[#c5eb52] border-2 border-[#466109] scale-[1.02] shadow-[0_12px_28px_rgba(70,97,9,0.28)]"
+                                  : otherPicked
+                                  ? "opacity-55 scale-[0.97] border border-white/10"
+                                  : "border border-white/15 hover:scale-[1.01] active:scale-[0.98]"
+                              }`}
+                            >
+                              {opt.image && (
+                                // eslint-disable-next-line @next/next/no-img-element
+                                <img
+                                  src={opt.image}
+                                  alt={opt.title}
+                                  className="absolute inset-0 h-full w-full object-cover opacity-55"
+                                />
+                              )}
+                              <div className="relative z-10 flex items-center justify-between gap-2">
+                                <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-white/15 backdrop-blur-sm">
+                                  <FilledIcon
+                                    name={currentItem.pair.kind === "movie" ? "movie" : "music_note"}
+                                    size={17}
+                                    className="text-[#c5eb52]"
+                                  />
+                                </span>
+                                {isPicked && (
+                                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#c5eb52] text-[#131512] shadow-sm animate-pop-in">
+                                    <FilledIcon name="check" size={15} />
+                                  </span>
+                                )}
+                              </div>
+
+                              <div className="relative z-10 mt-4">
+                                <p className="text-[15px] sm:text-[17px] font-extrabold leading-tight text-white drop-shadow-xs">
+                                  {opt.title}
+                                </p>
+                                <p className="mt-1 text-[11px] sm:text-[11.5px] font-semibold text-white/75 line-clamp-1">
+                                  {opt.subtitle}
+                                </p>
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      {/* 2 Action Buttons Directly Below Banners */}
+                      <div className="mt-3 grid grid-cols-2 gap-3">
+                        {(["left", "right"] as const).map((side) => {
+                          const opt =
+                            side === "left" ? currentItem.pair.left : currentItem.pair.right;
+                          const isPicked = totChoice === side;
+                          return (
+                            <button
+                              key={side}
+                              type="button"
+                              disabled={totChoice !== null}
+                              onClick={() => handleTotSelect(currentItem.pair, side)}
+                              className={`flex items-center justify-center gap-1.5 rounded-full py-2.5 px-3 text-[12.5px] sm:text-[13px] font-extrabold transition-all duration-150 cursor-pointer active:scale-[0.97] ${
+                                isPicked
+                                  ? "border-2 border-[#466109] bg-[#c5eb52] text-[#131512] shadow-sm"
+                                  : "border border-[rgba(19,21,18,0.14)] bg-[#fafafa] text-[#131512] hover:bg-[#eff4e4] hover:border-[#131512]/35"
+                              }`}
+                            >
+                              <span className="truncate">{opt.title}</span>
+                              {isPicked && <FilledIcon name="check_circle" size={15} />}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 <div className="pt-3 border-t border-[rgba(19,21,18,0.08)] flex items-center justify-between">
@@ -550,6 +809,213 @@ export default function MatchPage() {
           </>
         )}
       </div>
+
+      {/* Match Preferences Bottom-Sheet Modal */}
+      {prefsOpen && (
+        <div
+          className="fixed inset-0 z-[10000] flex items-end justify-center bg-black/50 backdrop-blur-xs sm:items-center sm:p-4 animate-fade-in"
+          onClick={() => setPrefsOpen(false)}
+        >
+          <div
+            className="w-full max-w-[460px] max-h-[85dvh] overflow-y-auto overscroll-contain rounded-t-[28px] sm:rounded-[28px] border border-[rgba(19,21,18,0.12)] bg-white p-5 sm:p-6 shadow-2xl animate-slide-up"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Mobile Drag Handle */}
+            <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-[rgba(19,21,18,0.16)] sm:hidden" />
+
+            <div className="flex items-center justify-between gap-2 pb-3 border-b border-[rgba(19,21,18,0.08)]">
+              <div>
+                <h3 className="text-[18px] font-extrabold text-[#131512]">
+                  Match Preferences
+                </h3>
+                <p className="text-[12px] font-medium text-[#555d4e]">
+                  Customize what appears in your match deck
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPrefsOpen(false)}
+                className="flex h-8 w-8 items-center justify-center rounded-full bg-[#eff4e4] text-[#131512] hover:bg-[#e8f0d6] cursor-pointer"
+              >
+                <FilledIcon name="close" size={18} />
+              </button>
+            </div>
+
+            <div className="mt-4 space-y-5">
+              {/* Match By Toggles */}
+              <div className="space-y-2">
+                <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#555d4e]">
+                  Match By
+                </p>
+                <div className="grid grid-cols-3 gap-2">
+                  {(
+                    [
+                      { key: "byQuiz", label: "Quiz", icon: "quiz" },
+                      { key: "byMovies", label: "Movies", icon: "movie" },
+                      { key: "bySongs", label: "Songs", icon: "music_note" },
+                    ] as const
+                  ).map((mode) => {
+                    const active = draftPrefs[mode.key];
+                    return (
+                      <button
+                        key={mode.key}
+                        type="button"
+                        onClick={() => {
+                          const next = { ...draftPrefs, [mode.key]: !active };
+                          if (!next.byQuiz && !next.byMovies && !next.bySongs) {
+                            showToast("Keep at least one match mode enabled.");
+                            return;
+                          }
+                          setDraftPrefs(next);
+                        }}
+                        className={`flex flex-col items-center justify-center gap-1.5 rounded-2xl border-[1.5px] py-3 px-2 text-xs font-extrabold transition cursor-pointer ${
+                          active
+                            ? "border-[#466109] bg-[#c5eb52]/35 text-[#131512]"
+                            : "border-[rgba(19,21,18,0.12)] bg-[#fafafa] text-[#555d4e]"
+                        }`}
+                      >
+                        <div className="flex items-center gap-1.5">
+                          <FilledIcon
+                            name={mode.icon}
+                            size={18}
+                            className={active ? "text-[#466109]" : "text-[#7a8272]"}
+                          />
+                          <span
+                            className={`flex h-4 w-4 items-center justify-center rounded-md border ${
+                              active
+                                ? "border-[#131512] bg-[#c5eb52] text-[#131512]"
+                                : "border-[rgba(19,21,18,0.22)] bg-white"
+                            }`}
+                          >
+                            {active && <FilledIcon name="check" size={12} />}
+                          </span>
+                        </div>
+                        <span>{mode.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Movie Industries Checklist */}
+              {draftPrefs.byMovies && (
+                <div className="space-y-2">
+                  <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#555d4e]">
+                    Movie Industries
+                  </p>
+                  <div className="grid grid-cols-2 gap-2">
+                    {MOVIE_INDUSTRIES.map((ind) => {
+                      const checked = draftPrefs.movieIndustries.includes(ind.id);
+                      return (
+                        <button
+                          key={ind.id}
+                          type="button"
+                          onClick={() => {
+                            const next = checked
+                              ? draftPrefs.movieIndustries.filter((x) => x !== ind.id)
+                              : [...draftPrefs.movieIndustries, ind.id];
+                            if (next.length === 0) {
+                              showToast("Select at least one movie industry.");
+                              return;
+                            }
+                            setDraftPrefs({
+                              ...draftPrefs,
+                              movieIndustries: next as MovieIndustryId[],
+                            });
+                          }}
+                          className={`flex items-center justify-between gap-2 rounded-2xl border-[1.5px] px-3 py-2.5 text-left transition cursor-pointer ${
+                            checked
+                              ? "border-[#466109] bg-[#e8f0d6]/70 text-[#131512]"
+                              : "border-[rgba(19,21,18,0.12)] bg-white text-[#555d4e]"
+                          }`}
+                        >
+                          <div className="min-w-0">
+                            <p className="text-[12.5px] font-extrabold leading-tight">
+                              {ind.label}
+                            </p>
+                            <p className="text-[10.5px] font-semibold text-[#555d4e] truncate">
+                              {ind.sub}
+                            </p>
+                          </div>
+                          <span
+                            className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${
+                              checked
+                                ? "border-[#131512] bg-[#c5eb52] text-[#131512]"
+                                : "border-[rgba(19,21,18,0.2)] bg-[#fafafa]"
+                            }`}
+                          >
+                            {checked && <FilledIcon name="check" size={13} />}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* Song Languages Checklist */}
+              {draftPrefs.bySongs && (
+                <div className="space-y-2">
+                  <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#555d4e]">
+                    Song Languages
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {SONG_LANGUAGES.map((lang) => {
+                      const checked = draftPrefs.songLanguages.includes(lang.id);
+                      return (
+                        <button
+                          key={lang.id}
+                          type="button"
+                          onClick={() => {
+                            const next = checked
+                              ? draftPrefs.songLanguages.filter((x) => x !== lang.id)
+                              : [...draftPrefs.songLanguages, lang.id];
+                            if (next.length === 0) {
+                              showToast("Select at least one song language.");
+                              return;
+                            }
+                            setDraftPrefs({
+                              ...draftPrefs,
+                              songLanguages: next as SongLanguageId[],
+                            });
+                          }}
+                          className={`inline-flex items-center gap-1.5 rounded-full border-[1.5px] px-3.5 py-2 text-[12.5px] font-extrabold transition cursor-pointer ${
+                            checked
+                              ? "border-[#466109] bg-[#c5eb52] text-[#131512]"
+                              : "border-[rgba(19,21,18,0.14)] bg-white text-[#555d4e] hover:border-[#131512]/35"
+                          }`}
+                        >
+                          {checked && <FilledIcon name="check" size={14} />}
+                          <span>{lang.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                setPrefs(draftPrefs);
+                try {
+                  localStorage.setItem("ks_match_prefs_v1", JSON.stringify(draftPrefs));
+                } catch {}
+                setQIdx(0);
+                setBatchAnswers([]);
+                setSelectedOptId(null);
+                setTotChoice(null);
+                setPrefsOpen(false);
+                showToast("Match preferences updated!");
+              }}
+              className="ks-btn-primary mt-6 w-full py-3.5 text-[14px]"
+            >
+              Save &amp; Apply
+            </button>
+          </div>
+        </div>
+      )}
     </AppShell>
   );
 }
