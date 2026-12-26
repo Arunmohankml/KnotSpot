@@ -748,7 +748,11 @@ export default function MatchPage() {
                               type="button"
                               disabled={totChoice !== null}
                               onClick={() => handleTotSelect(currentItem.pair, side)}
-                              className={`group relative flex min-h-[196px] sm:min-h-[235px] flex-col justify-between overflow-hidden rounded-[20px] bg-gradient-to-br ${opt.gradient} p-3.5 sm:p-4 text-left text-white transition-all duration-200 cursor-pointer ${
+                              className={`group relative flex ${
+                                currentItem.pair.kind === "movie"
+                                  ? "aspect-[2/3] min-h-[240px] sm:min-h-[340px]"
+                                  : "aspect-square min-h-[175px] sm:min-h-[250px]"
+                              } flex-col justify-between overflow-hidden rounded-[20px] bg-gradient-to-br ${opt.gradient} p-3.5 sm:p-4 text-left text-white transition-all duration-200 cursor-pointer ${
                                 isPicked
                                   ? "ring-[3.5px] ring-[#c5eb52] border-2 border-[#131512] scale-[1.02] shadow-[0_12px_28px_rgba(19,21,18,0.24)]"
                                   : otherPicked
