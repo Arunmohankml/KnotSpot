@@ -132,7 +132,7 @@ export default function SpotlightsPage() {
         </div>
 
         {/* Sticky Search & Filter Bar */}
-        <div className="sticky top-[56px] lg:top-0 z-20 mb-4 bg-[#f7f9f2]/95 backdrop-blur-md px-2.5 py-2.5 sm:px-0 border-b border-[rgba(19,21,18,0.06)] lg:border-b-0">
+        <div className="sticky top-[56px] lg:top-0 z-20 mb-2 bg-[#fafafa]/95 backdrop-blur-md px-2.5 py-1.5 sm:px-0 border-b border-[rgba(19,21,18,0.06)] lg:border-b-0">
           <div className="flex items-center gap-2">
             <div className="relative flex-1">
               <FilledIcon
