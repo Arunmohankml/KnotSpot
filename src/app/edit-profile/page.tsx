@@ -456,26 +456,41 @@ function VisualLanguagePicker({
   onChange,
   locked,
   maxTags = 10,
+  allowAny = false,
 }: {
   label: string;
   tags: string[];
   onChange: (next: string[]) => void;
   locked?: boolean;
   maxTags?: number;
+  allowAny?: boolean;
 }) {
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
 
-  const unselected = LANGUAGE_OPTIONS.filter(
+  const ANY_LABEL = "Any Languages";
+  const allChoices = allowAny ? [ANY_LABEL, ...LANGUAGE_OPTIONS] : LANGUAGE_OPTIONS;
+
+  const unselected = allChoices.filter(
     (lang) =>
       !tags.some((t) => t.toLowerCase() === lang.toLowerCase()) &&
       (!query.trim() || lang.toLowerCase().includes(query.trim().toLowerCase()))
   );
 
   const addLang = (lang: string) => {
-    if (locked || tags.length >= maxTags) return;
-    if (!tags.some((t) => t.toLowerCase() === lang.toLowerCase())) {
-      onChange([...tags, lang]);
+    if (locked) return;
+    if (allowAny && lang.toLowerCase() === ANY_LABEL.toLowerCase()) {
+      onChange([ANY_LABEL]);
+      setQuery("");
+      setOpen(false);
+      return;
+    }
+    const baseTags = allowAny
+      ? tags.filter((t) => t.toLowerCase() !== ANY_LABEL.toLowerCase())
+      : tags;
+    if (baseTags.length >= maxTags) return;
+    if (!baseTags.some((t) => t.toLowerCase() === lang.toLowerCase())) {
+      onChange([...baseTags, lang]);
     }
     setQuery("");
     setOpen(false);
@@ -2164,6 +2179,7 @@ export default function EditProfilePage() {
 
                 <VisualLanguagePicker
                   label="Preferred Languages"
+                  allowAny
                   tags={prefLanguages}
                   onChange={(next) => {
                     setPrefLanguages(next);

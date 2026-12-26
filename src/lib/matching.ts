@@ -229,7 +229,12 @@ export function calculateIntelligentMatch(params: {
   }
   const userPrefLangs = new Set(parseTags(userProfile.prefLanguages));
   const candAllLangs = new Set([...candLangs, ...candMothers]);
-  if ([...userPrefLangs].some((l) => candAllLangs.has(l))) {
+  if (
+    userPrefLangs.has("any languages") ||
+    userPrefLangs.has("any language") ||
+    userPrefLangs.has("any") ||
+    [...userPrefLangs].some((l) => candAllLangs.has(l))
+  ) {
     prefScore += 4;
   }
   prefScore = Math.min(20, prefScore);
