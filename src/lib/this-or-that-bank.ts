@@ -1,6 +1,6 @@
 export const MOVIE_INDUSTRIES = [
   { id: "bollywood", label: "Bollywood", sub: "Hindi & North" },
-  { id: "hollywood", label: "Hollywood", sub: "English" },
+  { id: "international", label: "International", sub: "Global, Korean, Spanish" },
   { id: "kollywood", label: "Kollywood", sub: "Tamil" },
   { id: "tollywood", label: "Tollywood", sub: "Telugu" },
   { id: "sandalwood", label: "Sandalwood", sub: "Kannada" },
@@ -32,7 +32,7 @@ export const DEFAULT_MATCH_PREFS: MatchPrefs = {
   byQuiz: true,
   byMovies: true,
   bySongs: true,
-  movieIndustries: ["bollywood", "hollywood", "kollywood", "tollywood", "sandalwood", "mollywood"],
+  movieIndustries: ["bollywood", "international", "kollywood", "tollywood", "sandalwood", "mollywood"],
   songLanguages: ["hindi", "english", "malayalam", "tamil", "telugu", "kannada", "punjabi"],
 };
 
@@ -81,7 +81,7 @@ const MOVIE_PAIRS: Record<MovieIndustryId, Array<[Omit<ThisOrThatOption, "gradie
       { id: "bw_lapataa", title: "Laapataa Ladies", subtitle: "2024 · Comedy Drama" },
     ],
   ],
-  hollywood: [
+  international: [
     [
       { id: "hw_interstellar", title: "Interstellar", subtitle: "2014 · Sci-Fi" },
       { id: "hw_inception", title: "Inception", subtitle: "2010 · Sci-Fi Thriller" },
