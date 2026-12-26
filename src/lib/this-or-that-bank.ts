@@ -295,3 +295,21 @@ export function getThisOrThatPool(prefs: MatchPrefs): ThisOrThatPair[] {
 
   return list;
 }
+
+const PROMPT_TEMPLATES = [
+  (a: string, b: string) => `Choose your favourite: ${a} or ${b}?`,
+  (a: string, b: string) => `Which one do you prefer — ${a} or ${b}?`,
+  (a: string, b: string) => `Which one's your favourite: ${a} or ${b}?`,
+  (a: string, b: string) => `${a} or ${b} — what's your pick?`,
+  (a: string, b: string) => `Pick your favourite: ${a} or ${b}`,
+];
+
+/** Returns a natural, varied conversational prompt for a movie/song pair. */
+export function formatThisOrThatPrompt(pair: ThisOrThatPair): string {
+  let hash = 0;
+  for (let i = 0; i < pair.id.length; i++) {
+    hash = (hash * 31 + pair.id.charCodeAt(i)) >>> 0;
+  }
+  const fn = PROMPT_TEMPLATES[hash % PROMPT_TEMPLATES.length];
+  return fn(pair.left.title, pair.right.title);
+}

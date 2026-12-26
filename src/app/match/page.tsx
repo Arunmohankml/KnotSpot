@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AppShell } from "@/components/layout/AppShell";
@@ -11,6 +11,7 @@ import {
   DEFAULT_MATCH_PREFS,
   MOVIE_INDUSTRIES,
   SONG_LANGUAGES,
+  formatThisOrThatPrompt,
   getThisOrThatPool,
   type MatchPrefs,
   type MovieIndustryId,
@@ -314,6 +315,100 @@ export default function MatchPage() {
   const pct =
     deckItems.length > 0 ? Math.round((qIdx / deckItems.length) * 100) : 0;
 
+  // Real movie posters (TMDb via /api/movies/search) & song album art (iTunes)
+  const [mediaArtMap, setMediaArtMap] = useState<Record<string, string>>({});
+  const inFlightMediaRef = useRef<Set<string>>(new Set());
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("ks_tot_media_v1");
+      if (saved) {
+        const parsed = JSON.parse(saved) as Record<string, string>;
+        if (parsed && typeof parsed === "object") {
+          setMediaArtMap(parsed);
+        }
+      }
+    } catch {}
+  }, []);
+
+  useEffect(() => {
+    const totItems = deckItems.filter(
+      (item): item is Extract<DeckItem, { type: "tot" }> => item.type === "tot"
+    );
+    if (totItems.length === 0) return;
+
+    let cancelled = false;
+    const persistArt = (id: string, url: string) => {
+      if (cancelled || !url) return;
+      setMediaArtMap((prev) => {
+        if (prev[id] === url) return prev;
+        const next = { ...prev, [id]: url };
+        try {
+          localStorage.setItem("ks_tot_media_v1", JSON.stringify(next));
+        } catch {}
+        return next;
+      });
+    };
+
+    const fetchOne = async (
+      kind: "movie" | "song",
+      opt: ThisOrThatPair["left"]
+    ) => {
+      if (opt.image || mediaArtMap[opt.id] || inFlightMediaRef.current.has(opt.id)) {
+        return;
+      }
+      inFlightMediaRef.current.add(opt.id);
+      try {
+        if (kind === "movie") {
+          const res = await fetch(
+            `/api/movies/search?q=${encodeURIComponent(opt.title)}`
+          );
+          if (!res.ok) return;
+          const json = (await res.json()) as {
+            results?: Array<{ poster_url?: string | null }>;
+          };
+          const poster = json.results?.find((r) => r.poster_url)?.poster_url;
+          if (poster) {
+            persistArt(opt.id, poster.replace("/w200/", "/w342/"));
+          }
+        } else {
+          const artistHint = opt.subtitle.split("·")[0]?.trim() || "";
+          const queries = [
+            `${opt.title} ${artistHint}`.trim(),
+            opt.title,
+          ].filter((q, idx, arr) => q && arr.indexOf(q) === idx);
+          for (const q of queries) {
+            const res = await fetch(
+              `https://itunes.apple.com/search?term=${encodeURIComponent(
+                q
+              )}&media=music&entity=song&limit=3`
+            );
+            if (!res.ok) continue;
+            const json = (await res.json()) as {
+              results?: Array<{ artworkUrl100?: string }>;
+            };
+            const art = json.results?.find((r) => r.artworkUrl100)?.artworkUrl100;
+            if (art) {
+              persistArt(opt.id, art.replace("100x100bb", "400x400bb"));
+              break;
+            }
+          }
+        }
+      } catch {
+        // Keep gradient fallback silently
+      }
+    };
+
+    for (const item of totItems) {
+      void fetchOne(item.pair.kind, item.pair.left);
+      void fetchOne(item.pair.kind, item.pair.right);
+    }
+
+    return () => {
+      cancelled = true;
+    };
+  }, [deckItems, mediaArtMap]);
+
   return (
     <AppShell requireAuth>
       <div className="max-w-[780px] mx-auto h-[calc(100dvh-76px)] overflow-hidden pt-1 space-y-3 lg:h-auto lg:overflow-visible lg:pb-12 lg:space-y-5">
@@ -571,8 +666,8 @@ export default function MatchPage() {
                     </div>
                   ) : (
                     <div>
-                      <h2 className="text-[19px] sm:text-[21px] font-extrabold text-[#131512] leading-snug mb-3.5">
-                        Choose your favourite
+                      <h2 className="text-[18px] sm:text-[20px] font-extrabold text-[#131512] leading-snug mb-3.5">
+                        {formatThisOrThatPrompt(currentItem.pair)}
                       </h2>
 
                       {/* 2 Poster / Cover Banners Side-by-Side */}
@@ -580,6 +675,7 @@ export default function MatchPage() {
                         {(["left", "right"] as const).map((side) => {
                           const opt =
                             side === "left" ? currentItem.pair.left : currentItem.pair.right;
+                          const artUrl = opt.image || mediaArtMap[opt.id];
                           const isPicked = totChoice === side;
                           const otherPicked = totChoice !== null && !isPicked;
                           return (
@@ -588,24 +684,27 @@ export default function MatchPage() {
                               type="button"
                               disabled={totChoice !== null}
                               onClick={() => handleTotSelect(currentItem.pair, side)}
-                              className={`group relative flex min-h-[156px] sm:min-h-[186px] flex-col justify-between overflow-hidden rounded-[20px] bg-gradient-to-br ${opt.gradient} p-3.5 sm:p-4 text-left text-white transition-all duration-200 cursor-pointer ${
+                              className={`group relative flex min-h-[168px] sm:min-h-[205px] flex-col justify-between overflow-hidden rounded-[20px] bg-gradient-to-br ${opt.gradient} p-3.5 sm:p-4 text-left text-white transition-all duration-200 cursor-pointer ${
                                 isPicked
-                                  ? "ring-[3.5px] ring-[#c5eb52] border-2 border-[#466109] scale-[1.02] shadow-[0_12px_28px_rgba(70,97,9,0.28)]"
+                                  ? "ring-[3.5px] ring-[#c5eb52] border-2 border-[#131512] scale-[1.02] shadow-[0_12px_28px_rgba(19,21,18,0.24)]"
                                   : otherPicked
                                   ? "opacity-55 scale-[0.97] border border-white/10"
                                   : "border border-white/15 hover:scale-[1.01] active:scale-[0.98]"
                               }`}
                             >
-                              {opt.image && (
-                                // eslint-disable-next-line @next/next/no-img-element
-                                <img
-                                  src={opt.image}
-                                  alt={opt.title}
-                                  className="absolute inset-0 h-full w-full object-cover opacity-55"
-                                />
+                              {artUrl && (
+                                <>
+                                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                                  <img
+                                    src={artUrl}
+                                    alt={opt.title}
+                                    className="absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                                  />
+                                  <div className="absolute inset-0 bg-gradient-to-t from-black/88 via-black/30 to-black/15" />
+                                </>
                               )}
                               <div className="relative z-10 flex items-center justify-between gap-2">
-                                <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-white/15 backdrop-blur-sm">
+                                <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-black/40 backdrop-blur-sm border border-white/15">
                                   <FilledIcon
                                     name={currentItem.pair.kind === "movie" ? "movie" : "music_note"}
                                     size={17}
@@ -620,10 +719,10 @@ export default function MatchPage() {
                               </div>
 
                               <div className="relative z-10 mt-4">
-                                <p className="text-[15px] sm:text-[17px] font-extrabold leading-tight text-white drop-shadow-xs">
+                                <p className="text-[15px] sm:text-[17px] font-extrabold leading-tight text-white drop-shadow-sm">
                                   {opt.title}
                                 </p>
-                                <p className="mt-1 text-[11px] sm:text-[11.5px] font-semibold text-white/75 line-clamp-1">
+                                <p className="mt-0.5 text-[11px] sm:text-[11.5px] font-semibold text-white/85 line-clamp-1 drop-shadow-xs">
                                   {opt.subtitle}
                                 </p>
                               </div>
@@ -646,7 +745,7 @@ export default function MatchPage() {
                               onClick={() => handleTotSelect(currentItem.pair, side)}
                               className={`flex items-center justify-center gap-1.5 rounded-full py-2.5 px-3 text-[12.5px] sm:text-[13px] font-extrabold transition-all duration-150 cursor-pointer active:scale-[0.97] ${
                                 isPicked
-                                  ? "border-2 border-[#466109] bg-[#c5eb52] text-[#131512] shadow-sm"
+                                  ? "border-2 border-[#131512] bg-[#c5eb52] text-[#131512] shadow-sm"
                                   : "border border-[rgba(19,21,18,0.14)] bg-[#fafafa] text-[#131512] hover:bg-[#eff4e4] hover:border-[#131512]/35"
                               }`}
                             >
@@ -658,12 +757,6 @@ export default function MatchPage() {
                       </div>
                     </div>
                   )}
-                </div>
-
-                <div className="pt-3 border-t border-[rgba(19,21,18,0.08)] flex items-center justify-between">
-                  <span className="text-[12px] font-semibold text-[#555d4e]">
-                    Total answered: {data?.answered_count || 0}
-                  </span>
                 </div>
               </div>
             ) : (
