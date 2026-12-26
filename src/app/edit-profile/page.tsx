@@ -1109,6 +1109,14 @@ export default function EditProfilePage() {
   const { user, loading, refreshMe, showToast, showAlert, showConfirm } = useApp();
   const [tab, setTab] = useState<TabId>("basic");
 
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const t = new URLSearchParams(window.location.search).get("tab");
+    if (t === "basic" || t === "academy" || t === "gallery" || t === "prefs") {
+      setTab(t);
+    }
+  }, []);
+
   // Basic
   const [age, setAge] = useState("19");
   const [bio, setBio] = useState("");

@@ -200,35 +200,78 @@ export default function CheckMatchPage() {
       ].filter((x): x is { icon: string; label: string; value: string } => Boolean(x))
     : [];
 
+  const hasCandidate = !loading && !noMatch && Boolean(candidate);
+
   return (
-    <AppShell forceHideNav requireAuth>
-      <div className="mx-auto w-full max-w-[1040px] min-h-screen bg-white sm:bg-transparent pb-24 pt-2 sm:pt-2">
+    <AppShell forceHideNav={hasCandidate} requireAuth>
+      <div
+        className={`mx-auto w-full max-w-[1040px] pb-24 pt-2 sm:pt-2 ${
+          hasCandidate ? "min-h-screen bg-white sm:bg-transparent" : ""
+        }`}
+      >
         {loading ? (
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-[390px_minmax(0,1fr)]">
-            <div className="h-[460px] animate-pulse bg-white sm:rounded-[28px] border-y border-x-0 sm:border border-[rgba(19,21,18,0.08)]" />
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-[390px_minmax(0,1fr)] px-3 sm:px-0">
+            <div className="h-[460px] animate-pulse bg-white rounded-[28px] border border-[rgba(19,21,18,0.08)]" />
             <div className="space-y-4">
-              <div className="h-36 animate-pulse bg-white sm:rounded-[24px] border-y border-x-0 sm:border border-[rgba(19,21,18,0.08)]" />
-              <div className="h-44 animate-pulse bg-white sm:rounded-[24px] border-y border-x-0 sm:border border-[rgba(19,21,18,0.08)]" />
+              <div className="h-36 animate-pulse bg-white rounded-[24px] border border-[rgba(19,21,18,0.08)]" />
+              <div className="h-44 animate-pulse bg-white rounded-[24px] border border-[rgba(19,21,18,0.08)]" />
             </div>
           </div>
         ) : noMatch || !candidate ? (
-          <div className="ks-card p-10 text-center space-y-4 mt-8 max-w-[460px] mx-auto">
-            <div className="w-16 h-16 rounded-full bg-[#e8f0d6] text-[#131512] flex items-center justify-center mx-auto">
-              <FilledIcon name="auto_awesome" size={34} />
+          <div className="px-3 sm:px-0">
+            <header className="flex items-center justify-between gap-2 py-1 mb-4">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <Link
+                  href="/match"
+                  className="w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-full bg-white border border-[rgba(19,21,18,0.12)] flex items-center justify-center text-[#131512] no-underline hover:bg-[#eff4e4]"
+                >
+                  <FilledIcon name="arrow_back" size={19} />
+                </Link>
+                <div className="min-w-0">
+                  <h1 className="text-[20px] sm:text-[22px] leading-tight font-extrabold tracking-tight text-[#131512]">
+                    Found Match
+                  </h1>
+                  <p className="text-[12px] text-[#555d4e]">
+                    Discover your best campus match
+                  </p>
+                </div>
+              </div>
+              <Link
+                href="/edit-profile?tab=prefs"
+                className="shrink-0 inline-flex items-center gap-1.5 rounded-full bg-white border border-[rgba(19,21,18,0.12)] px-3.5 py-2 text-[12.5px] font-bold text-[#131512] no-underline hover:bg-[#eff4e4] transition-colors"
+              >
+                <FilledIcon name="tune" size={16} />
+                <span>Preferences</span>
+              </Link>
+            </header>
+
+            <div className="rounded-[28px] border border-[rgba(19,21,18,0.1)] bg-white p-8 sm:p-10 text-center space-y-4 mt-4 max-w-[460px] mx-auto shadow-[0_8px_28px_rgba(19,21,18,0.04)]">
+              <div className="w-16 h-16 rounded-full bg-[#e8f0d6] text-[#131512] flex items-center justify-center mx-auto">
+                <FilledIcon name="auto_awesome" size={34} />
+              </div>
+              <h2 className="text-[22px] font-extrabold text-[#131512]">
+                No matches right now
+              </h2>
+              <p className="text-[14px] text-[#555d4e]">
+                Check back soon or update your preferences to discover more students.
+              </p>
+              <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-2.5">
+                <Link
+                  href="/edit-profile?tab=prefs"
+                  className="w-full sm:w-auto ks-btn-primary inline-flex items-center justify-center gap-2 px-5 py-3 text-[14px] no-underline"
+                >
+                  <FilledIcon name="tune" size={18} />
+                  <span>Change Preferences</span>
+                </Link>
+                <Link
+                  href="/match"
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-full border border-[rgba(19,21,18,0.14)] bg-[#fafafa] px-5 py-3 text-[14px] font-bold text-[#131512] no-underline hover:bg-[#eff4e4] transition-colors"
+                >
+                  <FilledIcon name="arrow_back" size={18} />
+                  <span>Back to Match</span>
+                </Link>
+              </div>
             </div>
-            <h2 className="text-[22px] font-extrabold text-[#131512]">
-              No matches right now
-            </h2>
-            <p className="text-[14px] text-[#555d4e]">
-              Check back soon or update your preferences to discover more students.
-            </p>
-            <Link
-              href="/match"
-              className="ks-btn-primary inline-flex items-center gap-2 px-6 py-3 text-[14px] no-underline"
-            >
-              <FilledIcon name="arrow_back" size={18} />
-              <span>Back to Match</span>
-            </Link>
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-2 sm:gap-5 lg:grid-cols-[390px_minmax(0,1fr)] lg:items-start">
