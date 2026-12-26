@@ -203,6 +203,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     receiver_name: string;
     receiver_pic: string;
   } | null>(null);
+  const [matchPopupClosing, setMatchPopupClosing] = useState(false);
   const [canInstallPwa, setCanInstallPwa] = useState(false);
   const [showMiniPwa, setShowMiniPwa] = useState(false);
 
@@ -991,16 +992,29 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
       {/* You Matched! Celebration Overlay */}
       {matchPopup && (
-        <div className="fixed inset-0 z-[105000] flex items-center justify-center bg-black/55 backdrop-blur-md p-5 animate-fade-in">
-          <div className="relative w-full max-w-[350px] overflow-hidden rounded-[32px] bg-gradient-to-b from-[#e8f0d6] via-[#f6f9f0] to-white border border-white/80 px-6 pb-7 pt-6 text-center shadow-[0_24px_60px_rgba(19,21,18,0.28)]">
+        <div
+          className={`fixed inset-0 z-[105000] flex items-center justify-center bg-black/55 backdrop-blur-md p-5 transition-opacity duration-200 ${
+            matchPopupClosing ? "opacity-0" : "opacity-100 animate-fade-in"
+          }`}
+        >
+          <div
+            className={`relative w-full max-w-[350px] overflow-hidden rounded-[32px] bg-gradient-to-b from-[#e8f0d6] via-[#f6f9f0] to-white border border-white/80 px-6 pb-7 pt-6 text-center shadow-[0_24px_60px_rgba(19,21,18,0.28)] transition-all duration-200 ${
+              matchPopupClosing ? "opacity-0 scale-95 translate-y-2" : "opacity-100 scale-100 translate-y-0"
+            }`}
+          >
             <button
               type="button"
               aria-label="Close match popup"
               onClick={() => {
+                if (matchPopupClosing) return;
                 if (user?.id) {
                   markMatchSeen(user.id, matchPopup.req_id, matchPopup.receiver_id);
                 }
-                setMatchPopup(null);
+                setMatchPopupClosing(true);
+                setTimeout(() => {
+                  setMatchPopup(null);
+                  setMatchPopupClosing(false);
+                }, 220);
               }}
               className="absolute left-4 top-4 z-20 flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-[#131512] shadow-sm transition hover:scale-105 cursor-pointer"
             >
@@ -1061,12 +1075,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             <button
               type="button"
               onClick={() => {
+                if (matchPopupClosing) return;
                 const targetId = matchPopup.receiver_id;
                 if (user?.id) {
                   markMatchSeen(user.id, matchPopup.req_id, targetId);
                 }
-                setMatchPopup(null);
-                router.push(`/chat/${targetId}`);
+                setMatchPopupClosing(true);
+                setTimeout(() => {
+                  setMatchPopup(null);
+                  setMatchPopupClosing(false);
+                  router.push(`/chat/${targetId}`);
+                }, 200);
               }}
               className="ks-btn-primary mt-6 inline-flex w-full items-center justify-center gap-2 py-3.5 px-6 text-[14.5px] shadow-md"
             >
