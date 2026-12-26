@@ -167,6 +167,10 @@ export default function CheckMatchPage() {
   const photos = candidate?.photos || [];
   const activePhoto = photos[photoIdx] || photos[0] || "";
 
+  const allLanguages = candidate
+    ? Array.from(new Set([...candidate.mother_tongues_list, ...candidate.languages_list]))
+    : [];
+
   const infoFacts = candidate
     ? [
         candidate.campus_display
@@ -190,11 +194,10 @@ export default function CheckMatchPage() {
         candidate.looking_for
           ? { icon: "favorite", label: "Looking for", value: candidate.looking_for }
           : null,
+        allLanguages.length > 0
+          ? { icon: "translate", label: "Languages", value: allLanguages.join(", ") }
+          : null,
       ].filter((x): x is { icon: string; label: string; value: string } => Boolean(x))
-    : [];
-
-  const allLanguages = candidate
-    ? Array.from(new Set([...candidate.mother_tongues_list, ...candidate.languages_list]))
     : [];
 
   return (
@@ -458,10 +461,8 @@ export default function CheckMatchPage() {
                 </section>
               )}
 
-              {/* Quick Info, Languages & Interests */}
-              {(infoFacts.length > 0 ||
-                allLanguages.length > 0 ||
-                candidate.interest_tags_list.length > 0) && (
+              {/* Quick Info & Interests */}
+              {(infoFacts.length > 0 || candidate.interest_tags_list.length > 0) && (
                 <section className="border-y border-x-0 sm:border border-[rgba(19,21,18,0.11)] sm:rounded-[24px] bg-white px-4 py-4 sm:p-6 space-y-4">
                   {infoFacts.length > 0 && (
                     <div>
@@ -488,30 +489,6 @@ export default function CheckMatchPage() {
                               </p>
                             </div>
                           </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {allLanguages.length > 0 && (
-                    <div
-                      className={
-                        infoFacts.length > 0
-                          ? "border-t border-[rgba(19,21,18,0.08)] pt-4"
-                          : undefined
-                      }
-                    >
-                      <h2 className="mb-2.5 text-[11px] font-extrabold uppercase tracking-[0.08em] text-[#131512]">
-                        Languages
-                      </h2>
-                      <div className="flex flex-wrap gap-2">
-                        {allLanguages.map((lang) => (
-                          <span
-                            key={lang}
-                            className="rounded-full bg-[#e8f0d6] px-3.5 py-1.5 text-xs font-extrabold text-[#131512]"
-                          >
-                            {lang}
-                          </span>
                         ))}
                       </div>
                     </div>
