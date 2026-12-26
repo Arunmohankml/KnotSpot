@@ -382,7 +382,7 @@ export default function ConfessionDetailPage() {
   return (
     <AppShell forceHideNav>
       <div className="mx-auto w-full max-w-[760px] pb-28 pt-0 sm:pt-1">
-        <div className="sticky top-0 z-30 mb-1.5 flex items-center justify-between bg-[#f7f9f2]/95 px-2.5 py-1.5 backdrop-blur-md border-b border-[rgba(19,21,18,0.06)] sm:px-0 sm:py-2 sm:border-b-0">
+        <div className="sticky top-0 z-30 mb-1.5 flex items-center justify-between bg-[#fafafa]/95 px-2.5 py-1.5 backdrop-blur-md border-b border-[rgba(19,21,18,0.06)] sm:px-0 sm:py-2 sm:border-b-0">
           <Link
             href="/confessions"
             aria-label="Back to Confessions"

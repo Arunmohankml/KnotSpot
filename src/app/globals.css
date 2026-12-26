@@ -1,9 +1,9 @@
 @import "tailwindcss";
 
 :root {
-  /* Light Obsidian + Cream + Acid Lime + Olive Palette */
-  --bg: #f7f9f2;
-  --bg-color: #f7f9f2;
+  /* Light Obsidian + Crisp Off-White + Acid Lime + Olive Palette */
+  --bg: #fafafa;
+  --bg-color: #fafafa;
   --surface: #ffffff;
   --surface-soft: #e8f0d6;
   --surface-muted: #eff4e4;
@@ -42,7 +42,7 @@ html {
   font-size: 19px;
   overflow-x: clip;
   -webkit-tap-highlight-color: transparent;
-  background-color: #f7f9f2;
+  background-color: #fafafa;
   color: #131512;
   overscroll-behavior-y: contain;
 }
@@ -55,7 +55,7 @@ html {
 
 body {
   font-family: var(--font-jakarta), 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  background-color: #f7f9f2;
+  background-color: #fafafa;
   color: #131512;
   margin: 0;
   padding: 0;

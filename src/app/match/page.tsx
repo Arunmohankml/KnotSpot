@@ -543,7 +543,7 @@ export default function MatchPage() {
                     </div>
 
                     {/* Mobile right-edge fade hinting horizontal scroll (2 slides visible) */}
-                    <div className="pointer-events-none sm:hidden absolute right-0 top-0 bottom-0 w-10 bg-gradient-to-l from-[#f7f9f2] via-[#f7f9f2]/80 to-transparent" />
+                    <div className="pointer-events-none sm:hidden absolute right-0 top-0 bottom-0 w-10 bg-gradient-to-l from-[#fafafa] via-[#fafafa]/80 to-transparent" />
                   </div>
                 </section>
               )}
