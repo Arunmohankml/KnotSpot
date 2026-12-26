@@ -312,55 +312,6 @@ export default function LoginPage() {
             {quickPublicEntries}
           </div>
 
-          {/* Live Pulse Preview */}
-          {pulse && (pulse.confessions.length > 0 || pulse.knots.length > 0) && (
-            <div className="rounded-[20px] border border-[rgba(19,21,18,0.1)] bg-white p-4 sm:p-5 space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#466109]">
-                  <span className="h-2 w-2 rounded-full bg-[#466109]" />
-                  Live on Campus Right Now
-                </span>
-                <Link
-                  href="/campuses"
-                  className="text-xs font-extrabold text-[#131512] no-underline hover:underline"
-                >
-                  All Campuses →
-                </Link>
-              </div>
-              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                {pulse.confessions[0] && (
-                  <Link
-                    href={`/confessions/${pulse.confessions[0].id}`}
-                    className="rounded-2xl border border-[rgba(19,21,18,0.08)] bg-[#f7f9f2] p-3.5 no-underline hover:border-[#131512]/25 transition"
-                  >
-                    <span className="text-[10.5px] font-extrabold uppercase tracking-wider text-[#466109]">
-                      Confession • {pulse.confessions[0].campusDisplay}
-                    </span>
-                    <p className="mt-1 text-[12.5px] font-medium text-[#131512] line-clamp-3 leading-relaxed">
-                      &ldquo;{pulse.confessions[0].content}&rdquo;
-                    </p>
-                  </Link>
-                )}
-                {pulse.knots[0] && (
-                  <Link
-                    href={`/knots/${pulse.knots[0].id}/${pulse.knots[0].slug}`}
-                    className="rounded-2xl border border-[rgba(19,21,18,0.08)] bg-[#f7f9f2] p-3.5 no-underline hover:border-[#131512]/25 transition"
-                  >
-                    <span className="text-[10.5px] font-extrabold uppercase tracking-wider text-[#466109]">
-                      Knots • {pulse.knots[0].campusDisplay}
-                    </span>
-                    <p className="mt-1 text-[13px] font-extrabold text-[#131512] line-clamp-2 leading-snug">
-                      {pulse.knots[0].title}
-                    </p>
-                    <p className="mt-1 text-[11px] font-bold text-[#555d4e]">
-                      ★ {pulse.knots[0].upvoteCount} • 💬 {pulse.knots[0].commentCount} replies
-                    </p>
-                  </Link>
-                )}
-              </div>
-            </div>
-          )}
-
           <p className="text-[15px] text-[#2b2e29] leading-relaxed font-medium">
             Meet students, share anonymous confessions, discuss campus life on
             Knots, find verified roommates, and explore events across{" "}
