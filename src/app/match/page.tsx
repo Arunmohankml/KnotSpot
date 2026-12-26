@@ -1050,9 +1050,10 @@ export default function MatchPage() {
                   <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#555d4e]">
                     Movie Industries
                   </p>
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-2 gap-2.5">
                     {MOVIE_INDUSTRIES.map((ind) => {
                       const checked = draftPrefs.movieIndustries.includes(ind.id);
+                      const hasPoster = ind.id !== "international";
                       return (
                         <button
                           key={ind.id}
@@ -1070,25 +1071,40 @@ export default function MatchPage() {
                               movieIndustries: next as MovieIndustryId[],
                             });
                           }}
-                          className={`flex items-center justify-between gap-2 rounded-2xl border-[1.5px] px-3 py-2.5 text-left transition cursor-pointer ${
+                          className={`group relative flex h-[92px] items-end justify-between gap-2 overflow-hidden rounded-2xl p-3 text-left transition-all cursor-pointer ${
                             checked
-                              ? "border-[#466109] bg-[#e8f0d6]/70 text-[#131512]"
-                              : "border-[rgba(19,21,18,0.12)] bg-white text-[#555d4e]"
+                              ? "ring-[2.5px] ring-[#c5eb52] border-2 border-[#131512] shadow-md"
+                              : "border border-[rgba(19,21,18,0.14)] opacity-75 hover:opacity-100"
+                          } ${
+                            hasPoster
+                              ? "bg-[#131512]"
+                              : "bg-gradient-to-br from-[#1f2937] via-[#131512] to-[#0f172a]"
                           }`}
                         >
-                          <div className="min-w-0">
-                            <p className="text-[12.5px] font-extrabold leading-tight">
+                          {hasPoster && (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
+                              src={`/images/industries/${ind.id}.webp`}
+                              alt={ind.label}
+                              loading="lazy"
+                              className="absolute inset-0 h-full w-full object-cover object-top transition-transform duration-300 group-hover:scale-105"
+                            />
+                          )}
+                          <div className="absolute inset-0 bg-gradient-to-t from-black/88 via-black/35 to-black/15" />
+
+                          <div className="relative z-10 min-w-0">
+                            <p className="text-[13px] font-extrabold leading-tight text-white drop-shadow-xs">
                               {ind.label}
                             </p>
-                            <p className="text-[10.5px] font-semibold text-[#555d4e] truncate">
+                            <p className="text-[10.5px] font-semibold text-white/80 truncate">
                               {ind.sub}
                             </p>
                           </div>
                           <span
-                            className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${
+                            className={`relative z-10 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${
                               checked
                                 ? "border-[#131512] bg-[#c5eb52] text-[#131512]"
-                                : "border-[rgba(19,21,18,0.2)] bg-[#fafafa]"
+                                : "border-white/50 bg-black/40"
                             }`}
                           >
                             {checked && <FilledIcon name="check" size={13} />}
