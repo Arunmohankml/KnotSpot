@@ -287,7 +287,7 @@ export default function MatchPage() {
     const nextBatch = [...batchAnswers, { question_id: questionId, option_id: optionId }];
     setTimeout(() => {
       advanceDeck(nextBatch);
-    }, 420);
+    }, 830);
   };
 
   const handleTotSelect = (pair: ThisOrThatPair, side: "left" | "right") => {
@@ -307,7 +307,7 @@ export default function MatchPage() {
 
     setTimeout(() => {
       advanceDeck(batchAnswers);
-    }, 420);
+    }, 830);
   };
 
   const currentItem = deckItems[qIdx];
