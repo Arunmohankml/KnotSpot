@@ -165,7 +165,7 @@ function VisualInterestPicker({
         <button
           type="button"
           onClick={() => setModalOpen(true)}
-          className="flex w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-[rgba(19,21,18,0.2)] bg-[var(--bg)] py-5 text-xs font-bold text-[var(--muted)] hover:border-[#131512]/40 cursor-pointer"
+          className="flex w-full items-center justify-center gap-2 rounded-2xl border-[1.5px] border-dashed border-[rgba(19,21,18,0.22)] bg-transparent py-5 text-xs font-bold text-[var(--muted)] hover:border-[#131512]/50 cursor-pointer transition-colors"
         >
           <FilledIcon name="interests" size={18} className="text-[#466109]" />
           Tap to search &amp; pick your hobbies
@@ -355,7 +355,7 @@ function CourseCardPicker({
             setQuery("");
             setOpen(true);
           }}
-          className="flex w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-[rgba(19,21,18,0.2)] bg-[var(--bg)] py-5 text-xs font-bold text-[var(--muted)] hover:border-[#131512]/40 cursor-pointer"
+          className="flex w-full items-center justify-center gap-2 rounded-2xl border-[1.5px] border-dashed border-[rgba(19,21,18,0.22)] bg-transparent py-5 text-xs font-bold text-[var(--muted)] hover:border-[#131512]/50 cursor-pointer transition-colors"
         >
           <FilledIcon name="school" size={18} className="text-[#466109]" />
           Tap to search &amp; choose your branch
@@ -539,7 +539,7 @@ function VisualLanguagePicker({
               setOpen(true);
             }}
             placeholder={`Search & choose ${label.toLowerCase()}...`}
-            className="h-12 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] pl-10 pr-3.5 text-sm font-semibold outline-none focus:border-[#131512]"
+            className="h-12 w-full rounded-xl border-[1.5px] border-[rgba(19,21,18,0.18)] bg-transparent pl-10 pr-3.5 text-sm font-semibold text-[#131512] outline-none transition-colors focus:border-[#131512]"
           />
           {open && unselected.length > 0 && (
             <div className="absolute left-0 right-0 z-30 mt-1 max-h-48 overflow-y-auto rounded-2xl border border-[rgba(19,21,18,0.12)] bg-white p-1.5 shadow-xl">
@@ -604,7 +604,7 @@ function SearchableLocationSelect({
             setOpen(true);
           }}
           placeholder={value || placeholder}
-          className="h-[52px] w-full rounded-2xl border border-[var(--border)] bg-[var(--bg)] pl-10 pr-10 text-sm font-bold text-[#131512] placeholder-[#7a8272] outline-none focus:border-[#131512]"
+          className="h-[52px] w-full rounded-2xl border-[1.5px] border-[rgba(19,21,18,0.18)] bg-transparent pl-10 pr-10 text-sm font-bold text-[#131512] placeholder-[#7a8272] outline-none transition-colors focus:border-[#131512]"
         />
         <FilledIcon
           name={open ? "search" : "expand_more"}
@@ -665,7 +665,7 @@ function AgeRangeSlider({
   const rightPct = ((safeMax - minBound) / span) * 100;
 
   return (
-    <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg)] px-4 py-3.5">
+    <div className="rounded-2xl border-[1.5px] border-[rgba(19,21,18,0.16)] bg-transparent px-4 py-3.5">
       <div className="mb-3 flex items-center justify-between gap-2">
         <span className="text-xs font-extrabold uppercase tracking-wider text-[var(--muted)]">
           Age Preference
@@ -766,13 +766,13 @@ function ProfilePromptsPicker({
             setAnswerText("");
             setModalOpen(true);
           }}
-          className="flex w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-[rgba(19,21,18,0.2)] bg-[var(--bg)] py-5 text-xs font-bold text-[var(--muted)] hover:border-[#131512]/40 cursor-pointer"
+          className="flex w-full items-center justify-center gap-2 rounded-2xl border-[1.5px] border-dashed border-[rgba(19,21,18,0.22)] bg-transparent py-5 text-xs font-bold text-[var(--muted)] hover:border-[#131512]/50 cursor-pointer transition-colors"
         >
           <FilledIcon name="chat_bubble" size={17} className="text-[#466109]" />
           Tap to pick a fun prompt (Optional)
         </button>
       ) : (
-        <div className="divide-y divide-[rgba(19,21,18,0.08)] rounded-2xl border border-[rgba(19,21,18,0.1)] bg-[#f7f9f2] overflow-hidden">
+        <div className="divide-y divide-[rgba(19,21,18,0.1)] rounded-2xl border-[1.5px] border-[rgba(19,21,18,0.16)] bg-transparent overflow-hidden">
           {prompts.map((pr, idx) => (
             <div key={idx} className="relative p-3.5">
               <button
@@ -886,7 +886,7 @@ function ProfilePromptsPicker({
                         type="button"
                         disabled={alreadyUsed}
                         onClick={() => setSelectedPrompt(pText)}
-                        className="flex w-full items-center justify-between gap-3 rounded-2xl border border-[rgba(19,21,18,0.1)] bg-[#f7f9f2] px-4 py-3 text-left text-xs font-extrabold text-[#131512] hover:border-[#131512]/40 disabled:opacity-45 cursor-pointer"
+                        className="flex w-full items-center justify-between gap-3 rounded-2xl border-[1.5px] border-[rgba(19,21,18,0.14)] bg-transparent px-4 py-3 text-left text-xs font-extrabold text-[#131512] hover:border-[#131512]/45 disabled:opacity-45 cursor-pointer transition-colors"
                       >
                         <span>{pText}</span>
                         <FilledIcon
@@ -1375,8 +1375,8 @@ export default function EditProfilePage() {
   return (
     <AppShell requireAuth>
       <div className="mx-auto w-full max-w-[980px] pb-28 pt-0 sm:pt-1">
-        {/* Top Profile Header (Centered Avatar + Name + 2 Side-by-Side Pills) */}
-        <div className="mb-3 sm:mb-5 flex flex-col items-center text-center border-y border-x-0 sm:border border-[rgba(19,21,18,0.11)] sm:rounded-[24px] bg-white px-4 py-5 sm:p-6">
+        {/* Top Profile Header (Stroke-Only Centered Layout) */}
+        <div className="mb-2 sm:mb-4 flex flex-col items-center text-center border-b border-[rgba(19,21,18,0.12)] sm:border-[1.5px] sm:border-[rgba(19,21,18,0.16)] sm:rounded-[22px] bg-transparent px-4 py-5 sm:p-6">
           <label className="group relative cursor-pointer">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
@@ -1434,29 +1434,51 @@ export default function EditProfilePage() {
           </div>
         </div>
 
-        {/* Sliding 4-Tab Bar */}
-        <div className="px-2.5 sm:px-0 mb-3 sm:mb-5">
-          <SegmentedTabs
-            activeId={tab}
-            onChange={setTab}
-            rounded="2xl"
-            items={[
-              { id: "basic", label: "Basic", icon: "person", hideLabelOnMobile: true },
-              { id: "gallery", label: "Gallery & Media", icon: "photo_library", hideLabelOnMobile: true },
-              { id: "academy", label: "Academy", icon: "school", hideLabelOnMobile: true },
-              { id: "prefs", label: "Preferences", icon: "tune", hideLabelOnMobile: true },
-            ]}
-          />
+        {/* Stroke-Only Underline 4-Tab Bar */}
+        <div className="mb-3 sm:mb-5 border-b border-[rgba(19,21,18,0.12)]">
+          <div className="grid grid-cols-4" role="tablist" aria-label="Profile sections">
+            {(
+              [
+                { id: "basic", label: "Basic", icon: "person" },
+                { id: "gallery", label: "Gallery & Media", icon: "photo_library" },
+                { id: "academy", label: "Academy", icon: "school" },
+                { id: "prefs", label: "Preferences", icon: "tune" },
+              ] as Array<{ id: TabId; label: string; icon: string }>
+            ).map((item) => {
+              const active = tab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setTab(item.id)}
+                  className={`flex items-center justify-center gap-1.5 border-b-[2.5px] py-3 text-xs font-extrabold transition-colors cursor-pointer ${
+                    active
+                      ? "border-[#131512] text-[#131512]"
+                      : "border-transparent text-[#555d4e] hover:text-[#131512]"
+                  }`}
+                >
+                  <FilledIcon
+                    name={item.icon}
+                    size={18}
+                    className={active ? "text-[#466109]" : ""}
+                  />
+                  <span className="hidden sm:inline">{item.label}</span>
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         {loading ? (
-          <div className="h-80 animate-pulse border-y border-x-0 sm:border sm:rounded-[24px] border-[rgba(19,21,18,0.08)] bg-white" />
+          <div className="h-80 animate-pulse sm:border-[1.5px] sm:rounded-[22px] border-[rgba(19,21,18,0.12)] bg-transparent" />
         ) : (
-          <div className="border-y border-x-0 sm:border sm:rounded-[24px] border-[rgba(19,21,18,0.11)] bg-white px-3 py-4 sm:p-6">
+          <div className="sm:border-[1.5px] sm:rounded-[22px] sm:border-[rgba(19,21,18,0.16)] bg-transparent px-3 py-3 sm:p-6">
             {tab === "basic" && (
               <div className="space-y-5">
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg)] px-4 py-3">
+                  <div className="rounded-2xl border-[1.5px] border-[rgba(19,21,18,0.16)] bg-transparent px-4 py-3">
                     <div className="mb-2 flex items-center justify-between gap-2">
                       <label className="text-xs font-extrabold uppercase tracking-wider text-[var(--muted)]">
                         Age
@@ -1536,7 +1558,7 @@ export default function EditProfilePage() {
                       setDirty(true);
                     }}
                     placeholder="Tell campus what makes you fun to hang out with..."
-                    className="w-full rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-4 text-sm font-medium outline-none focus:border-[var(--primary)]"
+                    className="w-full rounded-2xl border-[1.5px] border-[rgba(19,21,18,0.18)] bg-transparent p-4 text-sm font-medium text-[#131512] outline-none transition-colors focus:border-[#131512]"
                   />
                 </div>
 
@@ -1646,7 +1668,7 @@ export default function EditProfilePage() {
                       value={movieQuery}
                       onChange={(e) => setMovieQuery(e.target.value)}
                       placeholder="Search TMDb movies..."
-                      className="h-12 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3.5 text-sm font-semibold outline-none focus:border-[#131512]"
+                      className="h-12 w-full rounded-xl border-[1.5px] border-[rgba(19,21,18,0.18)] bg-transparent px-3.5 text-sm font-semibold text-[#131512] outline-none transition-colors focus:border-[#131512]"
                     />
                     {movieResults.length > 0 && (
                       <div className="absolute left-0 right-0 z-30 mt-1 max-h-56 overflow-y-auto rounded-2xl border border-[var(--border)] bg-white p-1.5 shadow-xl">
@@ -1717,7 +1739,7 @@ export default function EditProfilePage() {
                       value={songQuery}
                       onChange={(e) => setSongQuery(e.target.value)}
                       placeholder="Search songs via iTunes..."
-                      className="h-12 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3.5 text-sm font-semibold outline-none focus:border-[#131512]"
+                      className="h-12 w-full rounded-xl border-[1.5px] border-[rgba(19,21,18,0.18)] bg-transparent px-3.5 text-sm font-semibold text-[#131512] outline-none transition-colors focus:border-[#131512]"
                     />
                     {songResults.length > 0 && (
                       <div className="absolute left-0 right-0 z-30 mt-1 max-h-56 overflow-y-auto rounded-2xl border border-[var(--border)] bg-white p-1.5 shadow-xl">
@@ -1818,7 +1840,7 @@ export default function EditProfilePage() {
                           className={`flex flex-1 flex-col items-center justify-center rounded-2xl border py-3 lg:py-5 transition active:scale-95 cursor-pointer ${
                             active
                               ? "border-[#9dc236] bg-[#c5eb52] text-[#131512]"
-                              : "border-[rgba(19,21,18,0.1)] bg-[#f7f9f2] text-[#131512] hover:bg-[#e8f0d6]"
+                              : "border-[rgba(19,21,18,0.16)] bg-transparent text-[#131512] hover:border-[#131512]"
                           }`}
                         >
                           <span className="text-sm lg:text-base font-black">{yr.num}</span>
@@ -1898,7 +1920,7 @@ export default function EditProfilePage() {
                       ...Object.keys(getOrgGroups()).map((code) => ({ value: code, label: code })),
                     ]}
                     placeholder="All Campuses"
-                    className="[&>button]:min-h-[54px] [&>button]:text-[15px]"
+                    className="[&>button]:min-h-[54px] [&>button]:text-[15px] [&>button]:bg-transparent [&>button]:border-[1.5px] [&>button]:border-[rgba(19,21,18,0.18)]"
                   />
                 </div>
               </div>
@@ -1907,7 +1929,7 @@ export default function EditProfilePage() {
             {tab === "prefs" && (
               <div className="space-y-5">
                 {/* Discovery Visibility Toggle */}
-                <div className="rounded-2xl border border-[rgba(19,21,18,0.1)] bg-[#f7f9f2] p-4">
+                <div className="rounded-2xl border-[1.5px] border-[rgba(19,21,18,0.16)] bg-transparent p-4">
                   <div className="flex items-center justify-between gap-3">
                     <div className="flex items-center gap-2">
                       <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#e8f0d6] text-[#466109]">
@@ -2013,7 +2035,7 @@ export default function EditProfilePage() {
                       { value: "", label: "Any Campus" },
                       ...CAMPUS_CHOICES.map((c) => ({ value: c, label: c })),
                     ]}
-                    className="[&>button]:min-h-[54px] [&>button]:text-[15px]"
+                    className="[&>button]:min-h-[54px] [&>button]:text-[15px] [&>button]:bg-transparent [&>button]:border-[1.5px] [&>button]:border-[rgba(19,21,18,0.18)]"
                   />
                 </div>
 
