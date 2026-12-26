@@ -289,11 +289,11 @@ export default function LoginPage() {
                 </span>
               ) : null}
             </div>
-            <h1 className="text-[28px] lg:text-[38px] font-extrabold tracking-[-0.03em] text-[#e8f0d6] leading-tight">
-              meet outside the algorithm.
+            <h1 className="text-[26px] lg:text-[36px] font-extrabold tracking-[-0.03em] text-[#e8f0d6] leading-tight">
+              Your Campus Social Hub.
             </h1>
-            <p className="text-[14.5px] font-semibold text-[#9dc236] mt-1.5">
-              Unexpected people. Unexpected connections.
+            <p className="text-[13.5px] sm:text-[14.5px] font-semibold text-[#9dc236] mt-1.5 leading-snug">
+              Match with verified peers, drop confessions, find roommates &amp; join campus threads.
             </p>
             <button
               type="button"
