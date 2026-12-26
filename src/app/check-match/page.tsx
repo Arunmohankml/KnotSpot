@@ -228,9 +228,9 @@ export default function CheckMatchPage() {
             </Link>
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-3.5 sm:gap-5 lg:grid-cols-[390px_minmax(0,1fr)] lg:items-start">
+          <div className="grid grid-cols-1 gap-2 sm:gap-5 lg:grid-cols-[390px_minmax(0,1fr)] lg:items-start">
             {/* LEFT COLUMN: Full-Bleed Mindate-Style Hero Card + Thumbnail Rail + Connect/Skip Dock */}
-            <div className="space-y-3 lg:sticky lg:top-6 px-2.5 sm:px-0">
+            <div className="space-y-2 sm:space-y-3 lg:sticky lg:top-6 px-2.5 sm:px-0">
               <div className="overflow-hidden rounded-[28px] border border-[rgba(19,21,18,0.12)] bg-[#131512] shadow-[0_18px_40px_rgba(19,21,18,0.12)]">
                 <div
                   className="relative aspect-[3/4.1] sm:aspect-[4/5.2] min-h-[460px] max-h-[560px] w-full overflow-hidden bg-[#1e211c] select-none"
@@ -380,7 +380,7 @@ export default function CheckMatchPage() {
 
               {/* Thumbnail Strip */}
               {photos.length > 1 && (
-                <div className="flex gap-2 overflow-x-auto px-2.5 sm:px-0 pb-1 scrollbar-hide">
+                <div className="flex gap-2 overflow-x-auto px-0 scrollbar-hide">
                   {photos.map((url, idx) => (
                     <button
                       key={idx}
@@ -428,7 +428,7 @@ export default function CheckMatchPage() {
             </div>
 
             {/* RIGHT COLUMN: Full Profile Sections */}
-            <div className="space-y-3.5 sm:space-y-4">
+            <div className="space-y-2.5 sm:space-y-4">
               {/* Bio Quote Card */}
               {candidate.bio && (
                 <section className="border-y border-x-0 sm:border border-[rgba(19,21,18,0.11)] sm:rounded-[24px] bg-white px-4 py-4 sm:p-6">
