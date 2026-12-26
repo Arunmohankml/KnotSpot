@@ -1434,41 +1434,19 @@ export default function EditProfilePage() {
           </div>
         </div>
 
-        {/* Stroke-Only Underline 4-Tab Bar */}
-        <div className="mb-3 sm:mb-5 border-b border-[rgba(19,21,18,0.12)]">
-          <div className="grid grid-cols-4" role="tablist" aria-label="Profile sections">
-            {(
-              [
-                { id: "basic", label: "Basic", icon: "person" },
-                { id: "gallery", label: "Gallery & Media", icon: "photo_library" },
-                { id: "academy", label: "Academy", icon: "school" },
-                { id: "prefs", label: "Preferences", icon: "tune" },
-              ] as Array<{ id: TabId; label: string; icon: string }>
-            ).map((item) => {
-              const active = tab === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  onClick={() => setTab(item.id)}
-                  className={`flex items-center justify-center gap-1.5 border-b-[2.5px] py-3 text-xs font-extrabold transition-colors cursor-pointer ${
-                    active
-                      ? "border-[#131512] text-[#131512]"
-                      : "border-transparent text-[#555d4e] hover:text-[#131512]"
-                  }`}
-                >
-                  <FilledIcon
-                    name={item.icon}
-                    size={18}
-                    className={active ? "text-[#466109]" : ""}
-                  />
-                  <span className="hidden sm:inline">{item.label}</span>
-                </button>
-              );
-            })}
-          </div>
+        {/* Sliding 4-Tab Bar */}
+        <div className="px-2.5 sm:px-0 mb-3 sm:mb-5">
+          <SegmentedTabs
+            activeId={tab}
+            onChange={(id) => setTab(id as TabId)}
+            rounded="2xl"
+            items={[
+              { id: "basic", label: "Basic", icon: "person", hideLabelOnMobile: true },
+              { id: "gallery", label: "Gallery & Media", icon: "photo_library", hideLabelOnMobile: true },
+              { id: "academy", label: "Academy", icon: "school", hideLabelOnMobile: true },
+              { id: "prefs", label: "Preferences", icon: "tune", hideLabelOnMobile: true },
+            ]}
+          />
         </div>
 
         {loading ? (
