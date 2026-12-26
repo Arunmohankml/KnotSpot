@@ -8,6 +8,7 @@ import { useApp } from "@/components/providers/AppProvider";
 import { FilledIcon } from "@/components/ui/FilledIcon";
 import { USER_REPORT_REASONS } from "@/lib/campus-config";
 import { getInterestImage } from "@/lib/profile-visuals";
+import { getCached, setCached } from "@/lib/swr-cache";
 
 interface ProfileViewData {
   score: number;
@@ -114,14 +115,22 @@ export default function UserProfileViewPage() {
   const viewNudgedRef = useRef(false);
 
   const loadProfile = useCallback(async () => {
-    setLoading(true);
+    const cacheKey = `profile_view_${params.userId}`;
+    const cached = getCached<ProfileViewData>(cacheKey, 15 * 60 * 1000);
+    if (cached) {
+      setData(cached);
+      setLoading(false);
+    } else {
+      setLoading(true);
+    }
     try {
       const res = await fetch(`/api/profile/${params.userId}`, { cache: "no-store" });
       const json = await res.json();
       if (json.success) {
         setData(json);
-        setPhotoIdx(0);
-      } else {
+        setCached(cacheKey, json);
+        if (!cached) setPhotoIdx(0);
+      } else if (!cached) {
         setData(null);
       }
     } finally {

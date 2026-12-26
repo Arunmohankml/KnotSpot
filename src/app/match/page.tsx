@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { AppShell } from "@/components/layout/AppShell";
 import { FilledIcon } from "@/components/ui/FilledIcon";
 import { useApp } from "@/components/providers/AppProvider";
+import { getCached, setCached } from "@/lib/swr-cache";
 
 interface QuizQuestion {
   id: number;
@@ -54,7 +55,13 @@ export default function MatchPage() {
   const [savingQuiz, setSavingQuiz] = useState(false);
 
   const loadFeed = useCallback(async () => {
-    setLoading(true);
+    const cached = getCached<MatchPayload>("match_feed_v1", 3 * 60 * 1000);
+    if (cached && !cached.needs_basic_profile && !cached.redirect_to_check_match) {
+      setData(cached);
+      setLoading(false);
+    } else {
+      setLoading(true);
+    }
     try {
       const res = await fetch("/api/match");
       const json: MatchPayload = await res.json();
@@ -67,6 +74,7 @@ export default function MatchPage() {
         return;
       }
       setData(json);
+      setCached("match_feed_v1", json);
       setQIdx(0);
       setBatchAnswers([]);
       setSelectedOptId(null);

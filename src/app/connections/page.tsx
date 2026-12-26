@@ -6,6 +6,7 @@ import { AppShell } from "@/components/layout/AppShell";
 import { MobilePageHeader } from "@/components/layout/MobilePageHeader";
 import { FilledIcon } from "@/components/ui/FilledIcon";
 import { useApp } from "@/components/providers/AppProvider";
+import { getCached, setCached } from "@/lib/swr-cache";
 
 interface RequestItem {
   req_id: number;
@@ -34,19 +35,32 @@ export default function ConnectionsPage() {
   const [exitingReqIds, setExitingReqIds] = useState<Record<number, boolean>>({});
 
   const loadConnections = async (silent = false) => {
-    if (!silent) setLoading(true);
+    const cached = getCached<{ requests: RequestItem[]; matches: MatchItem[] }>(
+      "connections_v1",
+      10 * 60 * 1000
+    );
+    if (cached && !silent) {
+      setRequests(cached.requests || []);
+      setMatches(cached.matches || []);
+      setLoading(false);
+    } else if (!silent) {
+      setLoading(true);
+    }
     try {
       const res = await fetch("/api/connections");
       const data = await res.json();
       if (data.success) {
-        setRequests(data.requests || []);
-        setMatches(data.matches || []);
-        if (!silent && (data.requests || []).length === 0 && (data.matches || []).length > 0) {
+        const reqs = data.requests || [];
+        const mts = data.matches || [];
+        setRequests(reqs);
+        setMatches(mts);
+        setCached("connections_v1", { requests: reqs, matches: mts });
+        if (!silent && !cached && reqs.length === 0 && mts.length > 0) {
           setTab("matches");
         }
       }
     } finally {
-      if (!silent) setLoading(false);
+      setLoading(false);
     }
   };
 

@@ -52,7 +52,8 @@ function ConfessionsInner() {
   const [sort, setSort] = useState<"latest" | "top">(
     searchParams.get("sort") === "top" ? "top" : "latest"
   );
-  const [college, setCollege] = useState(searchParams.get("college") ?? "");
+  const [college, setCollege] = useState<string>(searchParams.get("college") ?? "");
+  const [filterReady, setFilterReady] = useState<boolean>(() => searchParams.has("college"));
   const [page, setPage] = useState(Math.max(1, Number(searchParams.get("page") || 1)));
 
   const [items, setItems] = useState<ConfessionItem[]>([]);
@@ -157,6 +158,9 @@ function ConfessionsInner() {
             });
           }
           if (data.college !== undefined && col === "" && data.college !== "") {
+            try {
+              localStorage.setItem("ks_conf_college", data.college);
+            } catch {}
             setCollege(data.college);
           }
         }
@@ -169,8 +173,19 @@ function ConfessionsInner() {
   );
 
   useEffect(() => {
+    if (!searchParams.has("college")) {
+      try {
+        const saved = localStorage.getItem("ks_conf_college");
+        if (saved) setCollege(saved);
+      } catch {}
+    }
+    setFilterReady(true);
+  }, [searchParams]);
+
+  useEffect(() => {
+    if (!filterReady) return;
     void loadConfessions(sort, college, page, page > 1);
-  }, [sort, college, page, loadConfessions]);
+  }, [filterReady, sort, college, page, loadConfessions]);
 
   useEffect(() => {
     if (!hasNext || loading || loadingMore) return;
@@ -204,6 +219,9 @@ function ConfessionsInner() {
   }, [user?.profile?.campus, campus]);
 
   const updateQuery = (nextSort: "latest" | "top", nextCollege: string, nextPage: number) => {
+    try {
+      localStorage.setItem("ks_conf_college", nextCollege);
+    } catch {}
     setSort(nextSort);
     setCollege(nextCollege);
     setPage(nextPage);
@@ -376,19 +394,14 @@ function ConfessionsInner() {
       onSubmit={handleCreateSubmit}
       className="rounded-[20px] border border-[rgba(19,21,18,0.1)] bg-white p-4 sm:p-5"
     >
-      <div className="mb-3 flex items-center justify-between">
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#e8f0d6] text-[#131512]">
-            <FilledIcon name="theater_comedy" size={22} />
-          </div>
-          <div>
-            <h2 className="text-base font-extrabold text-[#131512]">
-              Drop a Confession
-            </h2>
-            <p className="text-xs font-medium text-[#555d4e]">
-              Genuine crushes, secrets &amp; campus stories only
-            </p>
-          </div>
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <div>
+          <h2 className="text-base font-extrabold text-[#131512]">
+            Drop a Confession
+          </h2>
+          <p className="text-xs font-medium text-[#555d4e]">
+            Genuine crushes, secrets &amp; campus stories only
+          </p>
         </div>
         {authenticated && (
           <button

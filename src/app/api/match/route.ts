@@ -37,14 +37,21 @@ export async function GET() {
 
   const prof = user.profile;
   const missing = getProfileMissingFields(prof, user.galleryCount);
-  const { remaining, limit } = await getDailyMatchRemaining(user.id, prof.gender);
+  const roundSize = getQuizRoundSize(prof.gender);
 
-  const pendingReceived = await db
-    .select({ id: homeMatchRequest.id })
-    .from(homeMatchRequest)
-    .where(
-      and(eq(homeMatchRequest.receiverId, user.id), eq(homeMatchRequest.status, "pending"))
-    );
+  const [{ remaining, limit }, pendingReceived, allUserAnswers] = await Promise.all([
+    getDailyMatchRemaining(user.id, prof.gender),
+    db
+      .select({ id: homeMatchRequest.id })
+      .from(homeMatchRequest)
+      .where(
+        and(eq(homeMatchRequest.receiverId, user.id), eq(homeMatchRequest.status, "pending"))
+      ),
+    db
+      .select()
+      .from(homeUserAnswer)
+      .where(eq(homeUserAnswer.userId, user.id)),
+  ]);
 
   if (!prof.isDiscoverable) {
     return NextResponse.json({
@@ -68,11 +75,6 @@ export async function GET() {
     });
   }
 
-  const roundSize = getQuizRoundSize(prof.gender);
-  const allUserAnswers = await db
-    .select()
-    .from(homeUserAnswer)
-    .where(eq(homeUserAnswer.userId, user.id));
   const currentRound = Math.floor(allUserAnswers.length / roundSize);
   const roundsShown = user.session.roundsShown ?? 0;
 
@@ -84,10 +86,9 @@ export async function GET() {
     });
   }
 
-  const quizQuestions = await getUnansweredQuizQuestions(user.id, roundSize);
-
-  // Build candidate list
-  const [blockedRows, sentReqs, recvReqs, allProfiles, allUsers] = await Promise.all([
+  // Build candidate list + quiz questions in parallel
+  const [quizQuestions, blockedRows, sentReqs, recvReqs, allProfiles] = await Promise.all([
+    getUnansweredQuizQuestions(user.id, roundSize),
     db
       .select()
       .from(homeBlockedUser)
@@ -95,7 +96,6 @@ export async function GET() {
     db.select().from(homeMatchRequest).where(eq(homeMatchRequest.senderId, user.id)),
     db.select().from(homeMatchRequest).where(eq(homeMatchRequest.receiverId, user.id)),
     db.select().from(homeProfile).where(eq(homeProfile.isDiscoverable, true)),
-    db.select().from(authUser),
   ]);
 
   const excludedIds = new Set<number>([user.id]);
@@ -123,9 +123,15 @@ export async function GET() {
   });
 
   const candIds = eligible.map((c) => c.userId);
-  const candAnswersRows = candIds.length
-    ? await db.select().from(homeUserAnswer).where(inArray(homeUserAnswer.userId, candIds))
-    : [];
+  const [candAnswersRows, candUsers] = candIds.length
+    ? await Promise.all([
+        db.select().from(homeUserAnswer).where(inArray(homeUserAnswer.userId, candIds)),
+        db
+          .select({ id: authUser.id, email: authUser.email })
+          .from(authUser)
+          .where(inArray(authUser.id, candIds)),
+      ])
+    : [[], []];
 
   const candAnsByUser = new Map<number, Map<number, number>>();
   for (const a of candAnswersRows) {
@@ -133,7 +139,7 @@ export async function GET() {
     candAnsByUser.get(a.userId)!.set(a.questionId, a.optionId);
   }
   const userAnsMap = new Map(allUserAnswers.map((a) => [a.questionId, a.optionId]));
-  const userEmailMap = new Map(allUsers.map((u) => [u.id, u.email]));
+  const userEmailMap = new Map(candUsers.map((u) => [u.id, u.email]));
 
   const scored = eligible.map((c) => {
     const cMap = candAnsByUser.get(c.userId) || new Map();

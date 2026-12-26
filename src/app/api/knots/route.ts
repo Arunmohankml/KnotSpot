@@ -55,7 +55,7 @@ export async function GET(req: NextRequest) {
   const validOrgs = new Set(Object.keys(getOrgGroups()));
   colleges = colleges.filter((c) => validOrgs.has(c));
 
-  if (user) {
+  if (user && (!sort || hasFiltersParam || sort !== "newest")) {
     const [pref] = await db
       .select()
       .from(homeKnotPreference)
@@ -142,25 +142,34 @@ export async function GET(req: NextRequest) {
 
   const offset = (page - 1) * perPage;
   const isHot = sort === "hot";
-  const listSql = `
-    SELECT
-      p.*,
-      COALESCE(v.cnt, 0)::int AS upvote_count,
-      COALESCE(c.cnt, 0)::int AS comment_count
-      ${isHot ? ", COALESCE(rv.cnt, 0)::int AS recent_vote_count, COALESCE(rc.cnt, 0)::int AS recent_comment_count" : ""}
-    FROM home_knotpost p
-    LEFT JOIN (SELECT post_id, COUNT(*) AS cnt FROM home_knotvote GROUP BY post_id) v ON v.post_id = p.id
-    LEFT JOIN (SELECT post_id, COUNT(*) AS cnt FROM home_knotcomment WHERE is_deleted = false GROUP BY post_id) c ON c.post_id = p.id
-    ${
-      isHot
-        ? `LEFT JOIN (SELECT post_id, COUNT(*) AS cnt FROM home_knotvote WHERE created_at >= NOW() - INTERVAL '7 days' GROUP BY post_id) rv ON rv.post_id = p.id
-           LEFT JOIN (SELECT post_id, COUNT(*) AS cnt FROM home_knotcomment WHERE is_deleted = false AND created_at >= NOW() - INTERVAL '7 days' GROUP BY post_id) rc ON rc.post_id = p.id`
-        : ""
-    }
-    ${whereSql}
-    ORDER BY ${orderSql}
-    LIMIT $${idx} OFFSET $${idx + 1}
-  `;
+  const needsFullAgg = sort === "hot" || sort === "top";
+  const listSql = needsFullAgg
+    ? `
+      SELECT
+        p.*,
+        COALESCE(v.cnt, 0)::int AS upvote_count,
+        COALESCE(c.cnt, 0)::int AS comment_count
+        ${isHot ? ", COALESCE(rv.cnt, 0)::int AS recent_vote_count, COALESCE(rc.cnt, 0)::int AS recent_comment_count" : ""}
+      FROM home_knotpost p
+      LEFT JOIN (SELECT post_id, COUNT(*) AS cnt FROM home_knotvote GROUP BY post_id) v ON v.post_id = p.id
+      LEFT JOIN (SELECT post_id, COUNT(*) AS cnt FROM home_knotcomment WHERE is_deleted = false GROUP BY post_id) c ON c.post_id = p.id
+      ${
+        isHot
+          ? `LEFT JOIN (SELECT post_id, COUNT(*) AS cnt FROM home_knotvote WHERE created_at >= NOW() - INTERVAL '7 days' GROUP BY post_id) rv ON rv.post_id = p.id
+             LEFT JOIN (SELECT post_id, COUNT(*) AS cnt FROM home_knotcomment WHERE is_deleted = false AND created_at >= NOW() - INTERVAL '7 days' GROUP BY post_id) rc ON rc.post_id = p.id`
+          : ""
+      }
+      ${whereSql}
+      ORDER BY ${orderSql}
+      LIMIT $${idx} OFFSET $${idx + 1}
+    `
+    : `
+      SELECT p.*
+      FROM home_knotpost p
+      ${whereSql}
+      ORDER BY ${orderSql}
+      LIMIT $${idx} OFFSET $${idx + 1}
+    `;
 
   const [countRes, rowsRes] = await Promise.all([
     pool.query(
@@ -176,7 +185,7 @@ export async function GET(req: NextRequest) {
   const userIds = Array.from(new Set(posts.map((p) => Number(p.user_id))));
   const postIds = posts.map((p) => Number(p.id));
 
-  const [users, profiles, userVotes] = await Promise.all([
+  const [users, profiles, userVotes, voteCountsRes, commentCountsRes] = await Promise.all([
     userIds.length
       ? db
           .select({ id: authUser.id, email: authUser.email })
@@ -199,11 +208,35 @@ export async function GET(req: NextRequest) {
           .from(homeKnotVote)
           .where(and(eq(homeKnotVote.userId, user.id), inArray(homeKnotVote.postId, postIds)))
       : [],
+    !needsFullAgg && postIds.length
+      ? pool.query(
+          `SELECT post_id, COUNT(*)::int AS cnt FROM home_knotvote WHERE post_id = ANY($1::int[]) GROUP BY post_id`,
+          [postIds]
+        )
+      : Promise.resolve({ rows: [] }),
+    !needsFullAgg && postIds.length
+      ? pool.query(
+          `SELECT post_id, COUNT(*)::int AS cnt FROM home_knotcomment WHERE is_deleted = false AND post_id = ANY($1::int[]) GROUP BY post_id`,
+          [postIds]
+        )
+      : Promise.resolve({ rows: [] }),
   ]);
 
   const uMap = new Map(users.map((u) => [u.id, u]));
   const pMap = new Map(profiles.map((p) => [p.userId, p]));
   const votedSet = new Set(userVotes.map((v) => v.postId));
+  const voteCountMap = new Map<number, number>(
+    (voteCountsRes.rows as Array<{ post_id: number; cnt: number }>).map((r) => [
+      Number(r.post_id),
+      Number(r.cnt),
+    ])
+  );
+  const commentCountMap = new Map<number, number>(
+    (commentCountsRes.rows as Array<{ post_id: number; cnt: number }>).map((r) => [
+      Number(r.post_id),
+      Number(r.cnt),
+    ])
+  );
 
   const hydrated = posts.map((p) => {
     const uid = Number(p.user_id);
@@ -218,8 +251,9 @@ export async function GET(req: NextRequest) {
       : getProfilePicThumbUrl(prof?.profilePic, displayName);
     const createdAt = new Date(p.created_at);
     const updatedAt = new Date(p.updated_at);
+    const pid = Number(p.id);
     return {
-      id: Number(p.id),
+      id: pid,
       slug: slugifyKnotTitle(p.title),
       title: p.title,
       content: p.content,
@@ -236,9 +270,9 @@ export async function GET(req: NextRequest) {
       author_email: user?.isModerator ? usr?.email || "" : undefined,
       display_name: displayName,
       display_pic: displayPic,
-      upvote_count: Number(p.upvote_count || 0),
-      comment_count: Number(p.comment_count || 0),
-      is_voted: votedSet.has(Number(p.id)),
+      upvote_count: needsFullAgg ? Number(p.upvote_count || 0) : voteCountMap.get(pid) || 0,
+      comment_count: needsFullAgg ? Number(p.comment_count || 0) : commentCountMap.get(pid) || 0,
+      is_voted: votedSet.has(pid),
       solved_comment_id: p.solved_comment_id ? Number(p.solved_comment_id) : null,
       can_edit: Boolean(user && (uid === user.id || user.isModerator)),
     };

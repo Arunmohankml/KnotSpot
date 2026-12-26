@@ -15,12 +15,14 @@ function createPool(): Pool {
     connectionString.includes("localhost") ||
     connectionString.includes("127.0.0.1");
 
+  const isServerless = Boolean(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME);
+
   return new Pool({
     connectionString,
-    max: 2,
-    idleTimeoutMillis: 1000,
+    max: isServerless ? 5 : 10,
+    idleTimeoutMillis: isServerless ? 20000 : 60000,
     connectionTimeoutMillis: 10000,
-    allowExitOnIdle: true,
+    allowExitOnIdle: isServerless,
     ssl: isLocal ? undefined : { rejectUnauthorized: false },
   });
 }

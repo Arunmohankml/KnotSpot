@@ -6,6 +6,25 @@ import { useRouter } from "next/navigation";
 import { useApp } from "@/components/providers/AppProvider";
 import { FilledIcon } from "@/components/ui/FilledIcon";
 import { AppFooter } from "@/components/ui/AppFooter";
+import { getCached, setCached } from "@/lib/swr-cache";
+
+interface LandingPulsePayload {
+  total_students: number;
+  confessions: Array<{
+    id: number;
+    content: string;
+    campusDisplay: string;
+    likesCount: number;
+  }>;
+  knots: Array<{
+    id: number;
+    slug: string;
+    title: string;
+    campusDisplay: string;
+    upvoteCount: number;
+    commentCount: number;
+  }>;
+}
 
 const SEO_FEATURES = [
   {
@@ -86,6 +105,21 @@ export default function LoginPage() {
   const router = useRouter();
   const { authenticated, basicComplete, config, refreshMe, showAlert } = useApp();
   const [signingIn, setSigningIn] = useState(false);
+  const [pulse, setPulse] = useState<LandingPulsePayload | null>(null);
+
+  useEffect(() => {
+    const cached = getCached<LandingPulsePayload>("landing_pulse_v1", 10 * 60 * 1000);
+    if (cached) setPulse(cached);
+    fetch("/api/landing-pulse")
+      .then((r) => r.json())
+      .then((d) => {
+        if (d?.success) {
+          setPulse(d);
+          setCached("landing_pulse_v1", d);
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     if (authenticated) {
@@ -237,15 +271,23 @@ export default function LoginPage() {
         {/* Left: Hero & Features */}
         <div className="space-y-5">
           <div className="rounded-[22px] bg-gradient-to-br from-[#122616] via-[#18331c] to-[#0f1f12] border border-[#2a4d2f]/40 p-5 sm:p-7">
-            <div className="flex items-center gap-3 mb-4">
-              <img
-                src="/static/logo.png"
-                alt="KnotSpot"
-                className="w-10 h-10 rounded-[12px] object-contain shrink-0"
-              />
-              <span className="text-[16px] font-extrabold tracking-tight text-[#e8f0d6]">
-                KnotSpot
-              </span>
+            <div className="flex items-center justify-between gap-3 mb-4">
+              <div className="flex items-center gap-3">
+                <img
+                  src="/static/logo.png"
+                  alt="KnotSpot"
+                  className="w-10 h-10 rounded-[12px] object-contain shrink-0"
+                />
+                <span className="text-[16px] font-extrabold tracking-tight text-[#e8f0d6]">
+                  KnotSpot
+                </span>
+              </div>
+              {pulse?.total_students ? (
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 border border-white/15 px-3 py-1 text-[11px] font-extrabold text-[#c5eb52]">
+                  <span className="h-2 w-2 rounded-full bg-[#c5eb52]" />
+                  {pulse.total_students.toLocaleString()}+ students
+                </span>
+              ) : null}
             </div>
             <h1 className="text-[28px] lg:text-[38px] font-extrabold tracking-[-0.03em] text-[#e8f0d6] leading-tight">
               meet outside the algorithm.
@@ -269,6 +311,55 @@ export default function LoginPage() {
             {signInCard}
             {quickPublicEntries}
           </div>
+
+          {/* Live Pulse Preview */}
+          {pulse && (pulse.confessions.length > 0 || pulse.knots.length > 0) && (
+            <div className="rounded-[20px] border border-[rgba(19,21,18,0.1)] bg-white p-4 sm:p-5 space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#466109]">
+                  <span className="h-2 w-2 rounded-full bg-[#466109]" />
+                  Live on Campus Right Now
+                </span>
+                <Link
+                  href="/campuses"
+                  className="text-xs font-extrabold text-[#131512] no-underline hover:underline"
+                >
+                  All Campuses →
+                </Link>
+              </div>
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                {pulse.confessions[0] && (
+                  <Link
+                    href={`/confessions/${pulse.confessions[0].id}`}
+                    className="rounded-2xl border border-[rgba(19,21,18,0.08)] bg-[#f7f9f2] p-3.5 no-underline hover:border-[#131512]/25 transition"
+                  >
+                    <span className="text-[10.5px] font-extrabold uppercase tracking-wider text-[#466109]">
+                      Confession • {pulse.confessions[0].campusDisplay}
+                    </span>
+                    <p className="mt-1 text-[12.5px] font-medium text-[#131512] line-clamp-3 leading-relaxed">
+                      &ldquo;{pulse.confessions[0].content}&rdquo;
+                    </p>
+                  </Link>
+                )}
+                {pulse.knots[0] && (
+                  <Link
+                    href={`/knots/${pulse.knots[0].id}/${pulse.knots[0].slug}`}
+                    className="rounded-2xl border border-[rgba(19,21,18,0.08)] bg-[#f7f9f2] p-3.5 no-underline hover:border-[#131512]/25 transition"
+                  >
+                    <span className="text-[10.5px] font-extrabold uppercase tracking-wider text-[#466109]">
+                      Knots • {pulse.knots[0].campusDisplay}
+                    </span>
+                    <p className="mt-1 text-[13px] font-extrabold text-[#131512] line-clamp-2 leading-snug">
+                      {pulse.knots[0].title}
+                    </p>
+                    <p className="mt-1 text-[11px] font-bold text-[#555d4e]">
+                      ★ {pulse.knots[0].upvoteCount} • 💬 {pulse.knots[0].commentCount} replies
+                    </p>
+                  </Link>
+                )}
+              </div>
+            </div>
+          )}
 
           <p className="text-[15px] text-[#2b2e29] leading-relaxed font-medium">
             Meet students, share anonymous confessions, discuss campus life on

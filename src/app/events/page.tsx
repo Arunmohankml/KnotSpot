@@ -11,6 +11,7 @@ import { CustomSelect } from "@/components/ui/CustomSelect";
 import { AppFooter } from "@/components/ui/AppFooter";
 import { EventFormModal, type EditableEvent } from "@/components/events/EventFormModal";
 import { CAMPUS_CHOICES } from "@/lib/campus-config";
+import { getCached, setCached } from "@/lib/swr-cache";
 
 interface EventItem extends EditableEvent {
   slug: string;
@@ -46,17 +47,34 @@ export default function EventsPage() {
 
   const loadEvents = useCallback(async (silent = false) => {
     const append = page > 1 && !silent;
-    if (append) setLoadingMore(true);
-    else if (!silent) setLoading(true);
-    try {
-      const qs = new URLSearchParams();
-      if (q.trim()) qs.set("q", q.trim());
-      if (campus) qs.set("campus", campus);
-      if (month) qs.set("month", month);
-      if (fee) qs.set("fee", fee);
-      qs.set("sort", sort);
-      qs.set("page", String(page));
+    const qs = new URLSearchParams();
+    if (q.trim()) qs.set("q", q.trim());
+    if (campus) qs.set("campus", campus);
+    if (month) qs.set("month", month);
+    if (fee) qs.set("fee", fee);
+    qs.set("sort", sort);
+    qs.set("page", String(page));
 
+    const cacheKey = `events_${qs.toString()}`;
+    const cached = !append && page === 1
+      ? getCached<{ events: EventItem[]; my_events: EventItem[]; total_pages: number }>(
+          cacheKey,
+          15 * 60 * 1000
+        )
+      : null;
+
+    if (cached && !silent) {
+      setEvents(cached.events);
+      setMyPending(cached.my_events);
+      setTotalPages(cached.total_pages);
+      setLoading(false);
+    } else if (append) {
+      setLoadingMore(true);
+    } else if (!silent) {
+      setLoading(true);
+    }
+
+    try {
       const res = await fetch(`/api/events/list?${qs.toString()}`, { cache: "no-store" });
       const data = await res.json();
       if (data.success) {
@@ -66,8 +84,13 @@ export default function EventsPage() {
           const seen = new Set(prev.map((x) => x.id));
           return [...prev, ...incoming.filter((x) => !seen.has(x.id))];
         });
-        setMyPending(data.my_events || []);
-        setTotalPages(data.total_pages || 1);
+        const myEv = data.my_events || [];
+        const tp = data.total_pages || 1;
+        setMyPending(myEv);
+        setTotalPages(tp);
+        if (!append && page === 1) {
+          setCached(cacheKey, { events: incoming, my_events: myEv, total_pages: tp });
+        }
       }
     } finally {
       if (!silent) setLoading(false);

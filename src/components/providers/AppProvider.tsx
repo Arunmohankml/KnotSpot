@@ -11,6 +11,13 @@ import React, {
 import { usePathname, useRouter } from "next/navigation";
 import Pusher from "pusher-js";
 import { FilledIcon } from "@/components/ui/FilledIcon";
+import {
+  clearAllCached,
+  ensureCacheUserScope,
+  getCached,
+  getCacheTimestamp,
+  setCached,
+} from "@/lib/swr-cache";
 
 export interface MeUser {
   id: number;
@@ -252,12 +259,19 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setTimeout(() => setShowSparkReward(false), 2600);
   }, []);
 
-  const refreshMe = useCallback(async () => {
-    try {
-      const res = await fetch("/api/me", { credentials: "include" });
-      const data = await res.json();
+  const applyMePayload = useCallback(
+    (data: {
+      authenticated?: boolean;
+      user?: MeUser | null;
+      config?: RuntimeConfig | null;
+      basic_complete?: boolean;
+      skipped_verification?: boolean;
+      is_banned?: boolean;
+      unread_count?: number;
+    }) => {
       setConfig(data.config || null);
       if (data.authenticated && data.user) {
+        ensureCacheUserScope(data.user.id);
         setUser(data.user);
         setAuthenticated(true);
         setBasicComplete(Boolean(data.basic_complete));
@@ -271,17 +285,119 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setIsBanned(false);
         setUnreadCount(0);
       }
+    },
+    []
+  );
+
+  const refreshMe = useCallback(async () => {
+    try {
+      const res = await fetch("/api/me", { credentials: "include" });
+      const data = await res.json();
+      if (!data.authenticated) {
+        clearAllCached();
+      } else {
+        setCached("me_v1", data);
+      }
+      applyMePayload(data);
     } catch {
       // ignore transient error
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [applyMePayload]);
+
+  const prefetchedForUserRef = useRef<number | null>(null);
+
+  // Idle background prefetch of core navigation tabs & API payloads for instant 0ms tab switches
+  useEffect(() => {
+    if (!authenticated || !basicComplete || !user?.id) return;
+    if (prefetchedForUserRef.current === user.id) return;
+    prefetchedForUserRef.current = user.id;
+
+    const timer = setTimeout(() => {
+      const routes = ["/chats", "/confessions", "/knots", "/match", "/roomfinder"];
+      for (const r of routes) {
+        try {
+          router.prefetch(r);
+        } catch {}
+      }
+
+      const staleOrMissing = (key: string, maxAgeMs = 90 * 1000) => {
+        const ts = getCacheTimestamp(key);
+        return !ts || Date.now() - ts > maxAgeMs;
+      };
+
+      if (staleOrMissing("chats_p0")) {
+        fetch("/api/chats?limit=10&offset=0")
+          .then((r) => r.json())
+          .then((d) => {
+            if (d?.success) {
+              setCached("chats_p0", {
+                chats: d.chats || [],
+                total: d.total ?? (d.chats?.length || 0),
+                has_more: Boolean(d.has_more),
+              });
+            }
+          })
+          .catch(() => {});
+      }
+
+      let savedCollege = "";
+      try {
+        savedCollege = localStorage.getItem("ks_conf_college") || "";
+      } catch {}
+      const confKey = `conf_latest_${savedCollege}_p1`;
+      if (staleOrMissing(confKey)) {
+        const qs = new URLSearchParams({ sort: "latest", college: savedCollege, page: "1" });
+        fetch(`/api/confessions?${qs.toString()}`)
+          .then((r) => r.json())
+          .then((d) => {
+            if (d?.success) {
+              setCached(confKey, {
+                items: d.confessions || [],
+                total_pages: d.total_pages || 1,
+                has_next: Boolean(d.has_next),
+              });
+            }
+          })
+          .catch(() => {});
+      }
+
+      if (staleOrMissing("knots_feed_p1")) {
+        fetch("/api/knots?sort=newest&page=1")
+          .then((r) => r.json())
+          .then((d) => {
+            if (d?.success) {
+              setCached("knots_feed_p1", {
+                posts: d.posts || [],
+                total_pages: d.total_pages || 1,
+              });
+            }
+          })
+          .catch(() => {});
+      }
+    }, 900);
+
+    return () => clearTimeout(timer);
+  }, [authenticated, basicComplete, user?.id, router]);
 
   useEffect(() => {
     getFingerprint();
+    const cachedMe = getCached<{
+      authenticated?: boolean;
+      user?: MeUser | null;
+      config?: RuntimeConfig | null;
+      basic_complete?: boolean;
+      skipped_verification?: boolean;
+      is_banned?: boolean;
+      unread_count?: number;
+    }>("me_v1", 24 * 60 * 60 * 1000);
+    if (cachedMe?.authenticated && cachedMe.user) {
+      applyMePayload(cachedMe);
+      setLoading(false);
+    }
     refreshMe();
-  }, [refreshMe]);
+  }, [applyMePayload, refreshMe]);
 
   // Register Service Worker & PWA install handling
   useEffect(() => {

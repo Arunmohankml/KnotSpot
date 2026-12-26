@@ -9,7 +9,7 @@ import {
   homeRoomListing,
   homeSavedRoomListing,
 } from "@/lib/db/schema";
-import { and, asc, desc, eq, gte, ilike, inArray, lte, or } from "drizzle-orm";
+import { and, asc, desc, eq, gte, ilike, inArray, lte, notInArray, or, sql } from "drizzle-orm";
 import { formatCampusDisplay } from "@/lib/campus-config";
 
 export async function GET(req: NextRequest) {
@@ -44,42 +44,52 @@ export async function GET(req: NextRequest) {
     );
   }
 
-  const blockedIds = new Set<number>();
-  let savedSet = new Set<number>();
-  const [blocked, saved, rows] = await Promise.all([
-    user
-      ? db
+  const [blocked, saved] = user
+    ? await Promise.all([
+        db
           .select({ blockerId: homeBlockedUser.blockerId, blockedId: homeBlockedUser.blockedId })
           .from(homeBlockedUser)
-          .where(or(eq(homeBlockedUser.blockerId, user.id), eq(homeBlockedUser.blockedId, user.id)))
-      : Promise.resolve([]),
-    user
-      ? db
+          .where(or(eq(homeBlockedUser.blockerId, user.id), eq(homeBlockedUser.blockedId, user.id))),
+        db
           .select({ listingId: homeSavedRoomListing.listingId })
           .from(homeSavedRoomListing)
-          .where(eq(homeSavedRoomListing.userId, user.id))
-      : Promise.resolve([]),
+          .where(eq(homeSavedRoomListing.userId, user.id)),
+      ])
+    : [[], []];
+
+  const blockedIds = new Set<number>();
+  for (const b of blocked) {
+    if (user) blockedIds.add(b.blockerId === user.id ? b.blockedId : b.blockerId);
+  }
+  const savedSet = new Set(saved.map((s) => s.listingId));
+
+  if (savedOnly && savedSet.size === 0) {
+    return NextResponse.json({ success: true, has_next: false, page, listings: [] });
+  }
+
+  if (blockedIds.size > 0) {
+    conditions.push(notInArray(homeRoomListing.userId, Array.from(blockedIds)));
+  }
+  if (savedOnly) {
+    conditions.push(inArray(homeRoomListing.id, Array.from(savedSet)));
+  }
+
+  const offset = (page - 1) * perPage;
+  const [countRows, paged] = await Promise.all([
+    db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(homeRoomListing)
+      .where(and(...conditions)),
     db
       .select()
       .from(homeRoomListing)
       .where(and(...conditions))
-      .orderBy(desc(homeRoomListing.createdAt)),
+      .orderBy(desc(homeRoomListing.createdAt))
+      .limit(perPage)
+      .offset(offset),
   ]);
-  for (const b of blocked) {
-    if (user) blockedIds.add(b.blockerId === user.id ? b.blockedId : b.blockerId);
-  }
-  savedSet = new Set(saved.map((s) => s.listingId));
-
-  const filtered = rows.filter((r) => {
-    if (blockedIds.has(r.userId)) return false;
-    if (savedOnly && !savedSet.has(r.id)) return false;
-    return true;
-  });
-
-  const total = filtered.length;
-  const start = (page - 1) * perPage;
-  const paged = filtered.slice(start, start + perPage);
-  const hasNext = start + perPage < total;
+  const total = countRows[0]?.count ?? 0;
+  const hasNext = offset + paged.length < total;
 
   const lIds = paged.map((l) => l.id);
   const uIds = Array.from(new Set(paged.map((l) => l.userId)));

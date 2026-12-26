@@ -88,12 +88,21 @@ export default function HomePage() {
     triggerDailySparkReward,
   } = useApp();
 
-  const [homeData, setHomeData] = useState<Partial<HomePayload> | null>(() =>
-    getCached<Partial<HomePayload>>("home_v1", 10 * 60 * 1000)
-  );
+  const [homeData, setHomeData] = useState<Partial<HomePayload> | null>(null);
   const [spotIdx, setSpotIdx] = useState(0);
   const [spotModalOpen, setSpotModalOpen] = useState(false);
   const [countdownText, setCountdownText] = useState("");
+
+  useEffect(() => {
+    const cached = getCached<Partial<HomePayload>>("home_v1", 30 * 60 * 1000);
+    if (cached) {
+      setHomeData((prev) => prev || cached);
+    }
+  }, []);
+
+  const userId = user?.id;
+  const isFaceVerified = Boolean(user?.profile?.is_face_verified);
+  const hasProfile = Boolean(user?.profile);
 
   useEffect(() => {
     if (loading || !authenticated) return;
@@ -101,7 +110,7 @@ export default function HomePage() {
       router.replace("/complete-profile");
       return;
     }
-    if (user?.profile && !user.profile.is_face_verified && !skippedVerification) {
+    if (hasProfile && !isFaceVerified && !skippedVerification) {
       router.replace("/verify");
       return;
     }
@@ -145,7 +154,9 @@ export default function HomePage() {
     authenticated,
     basicComplete,
     skippedVerification,
-    user?.profile,
+    userId,
+    hasProfile,
+    isFaceVerified,
     router,
     triggerDailySparkReward,
   ]);

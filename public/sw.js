@@ -1,15 +1,13 @@
-const CACHE = 'knotspot-v1';
-const STATIC_CACHE = 'knotspot-static-v1';
-const IMAGE_CACHE = 'knotspot-images-v1';
+const CACHE = 'knotspot-v2';
+const STATIC_CACHE = 'knotspot-static-v2';
+const IMAGE_CACHE = 'knotspot-images-v2';
 
 const PRECACHE_URLS = [
-  '/',
-  '/login/',
   '/manifest.json',
   '/static/favicon.png',
 ];
 
-// ── Install – precache app shell ──
+// ── Install – precache app shell & activate immediately ──
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE).then((cache) => {
@@ -18,12 +16,13 @@ self.addEventListener('install', (event) => {
   );
 });
 
-// ── Activate – clean old caches ──
+// ── Activate – clean old caches (including v1 stale dev chunks) ──
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) => {
       return Promise.all(
-        keys.filter((k) => k !== CACHE && k !== STATIC_CACHE && k !== IMAGE_CACHE)
+        keys
+          .filter((k) => k !== CACHE && k !== STATIC_CACHE && k !== IMAGE_CACHE)
           .map((k) => caches.delete(k))
       );
     }).then(() => self.clients.claim())
@@ -35,11 +34,15 @@ self.addEventListener('fetch', (event) => {
   const { request } = event;
   const url = new URL(request.url);
 
-  // skip non-GET
+  // Skip non-GET, extensions, and ALL API requests (SWR/localStorage handles API caching)
   if (request.method !== 'GET') return;
-
-  // Chrome extension requests
   if (url.protocol === 'chrome-extension:') return;
+  if (url.pathname.startsWith('/api/')) return;
+
+  const isLocalhost = url.hostname === 'localhost' || url.hostname === '127.0.0.1';
+
+  // Never cache dev bundles on localhost so hot reloads & code updates always take effect
+  if (isLocalhost && url.pathname.startsWith('/_next/')) return;
 
   // Images – cache first
   if (request.destination === 'image') {
@@ -47,11 +50,13 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Static assets – cache first
+  // Immutable Next.js production static assets – cache first
   if (
-    request.destination === 'script' ||
-    request.destination === 'style' ||
-    request.destination === 'font'
+    !isLocalhost &&
+    url.pathname.startsWith('/_next/static/') &&
+    (request.destination === 'script' ||
+      request.destination === 'style' ||
+      request.destination === 'font')
   ) {
     event.respondWith(cacheFirst(request, STATIC_CACHE));
     return;
@@ -62,11 +67,6 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(networkFirst(request));
     return;
   }
-
-  // Everything else – network with cache fallback
-  event.respondWith(
-    fetch(request).catch(() => caches.match(request))
-  );
 });
 
 async function cacheFirst(request, cacheName) {
@@ -95,7 +95,7 @@ async function networkFirst(request) {
   } catch {
     const cached = await caches.match(request);
     if (cached) return cached;
-    return caches.match('/login/');
+    return caches.match('/login');
   }
 }
 
@@ -104,8 +104,8 @@ self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   const url = event.notification.data?.url || '/';
   event.waitUntil(
-    clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
-      for (const c of clients) {
+    clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientsList) => {
+      for (const c of clientsList) {
         if (c.url === url && 'focus' in c) return c.focus();
       }
       if (clients.openWindow) return clients.openWindow(url);

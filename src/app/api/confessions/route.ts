@@ -29,7 +29,9 @@ export async function GET(req: NextRequest) {
 
   let college = params.get("college") ?? "";
   if (params.has("college") && user) {
-    await updateSessionPayload({ confessionsFilter: college });
+    if (college !== (user.session.confessionsFilter ?? "")) {
+      await updateSessionPayload({ confessionsFilter: college });
+    }
   } else if (!params.has("college") && user?.session.confessionsFilter) {
     college = user.session.confessionsFilter;
   }

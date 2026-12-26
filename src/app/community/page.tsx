@@ -7,6 +7,7 @@ import { AppShell } from "@/components/layout/AppShell";
 import { MobilePageHeader } from "@/components/layout/MobilePageHeader";
 import { FilledIcon } from "@/components/ui/FilledIcon";
 import { useApp } from "@/components/providers/AppProvider";
+import { getCached, setCached } from "@/lib/swr-cache";
 
 interface CommunityItem {
   id: number;
@@ -36,11 +37,24 @@ export default function CommunityListPage() {
   const [joiningSlug, setJoiningSlug] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    setLoading(true);
+    const cached = getCached<{ communities: CommunityItem[] }>("comms_list", 15 * 60 * 1000);
+    if (cached) {
+      setCommunities(cached.communities || []);
+      setLoading(false);
+    } else {
+      setLoading(true);
+    }
     try {
       const res = await fetch("/api/communities/list");
       const data = await res.json();
-      if (data.success) setCommunities(data.communities || []);
+      if (data.success) {
+        const list = data.communities || [];
+        setCommunities(list);
+        setCached("comms_list", {
+          communities: list,
+          total_unread: data.total_unread || 0,
+        });
+      }
     } finally {
       setLoading(false);
     }

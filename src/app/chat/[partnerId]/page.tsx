@@ -6,6 +6,7 @@ import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useApp } from "@/components/providers/AppProvider";
 import { FilledIcon } from "@/components/ui/FilledIcon";
 import { USER_REPORT_REASONS } from "@/lib/campus-config";
+import { getCached, setCached } from "@/lib/swr-cache";
 
 interface ChatMessage {
   id: number;
@@ -154,6 +155,23 @@ export default function ChatDetailPage() {
   }, []);
 
   const loadChat = useCallback(async () => {
+    const cacheKey = `chat_thread_${partnerId}`;
+    const cached = getCached<{
+      partner: PartnerInfo;
+      messages: ChatMessage[];
+      has_more: boolean;
+      streak: number;
+      sparked_today: boolean;
+    }>(cacheKey, 15 * 60 * 1000);
+    if (cached) {
+      setPartner(cached.partner);
+      setMessages(cached.messages);
+      setHasMore(cached.has_more);
+      setStreak(cached.streak);
+      setSparkedToday(cached.sparked_today);
+      setLoading(false);
+      scrollToBottom();
+    }
     try {
       const res = await fetch(`${chatApiBase}?limit=20`);
       const data = await res.json();
@@ -166,6 +184,13 @@ export default function ChatDetailPage() {
       setHasMore(Boolean(data.has_more));
       setStreak(data.streak || 0);
       setSparkedToday(Boolean(data.sparked_today));
+      setCached(cacheKey, {
+        partner: data.partner,
+        messages: data.messages || [],
+        has_more: Boolean(data.has_more),
+        streak: data.streak || 0,
+        sparked_today: Boolean(data.sparked_today),
+      });
       scrollToBottom();
       setTimeout(() => {
         initialDoneRef.current = true;
@@ -173,7 +198,7 @@ export default function ChatDetailPage() {
     } finally {
       setLoading(false);
     }
-  }, [chatApiBase, isAnonChat, router, scrollToBottom]);
+  }, [chatApiBase, isAnonChat, partnerId, router, scrollToBottom]);
 
   const loadOlderMessages = useCallback(async () => {
     if (!hasMore || loadingOlder || messages.length === 0) return;

@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { AppShell } from "@/components/layout/AppShell";
 import { MobilePageHeader } from "@/components/layout/MobilePageHeader";
 import { useApp } from "@/components/providers/AppProvider";
+import { getCached, setCached } from "@/lib/swr-cache";
 import { FilledIcon } from "@/components/ui/FilledIcon";
 import { SegmentedTabs } from "@/components/ui/SegmentedTabs";
 import { CustomSelect } from "@/components/ui/CustomSelect";
@@ -269,28 +270,49 @@ export default function RoomFinderPage() {
   }, [campus, gender, roomType, furnished, minRent, maxRent]);
 
   const loadData = useCallback(async (silent = false) => {
-    if (!silent) setLoading(true);
-    try {
-      const qs = new URLSearchParams();
-      if (search.trim()) qs.set("search", search.trim());
-      if (campus) qs.set("campus", campus);
-      if (gender) qs.set("gender", gender);
-      if (roomType) qs.set("room_type", roomType);
-      if (minRent) qs.set("min_rent", minRent);
-      if (maxRent) qs.set("max_rent", maxRent);
+    const qs = new URLSearchParams();
+    if (search.trim()) qs.set("search", search.trim());
+    if (campus) qs.set("campus", campus);
+    if (gender) qs.set("gender", gender);
+    if (roomType) qs.set("room_type", roomType);
+    if (minRent) qs.set("min_rent", minRent);
+    if (maxRent) qs.set("max_rent", maxRent);
 
+    if (tab === "rooms") {
+      if (furnished) qs.set("furnished", furnished);
+      if (savedOnly) qs.set("saved_only", "true");
+    } else {
+      if (amenity) qs.set("amenity", amenity);
+      if (motherTongue) qs.set("mother_tongue", motherTongue);
+    }
+
+    const cacheKey = `rf_${tab}_${qs.toString()}`;
+    const cached = getCached<RoomListingItem[] | RoomRequestItem[]>(cacheKey, 15 * 60 * 1000);
+    if (cached && !silent) {
+      if (tab === "rooms") setListings(cached as RoomListingItem[]);
+      else setRequests(cached as RoomRequestItem[]);
+      setLoading(false);
+    } else if (!silent) {
+      setLoading(true);
+    }
+
+    try {
       if (tab === "rooms") {
-        if (furnished) qs.set("furnished", furnished);
-        if (savedOnly) qs.set("saved_only", "true");
         const res = await fetch(`/api/roomfinder/list?${qs.toString()}`, { cache: "no-store" });
         const data = await res.json();
-        if (data.success) setListings(data.listings || []);
+        if (data.success) {
+          const list = data.listings || [];
+          setListings(list);
+          setCached(cacheKey, list);
+        }
       } else {
-        if (amenity) qs.set("amenity", amenity);
-        if (motherTongue) qs.set("mother_tongue", motherTongue);
         const res = await fetch(`/api/roomrequests/list?${qs.toString()}`, { cache: "no-store" });
         const data = await res.json();
-        if (data.success) setRequests(data.requests || []);
+        if (data.success) {
+          const list = data.requests || [];
+          setRequests(list);
+          setCached(cacheKey, list);
+        }
       }
     } finally {
       setLoading(false);

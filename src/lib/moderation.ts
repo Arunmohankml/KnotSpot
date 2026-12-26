@@ -242,37 +242,39 @@ export async function checkShadowBan(fingerprint: string): Promise<boolean> {
   return rows.length > 0;
 }
 
+const HARD_BAN_CACHE_TTL_MS = 60 * 1000;
+let hardBanCache: { ts: number; set: Set<string> } | null = null;
+let hardBanInflight: Promise<Set<string>> | null = null;
+
+async function getHardBannedSet(): Promise<Set<string>> {
+  if (hardBanCache && Date.now() - hardBanCache.ts < HARD_BAN_CACHE_TTL_MS) {
+    return hardBanCache.set;
+  }
+  if (hardBanInflight) return hardBanInflight;
+  hardBanInflight = db
+    .select({ fingerprint: homeBannedIdentifier.fingerprint })
+    .from(homeBannedIdentifier)
+    .where(eq(homeBannedIdentifier.isShadowBan, false))
+    .then((rows) => {
+      const set = new Set(rows.map((r) => r.fingerprint));
+      hardBanCache = { ts: Date.now(), set };
+      return set;
+    })
+    .finally(() => {
+      hardBanInflight = null;
+    });
+  return hardBanInflight;
+}
+
 export async function checkHardBan(params: {
   isBannedProfile?: boolean;
   fingerprint?: string;
   ip?: string;
 }): Promise<boolean> {
   if (params.isBannedProfile) return true;
-  if (params.fingerprint) {
-    const hit = await db
-      .select({ id: homeBannedIdentifier.id })
-      .from(homeBannedIdentifier)
-      .where(
-        and(
-          eq(homeBannedIdentifier.fingerprint, params.fingerprint),
-          eq(homeBannedIdentifier.isShadowBan, false)
-        )
-      )
-      .limit(1);
-    if (hit.length > 0) return true;
-  }
-  if (params.ip) {
-    const hit = await db
-      .select({ id: homeBannedIdentifier.id })
-      .from(homeBannedIdentifier)
-      .where(
-        and(
-          eq(homeBannedIdentifier.fingerprint, params.ip),
-          eq(homeBannedIdentifier.isShadowBan, false)
-        )
-      )
-      .limit(1);
-    if (hit.length > 0) return true;
-  }
+  if (!params.fingerprint && !params.ip) return false;
+  const banned = await getHardBannedSet();
+  if (params.fingerprint && banned.has(params.fingerprint)) return true;
+  if (params.ip && banned.has(params.ip)) return true;
   return false;
 }

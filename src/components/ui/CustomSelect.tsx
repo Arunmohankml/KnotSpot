@@ -31,7 +31,21 @@ export function CustomSelect({
   className = "",
 }: CustomSelectProps) {
   const [open, setOpen] = useState(false);
+  const [openUpward, setOpenUpward] = useState(upward);
   const rootRef = useRef<HTMLDivElement>(null);
+
+  const toggleOpen = () => {
+    if (disabled) return;
+    if (!open && !upward && rootRef.current) {
+      const rect = rootRef.current.getBoundingClientRect();
+      const spaceBelow = window.innerHeight - rect.bottom;
+      const spaceAbove = rect.top;
+      setOpenUpward(spaceBelow < 240 && spaceAbove > spaceBelow);
+    } else if (!open) {
+      setOpenUpward(upward);
+    }
+    setOpen((prev) => !prev);
+  };
 
   useEffect(() => {
     const onDocClick = (e: MouseEvent) => {
@@ -60,7 +74,7 @@ export function CustomSelect({
       <button
         type="button"
         disabled={disabled}
-        onClick={() => !disabled && setOpen((prev) => !prev)}
+        onClick={toggleOpen}
         aria-haspopup="listbox"
         aria-expanded={open}
         className={`w-full flex items-center justify-between text-left font-semibold transition-all duration-150 cursor-pointer border ${
@@ -92,8 +106,8 @@ export function CustomSelect({
       {open && (
         <div
           role="listbox"
-          className={`absolute left-0 right-0 z-[8000] max-h-[min(260px,45vh)] overflow-y-auto bg-white border border-[rgba(19,21,18,0.15)] rounded-[14px] p-1.5 shadow-[0_18px_40px_rgba(19,21,18,0.14)] animate-slide-up ${
-            upward ? "bottom-[calc(100%+6px)]" : "top-[calc(100%+6px)]"
+          className={`absolute left-0 right-0 z-[8000] max-h-[min(260px,40vh)] overflow-y-auto overscroll-contain bg-white border border-[rgba(19,21,18,0.15)] rounded-[14px] p-1.5 shadow-[0_18px_40px_rgba(19,21,18,0.14)] animate-slide-up ${
+            openUpward ? "bottom-[calc(100%+6px)]" : "top-[calc(100%+6px)]"
           }`}
         >
           {options.map((opt) => {

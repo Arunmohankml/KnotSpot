@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { AppShell } from "@/components/layout/AppShell";
 import { MobilePageHeader } from "@/components/layout/MobilePageHeader";
 import { useApp } from "@/components/providers/AppProvider";
+import { clearAllCached } from "@/lib/swr-cache";
 import { FilledIcon } from "@/components/ui/FilledIcon";
 
 export default function SettingsPage() {
@@ -41,6 +42,7 @@ export default function SettingsPage() {
   };
 
   const handleLogout = async () => {
+    clearAllCached();
     await fetch("/api/logout", { method: "POST" });
     await refreshMe();
     router.replace("/login");
@@ -57,6 +59,7 @@ export default function SettingsPage() {
       const res = await fetch("/api/settings/delete-account", { method: "POST" });
       const data = await res.json();
       if (data.success) {
+        clearAllCached();
         await refreshMe();
         router.replace("/login");
       } else {

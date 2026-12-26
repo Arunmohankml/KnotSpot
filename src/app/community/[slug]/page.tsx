@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useApp } from "@/components/providers/AppProvider";
 import { FilledIcon } from "@/components/ui/FilledIcon";
+import { getCached, setCached } from "@/lib/swr-cache";
 
 interface CommMessage {
   id: number;
@@ -69,6 +70,19 @@ export default function CommunityChatPage() {
   }, []);
 
   const loadInitial = useCallback(async () => {
+    const cacheKey = `comm_thread_${slug}`;
+    const cached = getCached<{
+      community: CommInfo;
+      messages: CommMessage[];
+      has_more: boolean;
+    }>(cacheKey, 15 * 60 * 1000);
+    if (cached) {
+      setCommunity(cached.community);
+      setMessages(cached.messages);
+      setHasMore(cached.has_more);
+      setLoading(false);
+      scrollToBottom();
+    }
     try {
       const res = await fetch(`/api/community/${slug}/messages?limit=20`);
       const data = await res.json();
@@ -80,6 +94,11 @@ export default function CommunityChatPage() {
       setCommunity(data.community);
       setMessages(data.messages || []);
       setHasMore(Boolean(data.has_more));
+      setCached(cacheKey, {
+        community: data.community,
+        messages: data.messages || [],
+        has_more: Boolean(data.has_more),
+      });
       scrollToBottom();
       setTimeout(() => {
         initialDoneRef.current = true;

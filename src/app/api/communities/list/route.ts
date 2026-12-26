@@ -1,13 +1,11 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
-import { db } from "@/lib/db";
+import { db, pool } from "@/lib/db";
 import {
   homeCommunity,
   homeCommunityMember,
-  homeCommunityMessage,
-  homeCommunityReadStatus,
 } from "@/lib/db/schema";
-import { and, asc, eq, gt, inArray, ne, sql } from "drizzle-orm";
+import { asc, eq, sql } from "drizzle-orm";
 import { applyCloudinaryTransform } from "@/lib/cloudinary";
 
 const SEED_COMMUNITIES = [
@@ -57,7 +55,7 @@ export async function GET() {
 
   await ensureSeedCommunities();
 
-  const [communities, memberRows, countRows, readRows] = await Promise.all([
+  const [communities, memberRows, countRows] = await Promise.all([
     db.select().from(homeCommunity).orderBy(asc(homeCommunity.name)),
     db
       .select({ communityId: homeCommunityMember.communityId })
@@ -70,39 +68,28 @@ export async function GET() {
       })
       .from(homeCommunityMember)
       .groupBy(homeCommunityMember.communityId),
-    db
-      .select()
-      .from(homeCommunityReadStatus)
-      .where(eq(homeCommunityReadStatus.userId, user.id)),
   ]);
 
   const joinedSet = new Set(memberRows.map((m) => m.communityId));
   const countMap = new Map(countRows.map((c) => [c.communityId, c.count]));
-  const readMap = new Map(readRows.map((r) => [r.communityId, r.lastReadAt]));
 
   const joinedIds = Array.from(joinedSet);
   const unreadByCommunity = new Map<number, number>();
   if (joinedIds.length > 0) {
-    const unreadRows = await Promise.all(
-      joinedIds.map(async (cid) => {
-        const lastRead = readMap.get(cid);
-        const conds = [
-          eq(homeCommunityMessage.communityId, cid),
-          eq(homeCommunityMessage.kind, "message"),
-          ne(homeCommunityMessage.senderId, user.id),
-        ];
-        if (lastRead) {
-          conds.push(gt(homeCommunityMessage.timestamp, lastRead));
-        }
-        const [row] = await db
-          .select({ count: sql<number>`count(*)::int` })
-          .from(homeCommunityMessage)
-          .where(and(...conds));
-        return [cid, row?.count ?? 0] as const;
-      })
+    const unreadRes = await pool.query(
+      `SELECT m.community_id, COUNT(*)::int AS cnt
+       FROM home_communitymessage m
+       LEFT JOIN home_communityreadstatus r
+         ON r.community_id = m.community_id AND r.user_id = $1
+       WHERE m.community_id = ANY($2::int[])
+         AND m.kind = 'message'
+         AND m.sender_id <> $1
+         AND (r.last_read_at IS NULL OR m.timestamp > r.last_read_at)
+       GROUP BY m.community_id`,
+      [user.id, joinedIds]
     );
-    for (const [cid, count] of unreadRows) {
-      if (count > 0) unreadByCommunity.set(cid, count);
+    for (const row of unreadRes.rows as Array<{ community_id: number; cnt: number }>) {
+      if (row.cnt > 0) unreadByCommunity.set(Number(row.community_id), Number(row.cnt));
     }
   }
 

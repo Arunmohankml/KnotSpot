@@ -116,21 +116,34 @@ export function isAdminEmail(email?: string | null): boolean {
   return getAdminEmails().includes(email.trim().toLowerCase());
 }
 
+const STAFF_CACHE_TTL_MS = 60 * 1000;
+let staffEmailCache: { ts: number; set: Set<string> } | null = null;
+let staffEmailInflight: Promise<Set<string>> | null = null;
+
+async function getStaffEmailSet(): Promise<Set<string>> {
+  if (staffEmailCache && Date.now() - staffEmailCache.ts < STAFF_CACHE_TTL_MS) {
+    return staffEmailCache.set;
+  }
+  if (staffEmailInflight) return staffEmailInflight;
+  staffEmailInflight = db
+    .select({ email: homeStaffMember.email })
+    .from(homeStaffMember)
+    .then((rows) => {
+      const set = new Set(rows.map((r) => r.email.trim().toLowerCase()));
+      staffEmailCache = { ts: Date.now(), set };
+      return set;
+    })
+    .finally(() => {
+      staffEmailInflight = null;
+    });
+  return staffEmailInflight;
+}
+
 export async function isStaffEmail(email?: string | null): Promise<boolean> {
   if (!email) return false;
   if (isAdminEmail(email)) return true;
-  const rows = await db
-    .select({ id: homeStaffMember.id })
-    .from(homeStaffMember)
-    .where(eq(homeStaffMember.email, email.trim().toLowerCase()))
-    .limit(1);
-  if (rows.length > 0) return true;
-  const exactRows = await db
-    .select({ id: homeStaffMember.id })
-    .from(homeStaffMember)
-    .where(eq(homeStaffMember.email, email.trim()))
-    .limit(1);
-  return exactRows.length > 0;
+  const staffSet = await getStaffEmailSet();
+  return staffSet.has(email.trim().toLowerCase());
 }
 
 export function parseTags(raw?: string | null): string[] {
@@ -272,40 +285,32 @@ export async function getCurrentUser(): Promise<AuthContextUser | null> {
   const session = await getSessionPayload();
   if (!session) return null;
 
-  const users = await db
-    .select()
-    .from(authUser)
-    .where(eq(authUser.id, session.userId))
-    .limit(1);
+  const [{ fingerprint, ip }, users, profiles, galleryCountRows] = await Promise.all([
+    getRequestFingerprintAndIp(),
+    db.select().from(authUser).where(eq(authUser.id, session.userId)).limit(1),
+    db.select().from(homeProfile).where(eq(homeProfile.userId, session.userId)).limit(1),
+    db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(homeProfileImage)
+      .innerJoin(homeProfile, eq(homeProfileImage.profileId, homeProfile.id))
+      .where(eq(homeProfile.userId, session.userId)),
+  ]);
 
   if (users.length === 0 || !users[0].isActive) return null;
   const user = users[0];
-
-  const profiles = await db
-    .select()
-    .from(homeProfile)
-    .where(eq(homeProfile.userId, user.id))
-    .limit(1);
   const rawProfile = profiles[0] ?? null;
-
-  const { fingerprint, ip } = await getRequestFingerprintAndIp();
-  const banned = await checkHardBan({
-    isBannedProfile: rawProfile?.isBanned ?? false,
-    fingerprint,
-    ip,
-  });
-
-  let galleryCount = 0;
-  if (rawProfile) {
-    const imgs = await db
-      .select({ id: homeProfileImage.id })
-      .from(homeProfileImage)
-      .where(eq(homeProfileImage.profileId, rawProfile.id));
-    galleryCount = imgs.length;
-  }
+  const galleryCount = galleryCountRows[0]?.count ?? 0;
 
   const admin = isAdminEmail(user.email);
-  const moderator = admin || user.isSuperuser || (await isStaffEmail(user.email));
+  const [banned, isStaff] = await Promise.all([
+    checkHardBan({
+      isBannedProfile: rawProfile?.isBanned ?? false,
+      fingerprint,
+      ip,
+    }),
+    admin || user.isSuperuser ? Promise.resolve(true) : isStaffEmail(user.email),
+  ]);
+  const moderator = admin || user.isSuperuser || isStaff;
 
   const hydratedProfile = rawProfile
     ? {

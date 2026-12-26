@@ -331,15 +331,10 @@ async function getGlobalHomeData(todayStr: string): Promise<GlobalHomeCache> {
 }
 
 export async function GET(req: NextRequest) {
-  const user = await getCurrentUser();
-  if (!user) {
-    return NextResponse.json({ authenticated: false }, { status: 401 });
-  }
-
   const part = req.nextUrl.searchParams.get("part") || "all";
   const todayStr = getTodayISTDateString();
 
-  // Fast global feed-only endpoint (cached 30s on server!)
+  // Fast global feed-only endpoint (cached 30s on server, no auth bottleneck!)
   if (part === "feed") {
     const g = await getGlobalHomeData(todayStr);
     return NextResponse.json(
@@ -353,9 +348,14 @@ export async function GET(req: NextRequest) {
         latest_announcement: g.latestAnnouncement,
       },
       {
-        headers: { "Cache-Control": "private, max-age=15, stale-while-revalidate=60" },
+        headers: { "Cache-Control": "public, max-age=15, stale-while-revalidate=60" },
       }
     );
+  }
+
+  const user = await getCurrentUser();
+  if (!user) {
+    return NextResponse.json({ authenticated: false }, { status: 401 });
   }
 
   // Non-blocking stale voice cleanup so it never delays response
