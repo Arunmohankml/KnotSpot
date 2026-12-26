@@ -1053,7 +1053,6 @@ export default function MatchPage() {
                   <div className="grid grid-cols-2 gap-2.5">
                     {MOVIE_INDUSTRIES.map((ind) => {
                       const checked = draftPrefs.movieIndustries.includes(ind.id);
-                      const hasPoster = ind.id !== "international";
                       return (
                         <button
                           key={ind.id}
@@ -1071,26 +1070,20 @@ export default function MatchPage() {
                               movieIndustries: next as MovieIndustryId[],
                             });
                           }}
-                          className={`group relative flex h-[92px] items-end justify-between gap-2 overflow-hidden rounded-2xl p-3 text-left transition-all cursor-pointer ${
+                          className={`group relative flex aspect-[4/5] items-end justify-between gap-2 overflow-hidden rounded-2xl bg-[#131512] p-3 text-left transition-all cursor-pointer ${
                             checked
                               ? "ring-[2.5px] ring-[#c5eb52] border-2 border-[#131512] shadow-md"
                               : "border border-[rgba(19,21,18,0.14)] opacity-75 hover:opacity-100"
-                          } ${
-                            hasPoster
-                              ? "bg-[#131512]"
-                              : "bg-gradient-to-br from-[#1f2937] via-[#131512] to-[#0f172a]"
                           }`}
                         >
-                          {hasPoster && (
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img
-                              src={`/images/industries/${ind.id}.webp`}
-                              alt={ind.label}
-                              loading="lazy"
-                              className="absolute inset-0 h-full w-full object-cover object-top transition-transform duration-300 group-hover:scale-105"
-                            />
-                          )}
-                          <div className="absolute inset-0 bg-gradient-to-t from-black/88 via-black/35 to-black/15" />
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={`/images/industries/${ind.id}.webp`}
+                            alt={ind.label}
+                            loading="lazy"
+                            className="absolute inset-0 h-full w-full object-cover object-top transition-transform duration-300 group-hover:scale-105"
+                          />
+                          <div className="absolute inset-0 bg-gradient-to-t from-black/88 via-black/25 to-transparent" />
 
                           <div className="relative z-10 min-w-0">
                             <p className="text-[13px] font-extrabold leading-tight text-white drop-shadow-xs">
