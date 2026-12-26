@@ -382,33 +382,33 @@ export default function ConfessionDetailPage() {
   return (
     <AppShell forceHideNav>
       <div className="mx-auto w-full max-w-[760px] pb-28 pt-0 sm:pt-1">
-        <div className="mb-3 px-2.5 pt-2 sm:px-0 sm:pt-0 flex items-center justify-between">
+        <div className="sticky top-0 z-30 mb-1.5 flex items-center justify-between bg-[#f7f9f2]/95 px-2.5 py-1.5 backdrop-blur-md border-b border-[rgba(19,21,18,0.06)] sm:px-0 sm:py-2 sm:border-b-0">
           <Link
             href="/confessions"
             aria-label="Back to Confessions"
             title="Back to Confessions"
-            className="flex h-10 w-10 items-center justify-center rounded-full border border-[rgba(19,21,18,0.12)] bg-white text-[#131512] hover:bg-[#eff4e4] no-underline"
+            className="flex h-8 w-8 items-center justify-center rounded-full border border-[rgba(19,21,18,0.12)] bg-white text-[#131512] hover:bg-[#eff4e4] no-underline"
           >
-            <FilledIcon name="arrow_back" size={20} />
+            <FilledIcon name="arrow_back" size={18} />
           </Link>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5">
             <button
               type="button"
               onClick={handleShare}
               aria-label="Share confession"
-              className="flex h-10 w-10 items-center justify-center rounded-full border border-[rgba(19,21,18,0.12)] bg-white text-[#131512] hover:bg-[#eff4e4] cursor-pointer"
+              className="flex h-8 w-8 items-center justify-center rounded-full border border-[rgba(19,21,18,0.12)] bg-white text-[#131512] hover:bg-[#eff4e4] cursor-pointer"
               title="Share"
             >
-              <FilledIcon name="share" size={18} />
+              <FilledIcon name="share" size={16} />
             </button>
             <button
               type="button"
               onClick={() => setReportOpen(true)}
               aria-label="Report confession"
-              className="flex h-10 w-10 items-center justify-center rounded-full border border-[#fecaca] bg-[#fef2f2] text-[#dc2626] hover:bg-[#fee2e2] cursor-pointer"
+              className="flex h-8 w-8 items-center justify-center rounded-full border border-[#fecaca] bg-[#fef2f2] text-[#dc2626] hover:bg-[#fee2e2] cursor-pointer"
               title="Report"
             >
-              <FilledIcon name="flag" size={18} />
+              <FilledIcon name="flag" size={16} />
             </button>
           </div>
         </div>
