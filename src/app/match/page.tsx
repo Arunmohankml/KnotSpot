@@ -23,9 +23,12 @@ interface Candidate {
   profile_pic: string;
   is_face_verified: boolean;
   score: number;
+  total_sparks?: number;
+  is_new?: boolean;
 }
 
 interface MatchPayload {
+  is_female?: boolean;
   needs_basic_profile?: boolean;
   not_discoverable?: boolean;
   is_face_verified?: boolean;
@@ -39,6 +42,7 @@ interface MatchPayload {
   answered_count?: number;
   quiz_questions?: QuizQuestion[];
   candidates?: Candidate[];
+  suggested_profiles?: Candidate[];
 }
 
 export default function MatchPage() {
@@ -53,6 +57,28 @@ export default function MatchPage() {
     Array<{ question_id: number; option_id: number }>
   >([]);
   const [savingQuiz, setSavingQuiz] = useState(false);
+  const [sentSuggestedIds, setSentSuggestedIds] = useState<Record<number, boolean>>({});
+  const [sendingSuggestedId, setSendingSuggestedId] = useState<number | null>(null);
+  const [showAllSuggested, setShowAllSuggested] = useState(false);
+
+  const handleQuickConnect = async (e: React.MouseEvent, targetId: number) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (sentSuggestedIds[targetId] || sendingSuggestedId === targetId) return;
+    setSendingSuggestedId(targetId);
+    try {
+      const res = await fetch(`/api/match/send/${targetId}`, { method: "POST" });
+      const json = await res.json();
+      if (json.success) {
+        setSentSuggestedIds((prev) => ({ ...prev, [targetId]: true }));
+        showToast("Match request sent!");
+      } else {
+        showAlert(json.error || "Could not send request.");
+      }
+    } finally {
+      setSendingSuggestedId(null);
+    }
+  };
 
   const loadFeed = useCallback(async () => {
     const cached = getCached<MatchPayload>("match_feed_v1", 3 * 60 * 1000);
@@ -405,6 +431,122 @@ export default function MatchPage() {
                 </div>
               </div>
             )}
+
+            {/* Female-only Suggested Best Matches */}
+            {data?.is_female &&
+              user?.profile?.gender?.toLowerCase() === "female" &&
+              (data?.suggested_profiles?.length || 0) > 0 && (
+                <section className="pt-2 space-y-2.5">
+                  <div className="flex items-center justify-between gap-2 px-0.5">
+                    <div>
+                      <div className="flex items-center gap-1.5">
+                        <FilledIcon name="auto_awesome" size={16} className="text-[#466109]" />
+                        <h2 className="text-[14.5px] sm:text-[15.5px] font-extrabold text-[#131512]">
+                          Suggested Best Matches
+                        </h2>
+                      </div>
+                      <p className="text-[11.5px] font-medium text-[#555d4e]">
+                        Top sparks &amp; fresh profiles picked for you
+                      </p>
+                    </div>
+                    {(data.suggested_profiles?.length || 0) > 3 && (
+                      <button
+                        type="button"
+                        onClick={() => setShowAllSuggested((v) => !v)}
+                        className="hidden sm:inline-flex items-center gap-1 text-[12px] font-extrabold text-[#466109] hover:underline cursor-pointer"
+                      >
+                        {showAllSuggested ? "Show less" : "See more"}
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="relative">
+                    <div className="flex flex-nowrap overflow-x-auto scrollbar-hide snap-x snap-mandatory gap-2.5 pr-8 pb-1 sm:grid sm:grid-cols-3 sm:gap-3.5 sm:overflow-visible sm:pr-0">
+                      {(data.suggested_profiles || []).map((c, idx) => {
+                        const isSent = Boolean(sentSuggestedIds[c.user_id]);
+                        const isSending = sendingSuggestedId === c.user_id;
+                        const hiddenOnDesktop = !showAllSuggested && idx >= 3;
+                        return (
+                          <div
+                            key={c.user_id}
+                            className={`w-[46%] min-w-[46%] shrink-0 snap-start sm:w-auto sm:min-w-0 ${
+                              hiddenOnDesktop ? "sm:hidden" : ""
+                            }`}
+                          >
+                            <Link
+                              href={`/profile/${c.user_id}`}
+                              className="group flex flex-col overflow-hidden rounded-[18px] border border-[rgba(19,21,18,0.1)] bg-white no-underline transition hover:-translate-y-0.5 hover:border-[#131512]/30 h-full"
+                            >
+                              <div className="relative h-32 sm:h-36 w-full overflow-hidden bg-[#eff4e4]">
+                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                <img
+                                  src={c.profile_pic}
+                                  alt={c.name}
+                                  className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                                />
+                                <div className="absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-black/55 to-transparent" />
+                                <div className="absolute top-2 left-2 flex items-center gap-1">
+                                  <span className="rounded-full bg-[#c5eb52] px-2 py-0.5 text-[10px] font-extrabold text-[#131512] shadow-xs">
+                                    {c.score}% Match
+                                  </span>
+                                  {c.is_new && (
+                                    <span className="rounded-full bg-[#131512]/85 px-2 py-0.5 text-[9.5px] font-extrabold text-[#c5eb52]">
+                                      New
+                                    </span>
+                                  )}
+                                </div>
+                                {(c.total_sparks || 0) > 0 && (
+                                  <span className="absolute bottom-2 right-2 inline-flex items-center gap-0.5 rounded-full bg-black/70 px-2 py-0.5 text-[10px] font-extrabold text-[#c5eb52] backdrop-blur-xs">
+                                    <FilledIcon name="bolt" size={11} />
+                                    {c.total_sparks}
+                                  </span>
+                                )}
+                              </div>
+
+                              <div className="flex flex-1 flex-col justify-between p-2.5 sm:p-3">
+                                <div>
+                                  <div className="flex items-center gap-1">
+                                    <span className="truncate text-[13px] font-extrabold text-[#131512]">
+                                      {c.name}
+                                      {c.age ? `, ${c.age}` : ""}
+                                    </span>
+                                    {c.is_face_verified && (
+                                      <FilledIcon
+                                        name="verified"
+                                        size={13}
+                                        className="shrink-0 text-[#466109]"
+                                      />
+                                    )}
+                                  </div>
+                                  <p className="mt-0.5 truncate text-[11px] font-semibold text-[#555d4e]">
+                                    {c.campus_display || c.course || "Campus Student"}
+                                  </p>
+                                </div>
+
+                                <button
+                                  type="button"
+                                  disabled={isSent || isSending}
+                                  onClick={(e) => handleQuickConnect(e, c.user_id)}
+                                  className={`mt-2.5 w-full rounded-full py-1.5 text-[11.5px] font-extrabold transition cursor-pointer ${
+                                    isSent
+                                      ? "bg-[#e8f0d6] text-[#466109] cursor-default"
+                                      : "bg-[#131512] text-[#c5eb52] hover:bg-[#232721]"
+                                  }`}
+                                >
+                                  {isSent ? "Sent ✓" : isSending ? "Sending..." : "Connect"}
+                                </button>
+                              </div>
+                            </Link>
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    {/* Mobile right-edge fade hinting horizontal scroll (2 slides visible) */}
+                    <div className="pointer-events-none sm:hidden absolute right-0 top-0 bottom-0 w-10 bg-gradient-to-l from-[#f7f9f2] via-[#f7f9f2]/80 to-transparent" />
+                  </div>
+                </section>
+              )}
           </>
         )}
       </div>

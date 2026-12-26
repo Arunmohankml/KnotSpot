@@ -141,6 +141,9 @@ export async function GET() {
   const userAnsMap = new Map(allUserAnswers.map((a) => [a.questionId, a.optionId]));
   const userEmailMap = new Map(candUsers.map((u) => [u.id, u.email]));
 
+  const nowMs = Date.now();
+  const isFemale = prof.gender?.toLowerCase() === "female";
+
   const scored = eligible.map((c) => {
     const cMap = candAnsByUser.get(c.userId) || new Map();
     const { score } = calculateIntelligentMatch({
@@ -150,6 +153,10 @@ export async function GET() {
       candAnswers: cMap,
     });
     const displayName = getDisplayName(c.name, userEmailMap.get(c.userId));
+    const ageDays = Math.max(0, (nowMs - c.createdAt.getTime()) / (1000 * 60 * 60 * 24));
+    const newAccountBoost = ageDays <= 14 ? (14 - ageDays) * 1.2 : 0;
+    const sparks = c.totalSparks ?? 0;
+    const suggestedRank = score * 0.55 + Math.min(sparks, 120) * 0.9 + newAccountBoost;
     return {
       user_id: c.userId,
       name: displayName,
@@ -160,9 +167,12 @@ export async function GET() {
       profile_pic: getProfilePicThumbUrl(c.profilePic, displayName),
       is_face_verified: c.isFaceVerified,
       score,
+      total_sparks: sparks,
+      is_new: ageDays <= 14,
       cand_ans_count: cMap.size,
       campus_match: c.campus === prof.campus ? 1 : 0,
       created_at: c.createdAt.getTime(),
+      suggested_rank: suggestedRank,
     };
   });
 
@@ -174,8 +184,21 @@ export async function GET() {
       b.created_at - a.created_at
   );
 
+  const suggestedProfiles = isFemale
+    ? [...scored]
+        .sort(
+          (a, b) =>
+            b.suggested_rank - a.suggested_rank ||
+            b.total_sparks - a.total_sparks ||
+            b.created_at - a.created_at ||
+            b.score - a.score
+        )
+        .slice(0, 10)
+    : [];
+
   return NextResponse.json({
     success: true,
+    is_female: isFemale,
     not_discoverable: false,
     daily_limit_reached: false,
     daily_remaining: remaining,
@@ -186,5 +209,6 @@ export async function GET() {
     quiz_questions: quizQuestions,
     college_preference: collegePref,
     candidates: scored.slice(0, 20),
+    suggested_profiles: suggestedProfiles,
   });
 }
