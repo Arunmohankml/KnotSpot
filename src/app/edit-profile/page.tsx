@@ -1407,36 +1407,28 @@ export default function EditProfilePage() {
             {user?.profile?.campus_display} • {user?.profile?.sparks ?? 0} Sparks
           </p>
 
-          <div className="mt-4 grid w-full max-w-[340px] grid-cols-2 gap-2.5">
+          <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
             {user ? (
               <Link
                 href={`/profile/${user.id}`}
-                className="inline-flex items-center justify-center gap-1.5 rounded-full bg-[#c5eb52] border border-[rgba(19,21,18,0.12)] px-4 py-2.5 text-xs font-extrabold text-[#131512] hover:bg-[#b8e33b] no-underline transition"
+                className="inline-flex items-center justify-center gap-1.5 rounded-full bg-[#c5eb52] border border-[rgba(19,21,18,0.12)] px-4 py-1.5 text-[11.5px] sm:px-5 sm:py-2 sm:text-xs font-extrabold text-[#131512] hover:bg-[#b8e33b] no-underline transition"
               >
-                <FilledIcon name="visibility" size={16} />
-                Preview Profile
+                <FilledIcon name="visibility" size={14} />
+                Preview
               </Link>
             ) : (
-              <span className="inline-flex items-center justify-center rounded-full bg-[#eff4e4] px-4 py-2.5 text-xs font-extrabold text-[#555d4e]">
+              <span className="inline-flex items-center justify-center rounded-full bg-[#eff4e4] px-4 py-1.5 text-[11.5px] font-extrabold text-[#555d4e]">
                 Loading...
               </span>
             )}
 
-            {!user?.profile?.is_face_verified ? (
+            {user && !user.profile?.is_face_verified && (
               <Link
                 href="/verify"
-                className="inline-flex items-center justify-center gap-1.5 rounded-full border border-[rgba(19,21,18,0.14)] bg-[#eff4e4] px-4 py-2.5 text-xs font-extrabold text-[#131512] hover:bg-[#e8f0d6] no-underline transition"
+                className="inline-flex items-center justify-center gap-1.5 rounded-full border border-[rgba(19,21,18,0.14)] bg-[#eff4e4] px-4 py-1.5 text-[11.5px] sm:px-5 sm:py-2 sm:text-xs font-extrabold text-[#131512] hover:bg-[#e8f0d6] no-underline transition"
               >
-                <FilledIcon name="face" size={16} className="text-[#466109]" />
+                <FilledIcon name="face" size={14} className="text-[#466109]" />
                 Verify Face
-              </Link>
-            ) : (
-              <Link
-                href="/settings"
-                className="inline-flex items-center justify-center gap-1.5 rounded-full border border-[rgba(19,21,18,0.14)] bg-[#eff4e4] px-4 py-2.5 text-xs font-extrabold text-[#131512] hover:bg-[#e8f0d6] no-underline transition"
-              >
-                <FilledIcon name="settings" size={16} className="text-[#466109]" />
-                Settings
               </Link>
             )}
           </div>
