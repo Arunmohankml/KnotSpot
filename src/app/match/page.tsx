@@ -1070,7 +1070,7 @@ export default function MatchPage() {
                               movieIndustries: next as MovieIndustryId[],
                             });
                           }}
-                          className={`group relative flex aspect-[4/5] items-end justify-between gap-2 overflow-hidden rounded-2xl bg-[#131512] p-3 text-left transition-all cursor-pointer ${
+                          className={`group relative flex h-[92px] items-end justify-between gap-2 overflow-hidden rounded-2xl bg-[#131512] p-3 text-left transition-all cursor-pointer ${
                             checked
                               ? "ring-[2.5px] ring-[#c5eb52] border-2 border-[#131512] shadow-md"
                               : "border border-[rgba(19,21,18,0.14)] opacity-75 hover:opacity-100"
