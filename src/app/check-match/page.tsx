@@ -202,7 +202,7 @@ export default function CheckMatchPage() {
 
   return (
     <AppShell forceHideNav requireAuth>
-      <div className="mx-auto w-full max-w-[1040px] pb-24 pt-0 sm:pt-2">
+      <div className="mx-auto w-full max-w-[1040px] min-h-screen bg-white sm:bg-transparent pb-24 pt-2 sm:pt-2">
         {loading ? (
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-[390px_minmax(0,1fr)]">
             <div className="h-[460px] animate-pulse bg-white sm:rounded-[28px] border-y border-x-0 sm:border border-[rgba(19,21,18,0.08)]" />
@@ -431,10 +431,10 @@ export default function CheckMatchPage() {
             </div>
 
             {/* RIGHT COLUMN: Full Profile Sections */}
-            <div className="space-y-2.5 sm:space-y-4">
+            <div className="divide-y divide-[rgba(19,21,18,0.08)] sm:divide-y-0 sm:space-y-4">
               {/* Bio Quote Card */}
               {candidate.bio && (
-                <section className="border-y border-x-0 sm:border border-[rgba(19,21,18,0.11)] sm:rounded-[24px] bg-white px-4 py-4 sm:p-6">
+                <section className="border-0 sm:border sm:rounded-[24px] border-[rgba(19,21,18,0.11)] bg-white px-4 py-4 sm:p-6">
                   <div className="mb-2 flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-[0.08em] text-[#131512]">
                     <FilledIcon name="format_quote" size={16} />
                     About {candidate.name}
@@ -447,7 +447,7 @@ export default function CheckMatchPage() {
 
               {/* Profile Prompts (Single clean container) */}
               {candidate.prompts && candidate.prompts.length > 0 && (
-                <section className="border-y border-x-0 sm:border border-[rgba(19,21,18,0.11)] sm:rounded-[24px] bg-white divide-y divide-[rgba(19,21,18,0.08)] overflow-hidden">
+                <section className="border-0 sm:border sm:rounded-[24px] border-[rgba(19,21,18,0.11)] bg-white divide-y divide-[rgba(19,21,18,0.08)] overflow-hidden">
                   {candidate.prompts.map((pr, idx) => (
                     <div key={idx} className="px-4 py-4 sm:px-6 sm:py-5">
                       <p className="text-[11px] font-extrabold uppercase tracking-[0.08em] text-[#131512]">
@@ -463,7 +463,7 @@ export default function CheckMatchPage() {
 
               {/* Quick Info & Interests */}
               {(infoFacts.length > 0 || candidate.interest_tags_list.length > 0) && (
-                <section className="border-y border-x-0 sm:border border-[rgba(19,21,18,0.11)] sm:rounded-[24px] bg-white px-4 py-4 sm:p-6 space-y-4">
+                <section className="border-0 sm:border sm:rounded-[24px] border-[rgba(19,21,18,0.11)] bg-white px-4 py-4 sm:p-6 space-y-4">
                   {infoFacts.length > 0 && (
                     <div>
                       <h2 className="mb-1 text-[11px] font-extrabold uppercase tracking-[0.08em] text-[#131512]">
