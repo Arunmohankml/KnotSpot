@@ -615,7 +615,7 @@ export default function MatchPage() {
                 <div>
                   <div className="flex justify-between text-[12px] font-bold text-[#555d4e] mb-1.5">
                     <span>
-                      {qIdx} / {deckItems.length} answered (Round: {roundSize})
+                      {qIdx} / {deckItems.length} answered
                     </span>
                     <span className="text-[#131512] font-extrabold">{pct}%</span>
                   </div>
