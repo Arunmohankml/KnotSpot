@@ -130,10 +130,42 @@ export default function MatchPage() {
     }
   };
 
+  const lastSigRef = useRef<string | null>(null);
+
   const loadFeed = useCallback(async () => {
+    const applyRoundProgress = (questions?: QuizQuestion[]) => {
+      const sig = (questions || []).map((q) => q.id).join(",");
+      try {
+        const raw = localStorage.getItem("ks_match_progress_v1");
+        if (raw) {
+          const saved = JSON.parse(raw) as {
+            sig?: string;
+            qIdx?: number;
+            batchAnswers?: Array<{ question_id: number; option_id: number }>;
+          };
+          if (saved.sig === sig && typeof saved.qIdx === "number" && saved.qIdx >= 0) {
+            setQIdx(saved.qIdx);
+            setBatchAnswers(Array.isArray(saved.batchAnswers) ? saved.batchAnswers : []);
+            setSelectedOptId(null);
+            setTotChoice(null);
+            lastSigRef.current = sig;
+            return;
+          }
+        }
+      } catch {}
+      if (lastSigRef.current !== sig) {
+        setQIdx(0);
+        setBatchAnswers([]);
+        setSelectedOptId(null);
+        setTotChoice(null);
+        lastSigRef.current = sig;
+      }
+    };
+
     const cached = getCached<MatchPayload>("match_feed_v1", 3 * 60 * 1000);
     if (cached && !cached.needs_basic_profile && !cached.redirect_to_check_match) {
       setData(cached);
+      applyRoundProgress(cached.quiz_questions);
       setLoading(false);
     } else {
       setLoading(true);
@@ -151,9 +183,7 @@ export default function MatchPage() {
       }
       setData(json);
       setCached("match_feed_v1", json);
-      setQIdx(0);
-      setBatchAnswers([]);
-      setSelectedOptId(null);
+      applyRoundProgress(json.quiz_questions);
     } finally {
       setLoading(false);
     }
@@ -243,9 +273,36 @@ export default function MatchPage() {
     return mixed;
   }, [data?.quiz_questions, prefs, seenTotIds]);
 
+  const persistProgress = (
+    nextQIdx: number,
+    nextBatch: Array<{ question_id: number; option_id: number }>
+  ) => {
+    try {
+      const sig = (data?.quiz_questions || []).map((q) => q.id).join(",");
+      localStorage.setItem(
+        "ks_match_progress_v1",
+        JSON.stringify({ sig, qIdx: nextQIdx, batchAnswers: nextBatch })
+      );
+    } catch {}
+  };
+
   const finishRound = async (nextBatch: Array<{ question_id: number; option_id: number }>) => {
     setSavingQuiz(true);
     try {
+      const roundTotIds = deckItems
+        .filter((d): d is Extract<DeckItem, { type: "tot" }> => d.type === "tot")
+        .map((d) => d.pair.id);
+      if (roundTotIds.length > 0) {
+        try {
+          const nextSeen = Array.from(new Set([...seenTotIds, ...roundTotIds])).slice(-120);
+          localStorage.setItem("ks_tot_seen_v1", JSON.stringify(nextSeen));
+          setSeenTotIds(nextSeen);
+        } catch {}
+      }
+      try {
+        localStorage.removeItem("ks_match_progress_v1");
+      } catch {}
+
       if (nextBatch.length > 0) {
         const res = await fetch("/api/quiz/save", {
           method: "POST",
@@ -254,6 +311,7 @@ export default function MatchPage() {
         });
         const saved = await res.json();
         if (saved.success) {
+          lastSigRef.current = null;
           await loadFeed();
           return;
         }
@@ -285,6 +343,9 @@ export default function MatchPage() {
     if (selectedOptId !== null || savingQuiz || cardFading) return;
     setSelectedOptId(optionId);
     const nextBatch = [...batchAnswers, { question_id: questionId, option_id: optionId }];
+    if (qIdx + 1 < deckItems.length) {
+      persistProgress(qIdx + 1, nextBatch);
+    }
     setTimeout(() => {
       advanceDeck(nextBatch);
     }, 830);
@@ -301,16 +362,17 @@ export default function MatchPage() {
       >;
       prevPicks[pair.id] = picked.id;
       localStorage.setItem("ks_tot_picks_v1", JSON.stringify(prevPicks));
-      const nextSeen = Array.from(new Set([...seenTotIds, pair.id])).slice(-120);
-      localStorage.setItem("ks_tot_seen_v1", JSON.stringify(nextSeen));
     } catch {}
+    if (qIdx + 1 < deckItems.length) {
+      persistProgress(qIdx + 1, batchAnswers);
+    }
 
     setTimeout(() => {
       advanceDeck(batchAnswers);
     }, 830);
   };
 
-  const currentItem = deckItems[qIdx];
+  const currentItem = deckItems[qIdx] || deckItems[0];
   const roundSize = data?.round_size || deckItems.length || 10;
   const pct =
     deckItems.length > 0 ? Math.round((qIdx / deckItems.length) * 100) : 0;

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AppShell } from "@/components/layout/AppShell";
@@ -1156,6 +1156,8 @@ export default function EditProfilePage() {
 
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [savedSnapshot, setSavedSnapshot] = useState<string | null>(null);
+  const [unsavedNavHref, setUnsavedNavHref] = useState<string | null>(null);
   const [missingModal, setMissingModal] = useState<{
     error: string;
     missing: string[];
@@ -1164,32 +1166,154 @@ export default function EditProfilePage() {
 
   const hydratedRef = useRef(false);
 
+  const formSnapshot = useMemo(
+    () =>
+      JSON.stringify({
+        age,
+        bio,
+        prompts,
+        livingPlace,
+        nativePlace,
+        interests,
+        languages,
+        motherTongues,
+        course,
+        clgYear,
+        lookingFor,
+        prefGender,
+        prefAgeMin,
+        prefAgeMax,
+        prefCampus,
+        prefLanguages,
+        movies,
+        songs,
+      }),
+    [
+      age,
+      bio,
+      prompts,
+      livingPlace,
+      nativePlace,
+      interests,
+      languages,
+      motherTongues,
+      course,
+      clgYear,
+      lookingFor,
+      prefGender,
+      prefAgeMin,
+      prefAgeMax,
+      prefCampus,
+      prefLanguages,
+      movies,
+      songs,
+    ]
+  );
+
+  const hasUnsaved =
+    dirty || (savedSnapshot !== null && formSnapshot !== savedSnapshot);
+
   useEffect(() => {
     if (!user?.profile || hydratedRef.current) return;
     hydratedRef.current = true;
     const p = user.profile;
-    setAge(p.age ? String(p.age) : "19");
-    setBio(p.bio || "");
-    setPrompts(p.prompts || []);
-    setLivingPlace(p.living_place || "");
-    setNativePlace(p.native_place || "");
-    setInterests(p.interest_tags_list || []);
-    setLanguages(p.languages_list || []);
-    setMotherTongues(p.mother_tongues_list || []);
-    setCourse(p.course || "");
-    setClgYear(p.clg_year ? String(p.clg_year) : "1");
-    setLookingFor(p.looking_for || "");
-    setPrefGender(p.pref_gender || "opposite");
-    setPrefAgeMin(String(p.pref_age_min || 18));
-    setPrefAgeMax(String(p.pref_age_max || 25));
-    setPrefCampus(p.pref_campus || "");
-    setPrefLanguages(p.pref_languages_list || []);
+    const initAge = p.age ? String(p.age) : "19";
+    const initBio = p.bio || "";
+    const initPrompts = p.prompts || [];
+    const initLiving = p.living_place || "";
+    const initNative = p.native_place || "";
+    const initInterests = p.interest_tags_list || [];
+    const initLangs = p.languages_list || [];
+    const initTongues = p.mother_tongues_list || [];
+    const initCourse = p.course || "";
+    const initYear = p.clg_year ? String(p.clg_year) : "1";
+    const initLooking = p.looking_for || "";
+    const initPrefGender = p.pref_gender || "opposite";
+    const initPrefMin = String(p.pref_age_min || 18);
+    const initPrefMax = String(p.pref_age_max || 25);
+    const initPrefCampus = p.pref_campus || "";
+    const initPrefLangs = p.pref_languages_list || [];
+    const initMovies = user.favorite_movies || [];
+    const initSongs = user.favorite_songs || [];
+
+    setAge(initAge);
+    setBio(initBio);
+    setPrompts(initPrompts);
+    setLivingPlace(initLiving);
+    setNativePlace(initNative);
+    setInterests(initInterests);
+    setLanguages(initLangs);
+    setMotherTongues(initTongues);
+    setCourse(initCourse);
+    setClgYear(initYear);
+    setLookingFor(initLooking);
+    setPrefGender(initPrefGender);
+    setPrefAgeMin(initPrefMin);
+    setPrefAgeMax(initPrefMax);
+    setPrefCampus(initPrefCampus);
+    setPrefLanguages(initPrefLangs);
     setPfpPreview(p.profile_pic_url || "");
     setGallery(p.images || []);
     setDiscoverable(Boolean(p.is_discoverable));
-    setMovies(user.favorite_movies || []);
-    setSongs(user.favorite_songs || []);
+    setMovies(initMovies);
+    setSongs(initSongs);
+    setSavedSnapshot(
+      JSON.stringify({
+        age: initAge,
+        bio: initBio,
+        prompts: initPrompts,
+        livingPlace: initLiving,
+        nativePlace: initNative,
+        interests: initInterests,
+        languages: initLangs,
+        motherTongues: initTongues,
+        course: initCourse,
+        clgYear: initYear,
+        lookingFor: initLooking,
+        prefGender: initPrefGender,
+        prefAgeMin: initPrefMin,
+        prefAgeMax: initPrefMax,
+        prefCampus: initPrefCampus,
+        prefLanguages: initPrefLangs,
+        movies: initMovies,
+        songs: initSongs,
+      })
+    );
   }, [user]);
+
+  // Warn before browser reload/tab close when there are unsaved changes
+  useEffect(() => {
+    if (!hasUnsaved) return;
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => window.removeEventListener("beforeunload", onBeforeUnload);
+  }, [hasUnsaved]);
+
+  // Intercept internal link/nav clicks when there are unsaved changes
+  useEffect(() => {
+    if (!hasUnsaved) return;
+    const onDocClick = (e: MouseEvent) => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+      const target = e.target as HTMLElement | null;
+      const anchor = target?.closest?.("a[href]") as HTMLAnchorElement | null;
+      if (!anchor) return;
+      if (anchor.target === "_blank" || anchor.hasAttribute("download")) return;
+      const href = anchor.getAttribute("href");
+      if (!href || href.startsWith("#") || href.startsWith("mailto:") || href.startsWith("tel:")) {
+        return;
+      }
+      const current = `${window.location.pathname}${window.location.search}`;
+      if (href === current) return;
+      e.preventDefault();
+      e.stopPropagation();
+      setUnsavedNavHref(href);
+    };
+    document.addEventListener("click", onDocClick, true);
+    return () => document.removeEventListener("click", onDocClick, true);
+  }, [hasUnsaved]);
 
   // TMDb movie search
   useEffect(() => {
@@ -1239,7 +1363,7 @@ export default function EditProfilePage() {
     return () => clearTimeout(t);
   }, [songQuery]);
 
-  const handleSaveAll = async () => {
+  const handleSaveAll = async (): Promise<boolean> => {
     setSaving(true);
     try {
       const [profRes, favRes] = await Promise.all([
@@ -1276,11 +1400,14 @@ export default function EditProfilePage() {
       const favData = await favRes.json();
       if (profData.success && favData.success) {
         setDirty(false);
+        setSavedSnapshot(formSnapshot);
         setDiscoverable(Boolean(profData.is_discoverable));
         await refreshMe();
         showToast("Profile updated cleanly!");
+        return true;
       } else {
         showAlert(profData.error || favData.error || "Could not save profile.");
+        return false;
       }
     } finally {
       setSaving(false);
@@ -2050,12 +2177,12 @@ export default function EditProfilePage() {
       </div>
 
       {/* Floating Unsaved Changes FAB */}
-      {dirty && (
+      {hasUnsaved && (
         <div className="fixed bottom-[78px] right-4 z-40 lg:bottom-8 lg:right-8">
           <button
             type="button"
             disabled={saving}
-            onClick={handleSaveAll}
+            onClick={() => void handleSaveAll()}
             title="Save Profile Changes"
             aria-label="Save Profile Changes"
             className="flex h-13 w-13 items-center justify-center rounded-full border border-[#9dc236] bg-[#c5eb52] text-[#131512] shadow-lg transition hover:scale-105 active:scale-95 disabled:opacity-60 cursor-pointer"
@@ -2066,6 +2193,70 @@ export default function EditProfilePage() {
               <FilledIcon name="save" size={24} />
             )}
           </button>
+        </div>
+      )}
+
+      {/* Unsaved Changes Confirmation Modal */}
+      {unsavedNavHref && (
+        <div
+          className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/55 backdrop-blur-xs p-4"
+          onClick={() => setUnsavedNavHref(null)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="relative w-full max-w-sm rounded-[26px] bg-white p-6 shadow-2xl border border-[rgba(19,21,18,0.1)]"
+          >
+            <button
+              type="button"
+              aria-label="Stay on page"
+              onClick={() => setUnsavedNavHref(null)}
+              className="absolute top-4 right-4 flex h-8 w-8 items-center justify-center rounded-full bg-[#fafafa] border border-[rgba(19,21,18,0.1)] text-[#131512] hover:bg-[#eff4e4] transition-colors cursor-pointer"
+            >
+              <FilledIcon name="close" size={18} />
+            </button>
+
+            <div className="mb-3 flex items-center gap-2.5 pr-8">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#eff4e4] text-[#131512]">
+                <FilledIcon name="save" size={20} />
+              </div>
+              <h3 className="font-heading text-[17px] font-extrabold text-[#131512]">
+                You haven&apos;t saved changes
+              </h3>
+            </div>
+            <p className="text-[13px] font-medium text-[#555d4e] leading-relaxed">
+              Do you want to save your profile changes before leaving this page?
+            </p>
+            <div className="mt-5 flex flex-col gap-2">
+              <button
+                type="button"
+                disabled={saving}
+                onClick={async () => {
+                  const dest = unsavedNavHref;
+                  const ok = await handleSaveAll();
+                  if (ok && dest) {
+                    setUnsavedNavHref(null);
+                    router.push(dest);
+                  }
+                }}
+                className="ks-btn-primary w-full py-2.5 text-[13.5px] font-extrabold disabled:opacity-60 cursor-pointer"
+              >
+                {saving ? "Saving..." : "Save Changes"}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const dest = unsavedNavHref;
+                  setUnsavedNavHref(null);
+                  setDirty(false);
+                  setSavedSnapshot(formSnapshot);
+                  if (dest) router.push(dest);
+                }}
+                className="w-full rounded-full border border-[rgba(19,21,18,0.14)] bg-[#fafafa] py-2.5 text-[13.5px] font-bold text-[#131512] hover:bg-[#f2f2f2] transition-colors cursor-pointer"
+              >
+                Discard &amp; Leave
+              </button>
+            </div>
+          </div>
         </div>
       )}
 
