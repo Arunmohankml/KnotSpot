@@ -475,9 +475,9 @@ export default function MatchPage() {
 
   return (
     <AppShell requireAuth>
-      <div className="max-w-[780px] mx-auto h-[calc(100dvh-76px)] overflow-hidden pt-1 space-y-3 lg:h-auto lg:overflow-visible lg:pb-12 lg:space-y-5">
-        {/* Header */}
-        <header className="flex items-center justify-between gap-2 px-3 py-1 sm:px-0">
+      <div className="max-w-[780px] mx-auto min-h-[calc(100dvh-76px)] pb-24 pt-1 space-y-3 lg:min-h-0 lg:pb-12 lg:space-y-5">
+        {/* Sticky Header */}
+        <header className="sticky top-0 z-30 bg-[#fafafa]/95 backdrop-blur-md flex items-center justify-between gap-2 px-3 py-2 sm:px-0">
           <div className="flex items-center gap-2.5 min-w-0">
             <Link
               href="/"
