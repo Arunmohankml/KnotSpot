@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
-import { getCurrentUser } from "@/lib/auth";
+import { getCurrentUser, getDisplayName, getGalleryImageUrl, getProfilePicUrl } from "@/lib/auth";
 import { getPublicRuntimeConfig } from "@/lib/pusher";
-import { db } from "@/lib/db";
+import { db, pool } from "@/lib/db";
 import {
   homeFavoriteMovie,
   homeFavoriteSong,
@@ -9,7 +9,6 @@ import {
   homeProfileImage,
 } from "@/lib/db/schema";
 import { and, asc, eq, sql } from "drizzle-orm";
-import { getGalleryImageUrl } from "@/lib/auth";
 import { parseProfilePrompts } from "@/lib/profile-visuals";
 
 export async function GET() {
@@ -24,7 +23,7 @@ export async function GET() {
     });
   }
 
-  const [imgs, favMovies, favSongs, unreadRow] = await Promise.all([
+  const [imgs, favMovies, favSongs, unreadRow, acceptedMatchesRes] = await Promise.all([
     user.profile
       ? db
           .select()
@@ -46,7 +45,37 @@ export async function GET() {
       .select({ count: sql<number>`count(*)::int` })
       .from(homeMessage)
       .where(and(eq(homeMessage.receiverId, user.id), eq(homeMessage.isRead, false))),
+    pool.query(
+      `SELECT mr.id AS req_id, mr.receiver_id, p.name AS receiver_name, p.profile_pic, u.email
+       FROM home_matchrequest mr
+       LEFT JOIN home_profile p ON p.user_id = mr.receiver_id
+       LEFT JOIN auth_user u ON u.id = mr.receiver_id
+       WHERE mr.sender_id = $1
+         AND mr.status = 'accepted'
+         AND mr.created_at >= NOW() - INTERVAL '7 days'
+       ORDER BY mr.id DESC
+       LIMIT 3`,
+      [user.id]
+    ),
   ]);
+
+  const recentAcceptedMatches = (
+    acceptedMatchesRes.rows as Array<{
+      req_id: number;
+      receiver_id: number;
+      receiver_name: string | null;
+      profile_pic: string | null;
+      email: string | null;
+    }>
+  ).map((r) => {
+    const name = getDisplayName(r.receiver_name, r.email);
+    return {
+      req_id: Number(r.req_id),
+      receiver_id: Number(r.receiver_id),
+      receiver_name: name,
+      receiver_pic: getProfilePicUrl(r.profile_pic, name),
+    };
+  });
 
   const imagesList = imgs.map((i) => ({
     id: i.id,
@@ -61,6 +90,7 @@ export async function GET() {
     skipped_verification: Boolean(user.session.skippedVerification),
     config: runtimeConfig,
     unread_count: unreadRow[0]?.count ?? 0,
+    recent_accepted_matches: recentAcceptedMatches,
     user: {
       id: user.id,
       username: user.username,

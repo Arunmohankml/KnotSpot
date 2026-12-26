@@ -197,8 +197,38 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [warningState, setWarningState] = useState<WarningState | null>(null);
   const [showNotifPrompt, setShowNotifPrompt] = useState(false);
   const [showSparkReward, setShowSparkReward] = useState(false);
+  const [matchPopup, setMatchPopup] = useState<{
+    req_id: number;
+    receiver_id: number;
+    receiver_name: string;
+    receiver_pic: string;
+  } | null>(null);
   const [canInstallPwa, setCanInstallPwa] = useState(false);
   const [showMiniPwa, setShowMiniPwa] = useState(false);
+
+  const getSeenMatchSet = useCallback((uid: number): Set<string> => {
+    if (typeof window === "undefined") return new Set();
+    try {
+      const raw = localStorage.getItem(`ks_seen_matches_${uid}`);
+      if (!raw) return new Set();
+      return new Set(JSON.parse(raw) as string[]);
+    } catch {
+      return new Set();
+    }
+  }, []);
+
+  const markMatchSeen = useCallback(
+    (uid: number, reqId: number, receiverId: number) => {
+      if (typeof window === "undefined") return;
+      try {
+        const set = getSeenMatchSet(uid);
+        if (reqId) set.add(`r:${reqId}`);
+        if (receiverId) set.add(`u:${receiverId}`);
+        localStorage.setItem(`ks_seen_matches_${uid}`, JSON.stringify(Array.from(set).slice(-100)));
+      } catch {}
+    },
+    [getSeenMatchSet]
+  );
 
   const deferredPromptRef = useRef<{
     prompt: () => Promise<void>;
@@ -297,6 +327,25 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         clearAllCached();
       } else {
         setCached("me_v1", data);
+        if (data.user?.id && Array.isArray(data.recent_accepted_matches)) {
+          const seen = getSeenMatchSet(data.user.id);
+          const unseen = (
+            data.recent_accepted_matches as Array<{
+              req_id: number;
+              receiver_id: number;
+              receiver_name: string;
+              receiver_pic: string;
+            }>
+          ).find(
+            (m) =>
+              !seen.has(`r:${m.req_id}`) &&
+              !seen.has(`u:${m.receiver_id}`) &&
+              !window.location.pathname.startsWith(`/chat/${m.receiver_id}`)
+          );
+          if (unseen) {
+            setMatchPopup(unseen);
+          }
+        }
       }
       applyMePayload(data);
     } catch {
@@ -304,7 +353,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     } finally {
       setLoading(false);
     }
-  }, [applyMePayload]);
+  }, [applyMePayload, getSeenMatchSet]);
 
   const prefetchedForUserRef = useRef<number | null>(null);
 
@@ -588,12 +637,38 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         "/connections"
       );
     });
-    ch.bind("connection_accepted", (data: { receiver_name?: string }) => {
-      showToast(
-        `${data.receiver_name || "Someone"} accepted your request!`,
-        "/connections"
-      );
-    });
+    ch.bind(
+      "connection_accepted",
+      (data: {
+        req_id?: number;
+        receiver_id?: number;
+        receiver_name?: string;
+        receiver_pic?: string;
+      }) => {
+        if (data.receiver_id && user?.id) {
+          const seen = getSeenMatchSet(user.id);
+          if (
+            (data.req_id && seen.has(`r:${data.req_id}`)) ||
+            seen.has(`u:${data.receiver_id}`)
+          ) {
+            return;
+          }
+          setMatchPopup({
+            req_id: Number(data.req_id || 0),
+            receiver_id: Number(data.receiver_id),
+            receiver_name: data.receiver_name || "Someone",
+            receiver_pic:
+              data.receiver_pic ||
+              `https://ui-avatars.com/api/?name=${encodeURIComponent(data.receiver_name || "M")}&background=e8f0d6&color=131512&size=256`,
+          });
+        } else {
+          showToast(
+            `${data.receiver_name || "Someone"} accepted your request!`,
+            "/connections"
+          );
+        }
+      }
+    );
     ch.bind("connection_removed", (data: { user_name?: string }) => {
       showToast(`${data.user_name || "Someone"} disconnected`, null);
     });
@@ -603,7 +678,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       client.disconnect();
       setPusher(null);
     };
-  }, [user?.id, config?.pusherKey, config?.pusherCluster, showToast]);
+  }, [user?.id, config?.pusherKey, config?.pusherCluster, showToast, getSeenMatchSet]);
 
   if (isBanned) {
     return (
@@ -875,6 +950,94 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             <div className="text-[15px] font-semibold text-[#c5eb52] leading-snug">
               You received 1 Spark for today&apos;s login.
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* You Matched! Celebration Overlay */}
+      {matchPopup && (
+        <div className="fixed inset-0 z-[105000] flex items-center justify-center bg-black/55 backdrop-blur-md p-5 animate-fade-in">
+          <div className="relative w-full max-w-[350px] overflow-hidden rounded-[32px] bg-gradient-to-b from-[#e8f0d6] via-[#f6f9f0] to-white border border-white/80 px-6 pb-7 pt-6 text-center shadow-[0_24px_60px_rgba(19,21,18,0.28)]">
+            <button
+              type="button"
+              aria-label="Close match popup"
+              onClick={() => {
+                if (user?.id) {
+                  markMatchSeen(user.id, matchPopup.req_id, matchPopup.receiver_id);
+                }
+                setMatchPopup(null);
+              }}
+              className="absolute left-4 top-4 z-20 flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-[#131512] shadow-sm transition hover:scale-105 cursor-pointer"
+            >
+              <FilledIcon name="close" size={18} />
+            </button>
+
+            {/* Overlapping Tilted Photo Cards */}
+            <div className="relative mx-auto mt-6 mb-7 flex h-[178px] w-[240px] items-center justify-center">
+              <div
+                className="relative z-10 -mr-4 h-[156px] w-[122px] overflow-hidden rounded-[22px] border-[3px] border-white bg-[#e8f0d6] shadow-[0_14px_30px_rgba(19,21,18,0.18)]"
+                style={{
+                  animation: "matchCardLeft 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards",
+                }}
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={
+                    user?.profile?.profile_pic_url ||
+                    `https://ui-avatars.com/api/?name=${encodeURIComponent(user?.profile?.name || "You")}&background=131512&color=c5eb52&size=256`
+                  }
+                  alt="You"
+                  className="h-full w-full object-cover"
+                />
+              </div>
+
+              <div
+                className="relative z-10 -ml-4 mt-4 h-[156px] w-[122px] overflow-hidden rounded-[22px] border-[3px] border-white bg-[#e8f0d6] shadow-[0_14px_30px_rgba(19,21,18,0.18)]"
+                style={{
+                  animation: "matchCardRight 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards",
+                }}
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={matchPopup.receiver_pic}
+                  alt={matchPopup.receiver_name}
+                  className="h-full w-full object-cover"
+                />
+              </div>
+
+              {/* Center Heart Badge */}
+              <div
+                className="absolute z-20 flex h-12 w-12 items-center justify-center rounded-full border-[3px] border-white bg-[#c5eb52] text-[#131512] shadow-lg"
+                style={{
+                  animation: "matchHeartPop 0.6s 0.15s cubic-bezier(0.22, 1, 0.36, 1) both",
+                }}
+              >
+                <FilledIcon name="favorite" size={24} />
+              </div>
+            </div>
+
+            <h2 className="font-heading text-[28px] font-extrabold tracking-tight text-[#131512] leading-tight">
+              You matched!
+            </h2>
+            <p className="mt-1.5 text-[13.5px] font-semibold text-[#555d4e] leading-snug">
+              You and <span className="font-extrabold text-[#131512]">{matchPopup.receiver_name}</span> are now connected. Make the first move!
+            </p>
+
+            <button
+              type="button"
+              onClick={() => {
+                const targetId = matchPopup.receiver_id;
+                if (user?.id) {
+                  markMatchSeen(user.id, matchPopup.req_id, targetId);
+                }
+                setMatchPopup(null);
+                router.push(`/chat/${targetId}`);
+              }}
+              className="ks-btn-primary mt-6 inline-flex w-full items-center justify-center gap-2 py-3.5 px-6 text-[14.5px] shadow-md"
+            >
+              <FilledIcon name="chat_bubble" size={18} />
+              <span>Start Chatting</span>
+            </button>
           </div>
         </div>
       )}

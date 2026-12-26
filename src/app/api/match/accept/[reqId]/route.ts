@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getCurrentUser } from "@/lib/auth";
+import { getCurrentUser, getProfilePicUrl } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { homeMatchRequest } from "@/lib/db/schema";
 import { and, eq } from "drizzle-orm";
@@ -35,16 +35,22 @@ export async function POST(
     .set({ status: "accepted" })
     .where(eq(homeMatchRequest.id, matchReq.id));
 
+  const receiverName = user.profile?.displayName || "Someone";
+  const receiverPic =
+    user.profile?.profilePicUrl || getProfilePicUrl(null, receiverName);
+
   await Promise.all([
     triggerPusher(`chat_${matchReq.senderId}`, "connection_accepted", {
+      req_id: matchReq.id,
       receiver_id: user.id,
-      receiver_name: user.profile?.displayName || "Someone",
+      receiver_name: receiverName,
+      receiver_pic: receiverPic,
     }),
     sendPushToUser(
       matchReq.senderId,
       "Connection Accepted! 🎉",
-      `${user.profile?.displayName || "Someone"} accepted your request!`,
-      "/connections"
+      `${receiverName} accepted your request!`,
+      `/chat/${user.id}`
     ),
   ]);
 

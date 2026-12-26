@@ -297,6 +297,43 @@ a, button, label, summary, select, textarea, [role="button"], [role="tab"] {
   70% { box-shadow: 0 0 0 12px rgba(197, 235, 82, 0); }
   100% { box-shadow: 0 0 0 0 rgba(197, 235, 82, 0); }
 }
+@keyframes matchCardLeft {
+  0% {
+    opacity: 0;
+    transform: translateX(-28px) rotate(-14deg) scale(0.88);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0) rotate(-7deg) scale(1);
+  }
+}
+
+@keyframes matchCardRight {
+  0% {
+    opacity: 0;
+    transform: translateX(28px) rotate(14deg) scale(0.88);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0) rotate(7deg) scale(1);
+  }
+}
+
+@keyframes matchHeartPop {
+  0% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.18);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
 @keyframes sparkRewardScale {
   from { opacity: 0; transform: scale(0.8); }
   to { opacity: 1; transform: scale(1); }
