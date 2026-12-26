@@ -953,31 +953,34 @@ export default function MatchPage() {
           onClick={() => setPrefsOpen(false)}
         >
           <div
-            className="w-full max-w-[460px] max-h-[85dvh] overflow-y-auto overscroll-contain rounded-t-[28px] sm:rounded-[28px] border border-[rgba(19,21,18,0.12)] bg-white p-5 sm:p-6 shadow-2xl animate-slide-up"
+            className="flex flex-col w-full max-w-[460px] max-h-[85dvh] overflow-hidden rounded-t-[28px] sm:rounded-[28px] border border-[rgba(19,21,18,0.12)] bg-white shadow-2xl animate-slide-up"
             onClick={(e) => e.stopPropagation()}
           >
-            {/* Mobile Drag Handle */}
-            <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-[rgba(19,21,18,0.16)] sm:hidden" />
+            {/* Sticky Header */}
+            <div className="shrink-0 bg-white px-5 pt-4 pb-3 sm:px-6 sm:pt-5 border-b border-[rgba(19,21,18,0.08)]">
+              {/* Mobile Drag Handle */}
+              <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-[rgba(19,21,18,0.16)] sm:hidden" />
 
-            <div className="flex items-center justify-between gap-2 pb-3 border-b border-[rgba(19,21,18,0.08)]">
-              <div>
-                <h3 className="text-[18px] font-extrabold text-[#131512]">
-                  Match Preferences
-                </h3>
-                <p className="text-[12px] font-medium text-[#555d4e]">
-                  Customize what appears in your match deck
-                </p>
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-[18px] font-extrabold text-[#131512]">
+                    Match Preferences
+                  </h3>
+                  <p className="text-[12px] font-medium text-[#555d4e]">
+                    Customize what appears in your match deck
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setPrefsOpen(false)}
+                  className="flex h-8 w-8 items-center justify-center rounded-full bg-[#eff4e4] text-[#131512] hover:bg-[#e8f0d6] cursor-pointer"
+                >
+                  <FilledIcon name="close" size={18} />
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={() => setPrefsOpen(false)}
-                className="flex h-8 w-8 items-center justify-center rounded-full bg-[#eff4e4] text-[#131512] hover:bg-[#e8f0d6] cursor-pointer"
-              >
-                <FilledIcon name="close" size={18} />
-              </button>
             </div>
 
-            <div className="mt-4 space-y-5">
+            <div className="flex-1 overflow-y-auto overscroll-contain px-5 pt-4 pb-5 sm:px-6 sm:pb-6 space-y-5">
               {/* Match By Toggles */}
               <div className="space-y-2">
                 <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#555d4e]">
