@@ -379,6 +379,7 @@ export default function MatchPage() {
 
   // Real movie posters (TMDb via /api/movies/search) & song album art (iTunes)
   const [mediaArtMap, setMediaArtMap] = useState<Record<string, string>>({});
+  const mediaArtRef = useRef<Record<string, string>>({});
   const inFlightMediaRef = useRef<Set<string>>(new Set());
 
   useEffect(() => {
@@ -387,6 +388,7 @@ export default function MatchPage() {
       if (saved) {
         const parsed = JSON.parse(saved) as Record<string, string>;
         if (parsed && typeof parsed === "object") {
+          mediaArtRef.current = parsed;
           setMediaArtMap(parsed);
         }
       }
@@ -399,12 +401,12 @@ export default function MatchPage() {
     );
     if (totItems.length === 0) return;
 
-    let cancelled = false;
     const persistArt = (id: string, url: string) => {
-      if (cancelled || !url) return;
+      if (!url) return;
       setMediaArtMap((prev) => {
         if (prev[id] === url) return prev;
         const next = { ...prev, [id]: url };
+        mediaArtRef.current = next;
         try {
           localStorage.setItem("ks_tot_media_v1", JSON.stringify(next));
         } catch {}
@@ -416,7 +418,11 @@ export default function MatchPage() {
       kind: "movie" | "song",
       opt: ThisOrThatPair["left"]
     ) => {
-      if (opt.image || mediaArtMap[opt.id] || inFlightMediaRef.current.has(opt.id)) {
+      if (
+        opt.image ||
+        mediaArtRef.current[opt.id] ||
+        inFlightMediaRef.current.has(opt.id)
+      ) {
         return;
       }
       inFlightMediaRef.current.add(opt.id);
@@ -465,11 +471,7 @@ export default function MatchPage() {
       void fetchOne(item.pair.kind, item.pair.left);
       void fetchOne(item.pair.kind, item.pair.right);
     }
-
-    return () => {
-      cancelled = true;
-    };
-  }, [deckItems, mediaArtMap]);
+  }, [deckItems]);
 
   return (
     <AppShell requireAuth>
@@ -746,7 +748,7 @@ export default function MatchPage() {
                               type="button"
                               disabled={totChoice !== null}
                               onClick={() => handleTotSelect(currentItem.pair, side)}
-                              className={`group relative flex min-h-[168px] sm:min-h-[205px] flex-col justify-between overflow-hidden rounded-[20px] bg-gradient-to-br ${opt.gradient} p-3.5 sm:p-4 text-left text-white transition-all duration-200 cursor-pointer ${
+                              className={`group relative flex min-h-[196px] sm:min-h-[235px] flex-col justify-between overflow-hidden rounded-[20px] bg-gradient-to-br ${opt.gradient} p-3.5 sm:p-4 text-left text-white transition-all duration-200 cursor-pointer ${
                                 isPicked
                                   ? "ring-[3.5px] ring-[#c5eb52] border-2 border-[#131512] scale-[1.02] shadow-[0_12px_28px_rgba(19,21,18,0.24)]"
                                   : otherPicked
@@ -788,31 +790,6 @@ export default function MatchPage() {
                                   {opt.subtitle}
                                 </p>
                               </div>
-                            </button>
-                          );
-                        })}
-                      </div>
-
-                      {/* 2 Action Buttons Directly Below Banners */}
-                      <div className="mt-3 grid grid-cols-2 gap-3">
-                        {(["left", "right"] as const).map((side) => {
-                          const opt =
-                            side === "left" ? currentItem.pair.left : currentItem.pair.right;
-                          const isPicked = totChoice === side;
-                          return (
-                            <button
-                              key={side}
-                              type="button"
-                              disabled={totChoice !== null}
-                              onClick={() => handleTotSelect(currentItem.pair, side)}
-                              className={`flex items-center justify-center gap-1.5 rounded-full py-2.5 px-3 text-[12.5px] sm:text-[13px] font-extrabold transition-all duration-150 cursor-pointer active:scale-[0.97] ${
-                                isPicked
-                                  ? "border-2 border-[#131512] bg-[#c5eb52] text-[#131512] shadow-sm"
-                                  : "border border-[rgba(19,21,18,0.14)] bg-[#fafafa] text-[#131512] hover:bg-[#eff4e4] hover:border-[#131512]/35"
-                              }`}
-                            >
-                              <span className="truncate">{opt.title}</span>
-                              {isPicked && <FilledIcon name="check_circle" size={15} />}
                             </button>
                           );
                         })}
