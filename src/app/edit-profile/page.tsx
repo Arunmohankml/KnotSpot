@@ -1375,74 +1375,71 @@ export default function EditProfilePage() {
   return (
     <AppShell requireAuth>
       <div className="mx-auto w-full max-w-[980px] pb-28 pt-0 sm:pt-1">
-        {/* Top Profile Header */}
-        <div className="mb-3 sm:mb-5 flex flex-wrap items-center justify-between gap-4 border-y border-x-0 sm:border border-[rgba(19,21,18,0.11)] sm:rounded-[24px] bg-white px-3 py-4 sm:p-5">
-          <div className="flex items-center gap-4">
-            <label className="group relative cursor-pointer">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={pfpPreview || user?.profile?.profile_pic_url || "/favicon.png"}
-                alt="Profile"
-                className="h-16 w-16 rounded-full border-2 border-[#c5eb52] object-cover sm:h-20 sm:w-20"
-              />
-              <span className="absolute -bottom-1 -right-1 flex h-7 w-7 items-center justify-center rounded-full bg-[#131512] text-[#c5eb52] shadow-md">
-                <FilledIcon name="photo_camera" size={15} />
-              </span>
-              <input
-                type="file"
-                accept="image/*"
-                className="hidden"
-                onChange={(e) => handlePhotoUpload(e.target.files?.[0], "update_pfp_base64")}
-              />
-            </label>
+        {/* Top Profile Header (Centered Avatar + Name + 2 Side-by-Side Pills) */}
+        <div className="mb-3 sm:mb-5 flex flex-col items-center text-center border-y border-x-0 sm:border border-[rgba(19,21,18,0.11)] sm:rounded-[24px] bg-white px-4 py-5 sm:p-6">
+          <label className="group relative cursor-pointer">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={pfpPreview || user?.profile?.profile_pic_url || "/favicon.png"}
+              alt="Profile"
+              className="h-24 w-24 sm:h-28 sm:w-28 rounded-full border-[3px] border-[#c5eb52] object-cover shadow-sm transition-transform group-hover:scale-[1.02]"
+            />
+            <span className="absolute bottom-0.5 right-0.5 flex h-8 w-8 items-center justify-center rounded-full bg-[#131512] text-[#c5eb52] shadow-md ring-2 ring-white">
+              <FilledIcon name="photo_camera" size={16} />
+            </span>
+            <input
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={(e) => handlePhotoUpload(e.target.files?.[0], "update_pfp_base64")}
+            />
+          </label>
 
-            <div>
-              <div className="flex items-center gap-1.5">
-                <h1 className="font-heading text-xl font-extrabold text-[#131512] sm:text-2xl">
-                  {user?.profile?.display_name || "Your Profile"}
-                </h1>
-                {user?.profile?.is_face_verified && (
-                  <FilledIcon name="verified" size={20} className="text-[#466109]" />
-                )}
-              </div>
-              <p className="text-xs font-bold text-[#555d4e]">
-                {user?.profile?.campus_display} • {user?.profile?.sparks ?? 0} Sparks
-              </p>
-              <div className="mt-1.5 flex flex-wrap gap-3">
-                {user && (
-                  <Link
-                    href={`/profile/${user.id}`}
-                    className="inline-flex items-center gap-1 text-xs font-extrabold text-[#466109] hover:underline no-underline"
-                  >
-                    <FilledIcon name="visibility" size={14} />
-                    Preview Profile
-                  </Link>
-                )}
-                {!user?.profile?.is_face_verified && (
-                  <Link
-                    href="/verify"
-                    className="inline-flex items-center gap-1 text-xs font-extrabold text-[#131512] hover:underline no-underline"
-                  >
-                    <FilledIcon name="face" size={14} className="text-[#466109]" />
-                    Verify Face
-                  </Link>
-                )}
-              </div>
-            </div>
+          <div className="mt-3 flex items-center justify-center gap-1.5">
+            <h1 className="font-heading text-xl font-extrabold text-[#131512] sm:text-2xl">
+              {user?.profile?.display_name || "Your Profile"}
+            </h1>
+            {user?.profile?.is_face_verified && (
+              <FilledIcon name="verified" size={20} className="text-[#466109]" />
+            )}
           </div>
+          <p className="mt-0.5 text-xs font-bold text-[#555d4e]">
+            {user?.profile?.campus_display} • {user?.profile?.sparks ?? 0} Sparks
+          </p>
 
-          <button
-            type="button"
-            onClick={handleToggleDiscoverable}
-            className={`inline-flex items-center gap-2 rounded-2xl px-4 py-2.5 text-xs font-extrabold transition cursor-pointer ${
-              discoverable
-                ? "bg-[#c5eb52] text-[#131512]"
-                : "border border-[rgba(19,21,18,0.14)] bg-[#eff4e4] text-[#131512]"
-            }`}
-          >
-            <FilledIcon name={discoverable ? "visibility" : "visibility_off"} size={17} />
-            {discoverable ? "Discoverable: ON" : "Discoverable: OFF"}
-          </button>
+          <div className="mt-4 grid w-full max-w-[340px] grid-cols-2 gap-2.5">
+            {user ? (
+              <Link
+                href={`/profile/${user.id}`}
+                className="inline-flex items-center justify-center gap-1.5 rounded-full bg-[#c5eb52] border border-[rgba(19,21,18,0.12)] px-4 py-2.5 text-xs font-extrabold text-[#131512] hover:bg-[#b8e33b] no-underline transition"
+              >
+                <FilledIcon name="visibility" size={16} />
+                Preview Profile
+              </Link>
+            ) : (
+              <span className="inline-flex items-center justify-center rounded-full bg-[#eff4e4] px-4 py-2.5 text-xs font-extrabold text-[#555d4e]">
+                Loading...
+              </span>
+            )}
+
+            {!user?.profile?.is_face_verified ? (
+              <Link
+                href="/verify"
+                className="inline-flex items-center justify-center gap-1.5 rounded-full border border-[rgba(19,21,18,0.14)] bg-[#eff4e4] px-4 py-2.5 text-xs font-extrabold text-[#131512] hover:bg-[#e8f0d6] no-underline transition"
+              >
+                <FilledIcon name="face" size={16} className="text-[#466109]" />
+                Verify Face
+              </Link>
+            ) : (
+              <Link
+                href="/settings"
+                className="inline-flex items-center justify-center gap-1.5 rounded-full border border-[rgba(19,21,18,0.14)] bg-[#eff4e4] px-4 py-2.5 text-xs font-extrabold text-[#131512] hover:bg-[#e8f0d6] no-underline transition"
+              >
+                <FilledIcon name="settings" size={16} className="text-[#466109]" />
+                Settings
+              </Link>
+            )}
+          </div>
         </div>
 
         {/* Sliding 4-Tab Bar */}
@@ -1916,6 +1913,47 @@ export default function EditProfilePage() {
 
             {tab === "prefs" && (
               <div className="space-y-5">
+                {/* Discovery Visibility Toggle */}
+                <div className="rounded-2xl border border-[rgba(19,21,18,0.1)] bg-[#f7f9f2] p-4">
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-2">
+                      <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#e8f0d6] text-[#466109]">
+                        <FilledIcon
+                          name={discoverable ? "visibility" : "visibility_off"}
+                          size={18}
+                        />
+                      </span>
+                      <div>
+                        <p className="text-sm font-extrabold text-[#131512]">
+                          Discovery
+                        </p>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={discoverable}
+                      onClick={handleToggleDiscoverable}
+                      className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-extrabold transition cursor-pointer ${
+                        discoverable
+                          ? "bg-[#c5eb52] text-[#131512] border border-[rgba(19,21,18,0.14)]"
+                          : "bg-white text-[#555d4e] border border-[rgba(19,21,18,0.16)]"
+                      }`}
+                    >
+                      <span
+                        className={`h-2 w-2 rounded-full ${
+                          discoverable ? "bg-[#131512]" : "bg-[#9ca3af]"
+                        }`}
+                      />
+                      {discoverable ? "ON" : "OFF"}
+                    </button>
+                  </div>
+                  <p className="mt-2 text-xs font-medium leading-relaxed text-[#555d4e]">
+                    When ON, your profile appears in campus Match discovery so others can find and connect with you. Turn OFF anytime to pause.
+                  </p>
+                </div>
+
                 <div>
                   <label className="mb-2 block text-xs font-extrabold uppercase tracking-wider text-[var(--muted)]">
                     Show Me
