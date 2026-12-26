@@ -1142,24 +1142,26 @@ export default function MatchPage() {
               )}
             </div>
 
-            <button
-              type="button"
-              onClick={() => {
-                setPrefs(draftPrefs);
-                try {
-                  localStorage.setItem("ks_match_prefs_v1", JSON.stringify(draftPrefs));
-                } catch {}
-                setQIdx(0);
-                setBatchAnswers([]);
-                setSelectedOptId(null);
-                setTotChoice(null);
-                setPrefsOpen(false);
-                showToast("Match preferences updated!");
-              }}
-              className="ks-btn-primary mt-6 w-full py-3.5 text-[14px]"
-            >
-              Save &amp; Apply
-            </button>
+            <div className="shrink-0 border-t border-[rgba(19,21,18,0.08)] bg-white px-5 py-3.5 sm:px-6">
+              <button
+                type="button"
+                onClick={() => {
+                  setPrefs(draftPrefs);
+                  try {
+                    localStorage.setItem("ks_match_prefs_v1", JSON.stringify(draftPrefs));
+                  } catch {}
+                  setQIdx(0);
+                  setBatchAnswers([]);
+                  setSelectedOptId(null);
+                  setTotChoice(null);
+                  setPrefsOpen(false);
+                  showToast("Match preferences updated!");
+                }}
+                className="ks-btn-primary w-full py-3 text-[13.5px]"
+              >
+                Save &amp; Apply
+              </button>
+            </div>
           </div>
         </div>
       )}
