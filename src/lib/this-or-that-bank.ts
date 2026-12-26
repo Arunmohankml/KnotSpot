@@ -61,92 +61,274 @@ const GRADIENTS = [
   "from-[#243314] via-[#17210c] to-[#0c1206]",
 ];
 
-// Starter curated famous movies (ready for custom lists later)
+function slugifyTitle(title: string): string {
+  return title
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "")
+    .slice(0, 36);
+}
+
+function buildMoviePairs(
+  prefix: string,
+  defaultSub: string,
+  entries: Array<string | { title: string; subtitle?: string }>
+): Array<[Omit<ThisOrThatOption, "gradient">, Omit<ThisOrThatOption, "gradient">]> {
+  const seen = new Set<string>();
+  const unique: Array<{ id: string; title: string; subtitle: string }> = [];
+  for (const entry of entries) {
+    const title = typeof entry === "string" ? entry : entry.title;
+    const subtitle =
+      typeof entry === "string" ? defaultSub : entry.subtitle || defaultSub;
+    const key = title.trim().toLowerCase();
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    unique.push({
+      id: `${prefix}_${slugifyTitle(title)}`,
+      title: title.trim(),
+      subtitle,
+    });
+  }
+  const pairs: Array<
+    [Omit<ThisOrThatOption, "gradient">, Omit<ThisOrThatOption, "gradient">]
+  > = [];
+  for (let i = 0; i + 1 < unique.length; i += 2) {
+    pairs.push([unique[i], unique[i + 1]]);
+  }
+  return pairs;
+}
+
+const BOLLYWOOD_MOVIES = [
+  "Sholay", "3 Idiots", "Dangal", "Dilwale Dulhania Le Jayenge", "Bajrangi Bhaijaan",
+  "PK", "Lagaan", "Mughal-e-Azam", "Mother India", "Taare Zameen Par",
+  "Zindagi Na Milegi Dobara", "Kabhi Khushi Kabhie Gham", "Kal Ho Naa Ho", "My Name Is Khan", "Chak De! India",
+  "Gadar: Ek Prem Katha", "Gadar 2", "Pathaan", "Jawan", "Animal",
+  "Andhadhun", "Drishyam", "Drishyam 2", "Kahaani", "Barfi!",
+  "Queen", "12th Fail", "Laapataa Ladies", "Munna Bhai M.B.B.S.", "Lage Raho Munna Bhai",
+  "Hera Pheri", "Phir Hera Pheri", "Welcome", "Bhool Bhulaiyaa", "OMG – Oh My God!",
+  "Andaz Apna Apna", "Gol Maal", "Chupke Chupke", "Deewaar", "Don",
+  "Amar Akbar Anthony", "Zanjeer", "Coolie", "Agneepath", "Anand",
+  "Baazigar", "Darr", "Dil To Pagal Hai", "Kuch Kuch Hota Hai", "Mohabbatein",
+  "Veer-Zaara", "Devdas", "Hum Aapke Hain Koun..!", "Maine Pyar Kiya", "Hum Dil De Chuke Sanam",
+  "Jab We Met", "Rockstar", "Tamasha", "Yeh Jawaani Hai Deewani", "Aashiqui 2",
+  "Ghajini", "Rang De Basanti", "Swades", "Jodhaa Akbar", "Padmaavat",
+  "Bajirao Mastani", "Sultan", "Ek Tha Tiger", "Tiger Zinda Hai", "War",
+  "Krrish", "Koi... Mil Gaya", "Ra.One", "Border", "Uri: The Surgical Strike",
+  "Shershaah", "Baby", "Special 26", "A Wednesday!", "Sarfarosh",
+  "Tumbbad", "Black", "Pyaasa", "Guide", "Do Bigha Zamin",
+  "Awara", "Pyaar Ka Punchnama", "Vicky Donor", "Hindi Medium", "Badhaai Ho",
+  "Stree", "Stree 2", "Raazi", "Haider", "Maqbool",
+  "Omkara", "Gangs of Wasseypur", "Satya", "Rangeela", "Dil Chahta Hai",
+];
+
+const KOLLYWOOD_MOVIES = [
+  "Baasha", "Padayappa", "Muthu", "Sivaji: The Boss", "Enthiran",
+  "2.0", "Thalapathi", "Annamalai", "Arunachalam", "Jailer",
+  "Kabali", "Kaala", "Petta", "Vikram", "Leo",
+  "Master", "Ghilli", "Thuppakki", "Kaththi", "Mersal",
+  "Pokkiri", "Sachein", "Thirupaachi", "Friends", "Nanban",
+  "Bigil", "Theri", "Varisu", "Indian", "Indian 2",
+  "Nayakan", "Anbe Sivam", "Dasavathaaram", "Avvai Shanmugi", "Panchathanthiram",
+  "Michael Madana Kama Rajan", "Hey Ram", "Vikram Vedha", "Kaithi", "Maanagaram",
+  "Ratsasan", "Thani Oruvan", "Dhruva Natchathiram", "Vada Chennai", "Asuran",
+  "Visaranai", "Pariyerum Perumal", "Karnan", "Jai Bhim", "Soorarai Pottru",
+  "96", "Vaaranam Aayiram", "Minnale", "Vinnaithaandi Varuvaayaa", "Sillunu Oru Kaadhal",
+  "Alaipayuthey", "Mouna Ragam", "Roja", "Bombay", "Kannathil Muthamittal",
+  "Iruvar", "Thiruda Thiruda", "Mankatha", "Soodhu Kavvum", "Naduvula Konjam Pakkatha Kaanom",
+  "Pizza", "Jigarthanda", "Jigarthanda DoubleX", "Maanaadu", "Love Today",
+  "Don", "Doctor", "Kolamaavu Kokila", "Mandela", "Kadaisi Vivasayi",
+  "Meiyazhagan", "Maharaja", "Amaran", "Lubber Pandhu", "Dragon",
+  "Thiruchitrambalam", "Dada", "Good Night", "Meyaadha Maan", "Kaadhal",
+  "Autograph", "Sethu", "Pithamagan", "Ghajini", "Vettaiyaadu Vilaiyaadu",
+  "Singam", "Saamy", "Anniyan", "Kandukondain Kandukondain", "Thevar Magan",
+  "Mahanadhi", "Pudhupettai",
+];
+
+const MOLLYWOOD_MOVIES = [
+  "Manichitrathazhu", "Drishyam", "Drishyam 2", "Premam", "Bangalore Days",
+  "Kumbalangi Nights", "Aavesham", "Pulimurugan", "Lucifer", "Empuraan",
+  "Aadujeevitham", "2018", "Neru", "Manjummel Boys", "Ayyappanum Koshiyum",
+  "Driving Licence", "Mumbai Police", "Memories", "Traffic", "Ustad Hotel",
+  "Charlie", "Premalu", "Thallumaala", "Minnal Murali", "Jana Gana Mana",
+  "Kurup", "Bheeshma Parvam", "Romancham", "Kishkindha Kaandam", "Bramayugam",
+  "Rekhachithram", "Thudarum", "Lokah: Chapter 1", "Maheshinte Prathikaaram", "Ee.Ma.Yau",
+  "Angamaly Diaries", "Jallikattu", "Joji", "Nayattu", "Virus",
+  "Take Off", "Uyare", "The Great Indian Kitchen", "Home", "Android Kunjappan Version 5.25",
+  "Helen", "Ishq", "Kappela", "June", "Sudani from Nigeria",
+  "Thondimuthalum Driksakshiyum", "Kammatipaadam", "Action Hero Biju", "Om Shanti Oshana", "Neram",
+  "Salt N' Pepper", "Niram", "Aniyathipraavu", "Thenmavin Kombath", "Kilukkam",
+  "Chithram", "Nadodikkattu", "Ramji Rao Speaking", "In Harihar Nagar", "Godfather",
+  "Vietnam Colony", "Devasuram", "Spadikam", "Kireedam", "Bharatham",
+  "His Highness Abdullah", "Vanaprastham", "Oru Vadakkan Veeragatha", "Pattanathil Sundaran", "Njan Prakashan",
+  "Varane Avashyamund", "Ayalum Njanum Thammil", "Thanneer Mathan Dinangal", "Ennu Ninte Moideen", "Koode",
+  "North 24 Kaatham", "Anjaam Pathiraa", "Kuruthi", "Malik", "Rorschach",
+  "Iratta", "Kannur Squad", "Garudan", "Sookshmadarshini", "Thalavara",
+  "Aadu", "Ee Pattanathil Bhootham",
+];
+
+const TOLLYWOOD_MOVIES = [
+  "Baahubali: The Beginning", "Baahubali 2: The Conclusion", "RRR", "Pushpa: The Rise", "Pushpa 2: The Rule",
+  "Magadheera", "Eega", "Arundhati", "Pokiri", "Okkadu",
+  "Athadu", "Dookudu", "Srimanthudu", "Bharat Ane Nenu", "Maharshi",
+  "Sarileru Neekevvaru", "Ala Vaikunthapurramuloo", "Rangasthalam", "Racha", "Gabbar Singh",
+  "Khaleja", "Businessman", "Janatha Garage", "Temper", "Race Gurram",
+  "Julayi", "Attarintiki Daredi", "Mirchi", "Chatrapathi", "Vikramarkudu",
+  "Simhadri", "Indra", "Tagore", "Adhurs", "Yamadonga",
+  "Sye", "Manam", "Bommarillu", "Nuvvostanante Nenoddantana", "Happy Days",
+  "Arya", "Arya 2", "Ye Maaya Chesave", "Fidaa", "Geetha Govindam",
+  "Arjun Reddy", "Dear Comrade", "Jersey", "Mahanati", "Sita Ramam",
+  "Hi Nanna", "Major", "Hanu-Man", "Karthikeya 2", "1: Nenokkadine",
+  "Goodachari", "HIT: The First Case", "HIT: The Second Case", "Agent Sai Srinivasa Athreya", "Mathu Vadalara",
+  "Jathi Ratnalu", "DJ Tillu", "Tillu Square", "MAD", "F2: Fun and Frustration",
+  "Ekkadiki Pothavu Chinnavada", "Kshanam", "Anukokunda Oka Roju", "Drushyam", "Awe!",
+  "Virupaksha", "Salaar", "Kalki 2898 AD", "Devara", "OG",
+  "Aditya 369", "Jagadeka Veerudu Athiloka Sundari", "Sagara Sangamam", "Swathi Muthyam", "Mayabazar",
+  "Gundamma Katha", "Missamma", "Shiva", "Kshana Kshanam", "Nuvvu Naaku Nachav",
+  "Malliswari", "Manmadhudu", "Ready", "Dhee", "Brindavanam",
+  "Darling", "Mirapakay", "Leader", "Vedam", "Gamyam",
+  "Pelli Choopulu", "Brochevarevarura", "C/o Kancharapalem", "Balagam", "Hanuman Junction",
+];
+
+const SANDALWOOD_MOVIES = [
+  "KGF: Chapter 1", "KGF: Chapter 2", "Kantara", "Kantara: Chapter 1", "777 Charlie",
+  "Lucia", "U Turn", "Mungaru Male", "Milana", "Gaalipata",
+  "Jackie", "Rajakumara", "James", "Yuvarathnaa", "Appu",
+  "Abhi", "Duniya", "Jogi", "Om", "A",
+  "Upendra", "Super", "Uppi 2", "Tagaru", "Mufti",
+  "Garuda Gamana Vrishabha Vahana", "Avane Srimannarayana", "Bell Bottom", "Kirik Party", "Dia",
+  "Love Mocktail", "Love Mocktail 2", "Sapta Sagaradaache Ello – Side A", "Sapta Sagaradaache Ello – Side B", "Shakhahaari",
+  "Blink", "Toby", "Hostel Hudugaru Bekagiddare", "Ondu Motteya Kathe", "Godhi Banna Sadharana Mykattu",
+  "Thithi", "Rama Rama Re", "Sarkari Hi. Pra. Shaale, Kasaragodu", "Kavaludaari", "Operation Alamelamma",
+  "Avatara Purusha", "Gultoo", "Mayabazar 2016", "French Biriyani", "Humble Politician Nograj",
+  "RangiTaranga", "Kiragoorina Gayyaligalu", "Doddmane Hudga", "Yajamana", "Kariya",
+  "Kendasampige", "Simple Agi Ondh Love Story", "Nam Areal Ond Dina", "Mungaru Male 2", "Annavru",
+  "Kasturi Nivasa", "Bangarada Manushya", "Gandhada Gudi", "Mayura", "Babruvahana",
+  "Shankar Guru", "Eradu Kanasu", "Naagarahaavu", "Sampathige Savaal", "Chalisuva Modagalu",
+  "Jeevana Chaitra", "Anuraga Aralithu", "Shhh!", "America America", "Muttina Haara",
+  "Nagamandala", "Kanooru Heggadithi", "Dweepa", "Munnudi", "Ghatashraddha",
+  "Tabarana Kathe", "Vamshi", "Mr. and Mrs. Ramachari", "Googly", "Victory",
+  "Kotigobba 2", "Hebbuli", "Roberrt", "Vikrant Rona", "Bairagee",
+  "Madhagaja", "Kranti", "Kaatera", "Martin", "Yuva",
+];
+
+const INTERNATIONAL_MOVIES: Array<string | { title: string; subtitle?: string }> = [
+  // Hollywood / English
+  { title: "The Godfather", subtitle: "Hollywood" },
+  { title: "The Godfather Part II", subtitle: "Hollywood" },
+  { title: "The Shawshank Redemption", subtitle: "Hollywood" },
+  { title: "The Dark Knight", subtitle: "Hollywood" },
+  { title: "Interstellar", subtitle: "Hollywood" },
+  { title: "Inception", subtitle: "Hollywood" },
+  { title: "Titanic", subtitle: "Hollywood" },
+  { title: "Avatar", subtitle: "Hollywood" },
+  { title: "Avatar: The Way of Water", subtitle: "Hollywood" },
+  { title: "Avengers: Endgame", subtitle: "Hollywood" },
+  { title: "Avengers: Infinity War", subtitle: "Hollywood" },
+  { title: "The Avengers", subtitle: "Hollywood" },
+  { title: "Spider-Man: No Way Home", subtitle: "Hollywood" },
+  { title: "Spider-Man 2", subtitle: "Hollywood" },
+  { title: "Iron Man", subtitle: "Hollywood" },
+  { title: "Captain America: The Winter Soldier", subtitle: "Hollywood" },
+  { title: "Black Panther", subtitle: "Hollywood" },
+  { title: "Guardians of the Galaxy", subtitle: "Hollywood" },
+  { title: "Joker", subtitle: "Hollywood" },
+  { title: "The Batman", subtitle: "Hollywood" },
+  { title: "The Matrix", subtitle: "Hollywood" },
+  { title: "The Matrix Reloaded", subtitle: "Hollywood" },
+  { title: "Terminator 2: Judgment Day", subtitle: "Hollywood" },
+  { title: "Jurassic Park", subtitle: "Hollywood" },
+  { title: "Jaws", subtitle: "Hollywood" },
+  { title: "Gladiator", subtitle: "Hollywood" },
+  { title: "Braveheart", subtitle: "Hollywood" },
+  { title: "Forrest Gump", subtitle: "Hollywood" },
+  { title: "Saving Private Ryan", subtitle: "Hollywood" },
+  { title: "Schindler's List", subtitle: "Hollywood" },
+  { title: "The Green Mile", subtitle: "Hollywood" },
+  { title: "Pulp Fiction", subtitle: "Hollywood" },
+  { title: "Fight Club", subtitle: "Hollywood" },
+  { title: "Se7en", subtitle: "Hollywood" },
+  { title: "The Silence of the Lambs", subtitle: "Hollywood" },
+  { title: "The Departed", subtitle: "Hollywood" },
+  { title: "Goodfellas", subtitle: "Hollywood" },
+  { title: "The Wolf of Wall Street", subtitle: "Hollywood" },
+  { title: "The Prestige", subtitle: "Hollywood" },
+  { title: "Shutter Island", subtitle: "Hollywood" },
+  { title: "The Truman Show", subtitle: "Hollywood" },
+  { title: "The Sixth Sense", subtitle: "Hollywood" },
+  { title: "The Conjuring", subtitle: "Hollywood" },
+  { title: "Harry Potter and the Deathly Hallows – Part 2", subtitle: "Hollywood" },
+  { title: "The Lord of the Rings: The Return of the King", subtitle: "Hollywood" },
+  // Korean
+  { title: "Parasite", subtitle: "Korean" },
+  { title: "Train to Busan", subtitle: "Korean" },
+  { title: "Oldboy", subtitle: "Korean" },
+  { title: "Memories of Murder", subtitle: "Korean" },
+  { title: "The Handmaiden", subtitle: "Korean" },
+  { title: "I Saw the Devil", subtitle: "Korean" },
+  { title: "The Wailing", subtitle: "Korean" },
+  { title: "A Taxi Driver", subtitle: "Korean" },
+  { title: "Miracle in Cell No. 7", subtitle: "Korean" },
+  { title: "20th Century Girl", subtitle: "Korean" },
+  { title: "My Sassy Girl", subtitle: "Korean" },
+  { title: "The Chaser", subtitle: "Korean" },
+  { title: "The Man from Nowhere", subtitle: "Korean" },
+  { title: "Silenced", subtitle: "Korean" },
+  { title: "The Host", subtitle: "Korean" },
+  { title: "Burning", subtitle: "Korean" },
+  { title: "Forgotten", subtitle: "Korean" },
+  { title: "Extreme Job", subtitle: "Korean" },
+  { title: "Exhuma", subtitle: "Korean" },
+  { title: "The Gangster, the Cop, the Devil", subtitle: "Korean" },
+  // Japanese
+  { title: "Your Name", subtitle: "Japanese" },
+  { title: "Spirited Away", subtitle: "Japanese" },
+  { title: "Seven Samurai", subtitle: "Japanese" },
+  { title: "Battle Royale", subtitle: "Japanese" },
+  { title: "Akira", subtitle: "Japanese" },
+  { title: "Grave of the Fireflies", subtitle: "Japanese" },
+  { title: "Princess Mononoke", subtitle: "Japanese" },
+  { title: "Howl's Moving Castle", subtitle: "Japanese" },
+  { title: "Shoplifters", subtitle: "Japanese" },
+  { title: "Godzilla Minus One", subtitle: "Japanese" },
+  // Chinese / HK
+  { title: "Crouching Tiger, Hidden Dragon", subtitle: "Chinese" },
+  { title: "Infernal Affairs", subtitle: "Hong Kong" },
+  { title: "Kung Fu Hustle", subtitle: "Hong Kong" },
+  { title: "Hero", subtitle: "Chinese" },
+  { title: "Ip Man", subtitle: "Hong Kong" },
+  { title: "In the Mood for Love", subtitle: "Hong Kong" },
+  { title: "The Wandering Earth", subtitle: "Chinese" },
+  { title: "Ne Zha 2", subtitle: "Chinese" },
+  // Spanish
+  { title: "Pan's Labyrinth", subtitle: "Spanish" },
+  { title: "The Platform", subtitle: "Spanish" },
+  { title: "The Invisible Guest", subtitle: "Spanish" },
+  { title: "The Secret in Their Eyes", subtitle: "Spanish" },
+  { title: "Roma", subtitle: "Spanish" },
+  { title: "Amores Perros", subtitle: "Spanish" },
+  // French
+  { title: "The Intouchables", subtitle: "French" },
+  { title: "Léon: The Professional", subtitle: "French" },
+  { title: "Amélie", subtitle: "French" },
+  { title: "La Haine", subtitle: "French" },
+  // Italian
+  { title: "Life Is Beautiful", subtitle: "Italian" },
+  { title: "Cinema Paradiso", subtitle: "Italian" },
+  { title: "The Good, the Bad and the Ugly", subtitle: "Italian" },
+  // Other International
+  { title: "City of God", subtitle: "Brazilian" },
+  { title: "The Lives of Others", subtitle: "German" },
+  { title: "Run Lola Run", subtitle: "German" },
+  { title: "The Raid", subtitle: "Indonesian" },
+];
+
 const MOVIE_PAIRS: Record<MovieIndustryId, Array<[Omit<ThisOrThatOption, "gradient">, Omit<ThisOrThatOption, "gradient">]>> = {
-  bollywood: [
-    [
-      { id: "bw_3idiots", title: "3 Idiots", subtitle: "2009 · Comedy Drama" },
-      { id: "bw_yjhd", title: "Yeh Jawaani Hai Deewani", subtitle: "2013 · Romance" },
-    ],
-    [
-      { id: "bw_znmd", title: "Zindagi Na Milegi Dobara", subtitle: "2011 · Road Trip" },
-      { id: "bw_dilchahta", title: "Dil Chahta Hai", subtitle: "2001 · Friendship" },
-    ],
-    [
-      { id: "bw_rockstar", title: "Rockstar", subtitle: "2011 · Musical Drama" },
-      { id: "bw_tamasha", title: "Tamasha", subtitle: "2015 · Romantic Drama" },
-    ],
-    [
-      { id: "bw_12thfail", title: "12th Fail", subtitle: "2023 · Inspiring" },
-      { id: "bw_lapataa", title: "Laapataa Ladies", subtitle: "2024 · Comedy Drama" },
-    ],
-  ],
-  international: [
-    [
-      { id: "hw_interstellar", title: "Interstellar", subtitle: "2014 · Sci-Fi" },
-      { id: "hw_inception", title: "Inception", subtitle: "2010 · Sci-Fi Thriller" },
-    ],
-    [
-      { id: "hw_darkknight", title: "The Dark Knight", subtitle: "2008 · Action" },
-      { id: "hw_endgame", title: "Avengers: Endgame", subtitle: "2019 · Superhero" },
-    ],
-    [
-      { id: "hw_lalaland", title: "La La Land", subtitle: "2016 · Musical" },
-      { id: "hw_500days", title: "500 Days of Summer", subtitle: "2009 · Romance" },
-    ],
-  ],
-  kollywood: [
-    [
-      { id: "kw_vikram", title: "Vikram", subtitle: "2022 · Action Thriller" },
-      { id: "kw_leo", title: "Leo", subtitle: "2023 · Action" },
-    ],
-    [
-      { id: "kw_96", title: "96", subtitle: "2018 · Nostalgic Romance" },
-      { id: "kw_vtv", title: "Vinnaithaandi Varuvaayaa", subtitle: "2010 · Romance" },
-    ],
-    [
-      { id: "kw_meiyazhagan", title: "Meiyazhagan", subtitle: "2024 · Feel Good" },
-      { id: "kw_amaran", title: "Amaran", subtitle: "2024 · Biographical" },
-    ],
-  ],
-  tollywood: [
-    [
-      { id: "tw_rrr", title: "RRR", subtitle: "2022 · Epic Action" },
-      { id: "tw_baahubali", title: "Baahubali 2", subtitle: "2017 · Epic" },
-    ],
-    [
-      { id: "tw_hi_nanna", title: "Hi Nanna", subtitle: "2023 · Emotional" },
-      { id: "tw_sita_ramam", title: "Sita Ramam", subtitle: "2022 · Period Romance" },
-    ],
-    [
-      { id: "tw_kalki", title: "Kalki 2898 AD", subtitle: "2024 · Sci-Fi" },
-      { id: "tw_pushpa", title: "Pushpa: The Rise", subtitle: "2021 · Action" },
-    ],
-  ],
-  sandalwood: [
-    [
-      { id: "sw_kgf2", title: "KGF: Chapter 2", subtitle: "2022 · Mass Action" },
-      { id: "sw_kantara", title: "Kantara", subtitle: "2022 · Folklore Thriller" },
-    ],
-    [
-      { id: "sw_charlie", title: "777 Charlie", subtitle: "2022 · Feel Good" },
-      { id: "sw_sse", title: "Sapta Sagaradaache Ello", subtitle: "2023 · Romantic Drama" },
-    ],
-  ],
-  mollywood: [
-    [
-      { id: "mw_premam", title: "Premam", subtitle: "2015 · Coming of Age" },
-      { id: "mw_bangalore", title: "Bangalore Days", subtitle: "2014 · Friendship" },
-    ],
-    [
-      { id: "mw_manjummel", title: "Manjummel Boys", subtitle: "2024 · Survival" },
-      { id: "mw_aavesham", title: "Aavesham", subtitle: "2024 · Action Comedy" },
-    ],
-    [
-      { id: "mw_kumbalangi", title: "Kumbalangi Nights", subtitle: "2019 · Drama" },
-      { id: "mw_premalu", title: "Premalu", subtitle: "2024 · Rom-Com" },
-    ],
-  ],
+  bollywood: buildMoviePairs("bw", "Bollywood", BOLLYWOOD_MOVIES),
+  international: buildMoviePairs("intl", "International", INTERNATIONAL_MOVIES),
+  kollywood: buildMoviePairs("kw", "Kollywood", KOLLYWOOD_MOVIES),
+  tollywood: buildMoviePairs("tw", "Tollywood", TOLLYWOOD_MOVIES),
+  sandalwood: buildMoviePairs("sw", "Sandalwood", SANDALWOOD_MOVIES),
+  mollywood: buildMoviePairs("mw", "Mollywood", MOLLYWOOD_MOVIES),
 };
 
 // Starter curated famous songs (ready for custom lists later)
