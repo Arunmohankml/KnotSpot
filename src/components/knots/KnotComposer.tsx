@@ -279,7 +279,7 @@ export function KnotComposer({ mode, postId, initial }: KnotComposerProps) {
           onClick={() => setRulesOpen(true)}
           className="inline-flex items-center gap-1.5 rounded-xl border border-[rgba(19,21,18,0.14)] bg-white px-3.5 py-2 text-xs font-extrabold text-[#555d4e] hover:text-[#131512] cursor-pointer"
         >
-          <FilledIcon name="gavel" size={16} className="text-[#466109]" />
+          <FilledIcon name="gavel" size={16} className="text-[#131512]" />
           Posting Rules
         </button>
       </div>
@@ -429,7 +429,7 @@ export function KnotComposer({ mode, postId, initial }: KnotComposerProps) {
           </div>
 
           <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-white border border-[rgba(19,21,18,0.1)] px-3 py-1.5 text-xs font-extrabold text-[#131512] hover:bg-[#e8f0d6]">
-            <FilledIcon name="add_photo_alternate" size={17} className="text-[#466109]" />
+            <FilledIcon name="add_photo_alternate" size={17} className="text-[#131512]" />
             {uploadingImg ? "Uploading..." : `Image (${imageCount}/4)`}
             <input
               type="file"
@@ -448,7 +448,7 @@ export function KnotComposer({ mode, postId, initial }: KnotComposerProps) {
           suppressContentEditableWarning
           onInput={persistDraft}
           data-placeholder="Share full details, context, tips, or drop images here..."
-          className="min-h-[220px] w-full rounded-2xl border border-[rgba(19,21,18,0.14)] bg-white p-4 text-[15px] leading-relaxed text-[#131512] outline-none transition focus:border-[#131512] [&_.knot-inline-heading]:text-lg [&_.knot-inline-heading]:font-extrabold [&_[href]]:text-[#466109] [&_[href]]:underline [&_img]:my-3 [&_img]:max-h-80 [&_img]:rounded-2xl [&_img]:object-cover [&_li]:ml-5 [&_li]:list-disc"
+          className="min-h-[220px] w-full rounded-2xl border border-[rgba(19,21,18,0.14)] bg-white p-4 text-[15px] leading-relaxed text-[#131512] outline-none transition focus:border-[#131512] [&_.knot-inline-heading]:text-lg [&_.knot-inline-heading]:font-extrabold [&_[href]]:text-[#131512] [&_[href]]:underline [&_img]:my-3 [&_img]:max-h-80 [&_img]:rounded-2xl [&_img]:object-cover [&_li]:ml-5 [&_li]:list-disc"
         />
 
         {showLinkInput && (
@@ -610,15 +610,15 @@ export function KnotComposer({ mode, postId, initial }: KnotComposerProps) {
             </div>
             <ul className="space-y-2.5 text-sm font-medium text-[#555d4e]">
               <li className="flex items-start gap-2">
-                <FilledIcon name="check_circle" size={18} className="mt-0.5 text-[#466109]" />
+                <FilledIcon name="check_circle" size={18} className="mt-0.5 text-[#131512]" />
                 Keep discussions respectful and constructive — no harassment or doxxing.
               </li>
               <li className="flex items-start gap-2">
-                <FilledIcon name="check_circle" size={18} className="mt-0.5 text-[#466109]" />
+                <FilledIcon name="check_circle" size={18} className="mt-0.5 text-[#131512]" />
                 Max 4 images per Knot, max 5-minute cooldown between new Knots.
               </li>
               <li className="flex items-start gap-2">
-                <FilledIcon name="check_circle" size={18} className="mt-0.5 text-[#466109]" />
+                <FilledIcon name="check_circle" size={18} className="mt-0.5 text-[#131512]" />
                 Verify links and avoid spam or misleading exam/campus info.
               </li>
             </ul>

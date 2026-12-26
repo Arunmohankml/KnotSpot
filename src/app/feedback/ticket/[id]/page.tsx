@@ -124,7 +124,7 @@ export default function FeedbackTicketPage() {
                 </h1>
                 <p className="text-xs font-medium text-[#555d4e]">{ticket.category}</p>
               </div>
-              <span className="rounded-full bg-[#e8f0d6] px-3 py-1 text-xs font-extrabold capitalize text-[#466109]">
+              <span className="rounded-full bg-[#e8f0d6] px-3 py-1 text-xs font-extrabold capitalize text-[#131512]">
                 {ticket.status.replace("_", " ")}
               </span>
             </div>
@@ -143,7 +143,7 @@ export default function FeedbackTicketPage() {
                     }`}
                   >
                     {m.is_admin && (
-                      <p className="mb-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#466109]">
+                      <p className="mb-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#131512]">
                         KnotSpot Support
                       </p>
                     )}

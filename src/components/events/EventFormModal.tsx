@@ -168,7 +168,7 @@ export function EventFormModal({
               Event Poster
             </label>
             <label className="flex items-center gap-3 p-3 rounded-[14px] border border-dashed border-[rgba(19,21,18,0.22)] bg-[#f7f9f2] cursor-pointer hover:border-[#131512]">
-              <FilledIcon name="add_photo_alternate" size={22} className="text-[#466109]" />
+              <FilledIcon name="add_photo_alternate" size={22} className="text-[#131512]" />
               <span className="text-[13px] font-semibold text-[#131512]">
                 {posterFile ? posterFile.name : "Upload poster image"}
               </span>

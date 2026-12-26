@@ -216,7 +216,7 @@ export default function MasterQotdPage() {
               {aiSuggestions.length > 0 && (
                 <div className="mt-4 space-y-2 border-t border-[rgba(19,21,18,0.08)] pt-4">
                   <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#466109]">
+                    <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#131512]">
                       AI Generated Polls — Tap to Publish or Load
                     </span>
                     <button
@@ -325,7 +325,7 @@ export default function MasterQotdPage() {
                               className="flex items-center justify-between gap-2 rounded-xl border border-[rgba(19,21,18,0.08)] bg-white px-3 py-1.5 text-[12px] font-bold text-[#131512]"
                             >
                               <span className="truncate">{opt.text}</span>
-                              <span className="shrink-0 rounded-full bg-[#e8f0d6] px-2 py-0.5 text-[10.5px] font-extrabold text-[#466109]">
+                              <span className="shrink-0 rounded-full bg-[#e8f0d6] px-2 py-0.5 text-[10.5px] font-extrabold text-[#131512]">
                                 {opt.votes} {opt.votes === 1 ? "vote" : "votes"}
                               </span>
                             </div>
@@ -384,7 +384,7 @@ export default function MasterQotdPage() {
                         <span
                           className={`shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-extrabold capitalize ${
                             s.status === "approved"
-                              ? "bg-[#e8f0d6] text-[#466109]"
+                              ? "bg-[#e8f0d6] text-[#131512]"
                               : s.status === "rejected"
                               ? "bg-[#fef2f2] text-[#dc2626]"
                               : "bg-[#c5eb52] text-[#131512]"

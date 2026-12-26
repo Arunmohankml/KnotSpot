@@ -126,7 +126,7 @@ export default function MasterEventsPage() {
                 )}
                 <div className="flex items-center justify-between gap-2">
                   <span className="truncate text-sm font-extrabold text-[#131512]">{ev.title}</span>
-                  <span className="rounded-full bg-[#e8f0d6] px-2.5 py-0.5 text-[10px] font-extrabold capitalize text-[#466109]">
+                  <span className="rounded-full bg-[#e8f0d6] px-2.5 py-0.5 text-[10px] font-extrabold capitalize text-[#131512]">
                     {ev.status}
                   </span>
                 </div>

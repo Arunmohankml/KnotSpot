@@ -271,7 +271,7 @@ function ChatListInner() {
             </div>
           ) : chats.length === 0 ? (
             <div className="ks-card p-10 text-center space-y-3">
-              <FilledIcon name="forum" size={40} className="text-[#466109] mx-auto" />
+              <FilledIcon name="forum" size={40} className="text-[#131512] mx-auto" />
               <h2 className="text-[18px] font-extrabold text-[#131512]">
                 No conversations yet
               </h2>
@@ -324,7 +324,7 @@ function ChatListInner() {
                               }}
                               className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#eff4e4] border border-[rgba(19,21,18,0.1)] text-[#131512] text-[10px] font-bold shrink-0 max-w-[130px]"
                             >
-                              <FilledIcon name="edit" size={10} className="text-[#466109] shrink-0" />
+                              <FilledIcon name="edit" size={10} className="text-[#131512] shrink-0" />
                               <span className="truncate">
                                 {c.my_note.length > 15
                                   ? `${c.my_note.slice(0, 15)}…`
@@ -336,12 +336,12 @@ function ChatListInner() {
                             <FilledIcon
                               name="verified"
                               size={15}
-                              className="text-[#466109] shrink-0"
+                              className="text-[#131512] shrink-0"
                             />
                           )}
                           {c.streak > 0 && (
                             <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-[#e8f0d6] text-[#131512] text-[10px] font-extrabold shrink-0">
-                              <FilledIcon name="bolt" size={11} className="text-[#466109]" />
+                              <FilledIcon name="bolt" size={11} className="text-[#131512]" />
                               {c.streak}d
                             </span>
                           )}
@@ -474,7 +474,7 @@ function ChatListInner() {
                     <p className="text-[12px] text-[#555d4e] truncate">
                       {cm.description}
                     </p>
-                    <span className="text-[11px] font-bold text-[#466109]">
+                    <span className="text-[11px] font-bold text-[#131512]">
                       {cm.member_count} members
                     </span>
                   </div>

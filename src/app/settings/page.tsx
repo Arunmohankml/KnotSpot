@@ -97,7 +97,7 @@ export default function SettingsPage() {
                 className="flex w-full items-center justify-between px-4 py-3.5 text-left hover:bg-[#f7f9f2] cursor-pointer"
               >
                 <div className="flex items-center gap-3">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#eff4e4] text-[#466109]">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#eff4e4] text-[#131512]">
                     <FilledIcon
                       name={user?.profile?.is_discoverable ? "visibility" : "visibility_off"}
                       size={20}
@@ -155,7 +155,7 @@ export default function SettingsPage() {
                 className="flex w-full items-center justify-between px-4 py-3.5 text-left hover:bg-[#f7f9f2] cursor-pointer"
               >
                 <div className="flex items-center gap-3">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#eff4e4] text-[#466109]">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#eff4e4] text-[#131512]">
                     <FilledIcon name="notifications_active" size={20} />
                   </div>
                   <div>
@@ -177,7 +177,7 @@ export default function SettingsPage() {
                   className="flex w-full items-center justify-between px-4 py-3.5 text-left hover:bg-[#f7f9f2] cursor-pointer"
                 >
                   <div className="flex items-center gap-3">
-                    <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#e8f0d6] text-[#466109]">
+                    <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#e8f0d6] text-[#131512]">
                       <FilledIcon name="install_mobile" size={20} />
                     </div>
                     <div>

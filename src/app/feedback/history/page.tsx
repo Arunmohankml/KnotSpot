@@ -83,7 +83,7 @@ export default function FeedbackHistoryPage() {
                         </span>
                       )}
                     </div>
-                    <span className="rounded-full bg-[#e8f0d6] px-2.5 py-0.5 text-[11px] font-extrabold capitalize text-[#466109]">
+                    <span className="rounded-full bg-[#e8f0d6] px-2.5 py-0.5 text-[11px] font-extrabold capitalize text-[#131512]">
                       {item.status.replace("_", " ")}
                     </span>
                   </div>

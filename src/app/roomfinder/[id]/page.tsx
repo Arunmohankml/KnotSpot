@@ -298,7 +298,7 @@ export default function RoomListingDetailPage() {
                   </h1>
                   <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] font-semibold text-[#555d4e]">
                     <span className="inline-flex items-center gap-1">
-                      <FilledIcon name="near_me" size={14} className="text-[#466109]" />
+                      <FilledIcon name="near_me" size={14} className="text-[#131512]" />
                       {listing.distance_from_campus || "Near campus"}
                     </span>
                     <span>•</span>
@@ -337,7 +337,7 @@ export default function RoomListingDetailPage() {
                     key={spec.title}
                     className="flex items-center gap-2.5 rounded-2xl border border-[rgba(19,21,18,0.08)] bg-[#f7f9f2] px-3 py-2.5"
                   >
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#e8f0d6] text-[#466109]">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#e8f0d6] text-[#131512]">
                       <FilledIcon name={spec.icon} size={17} />
                     </span>
                     <div className="min-w-0">
@@ -359,19 +359,19 @@ export default function RoomListingDetailPage() {
                 <div className="flex flex-wrap gap-2">
                   {listing.food_preference && (
                     <span className="inline-flex items-center gap-1.5 rounded-full bg-[#eff4e4] px-3 py-1 text-[12px] font-bold text-[#131512] capitalize">
-                      <FilledIcon name="restaurant" size={14} className="text-[#466109]" />
+                      <FilledIcon name="restaurant" size={14} className="text-[#131512]" />
                       {listing.food_preference}
                     </span>
                   )}
                   {listing.smoking_drinking_preference && (
                     <span className="inline-flex items-center gap-1.5 rounded-full bg-[#eff4e4] px-3 py-1 text-[12px] font-bold text-[#131512] capitalize">
-                      <FilledIcon name="smoke_free" size={14} className="text-[#466109]" />
+                      <FilledIcon name="smoke_free" size={14} className="text-[#131512]" />
                       {listing.smoking_drinking_preference}
                     </span>
                   )}
                   {listing.languages_preferred && (
                     <span className="inline-flex items-center gap-1.5 rounded-full bg-[#eff4e4] px-3 py-1 text-[12px] font-bold text-[#131512]">
-                      <FilledIcon name="translate" size={14} className="text-[#466109]" />
+                      <FilledIcon name="translate" size={14} className="text-[#131512]" />
                       {listing.languages_preferred}
                     </span>
                   )}
@@ -410,10 +410,10 @@ export default function RoomListingDetailPage() {
                         className="h-11 w-11 rounded-full border border-[rgba(19,21,18,0.12)] object-cover"
                       />
                       <div>
-                        <p className="flex items-center gap-1 text-[14.5px] font-extrabold text-[#131512] group-hover:text-[#466109]">
+                        <p className="flex items-center gap-1 text-[14.5px] font-extrabold text-[#131512] group-hover:text-[#131512]">
                           {listing.poster.name}
                           {listing.poster.is_face_verified && (
-                            <FilledIcon name="verified" size={16} className="text-[#466109]" />
+                            <FilledIcon name="verified" size={16} className="text-[#131512]" />
                           )}
                         </p>
                         <p className="text-[12px] font-semibold text-[#555d4e]">
@@ -429,7 +429,7 @@ export default function RoomListingDetailPage() {
                             href={`tel:${digits}`}
                             className="inline-flex items-center gap-2 rounded-full border border-[rgba(19,21,18,0.14)] bg-[#eff4e4] px-5 py-3 text-[13.5px] font-extrabold text-[#131512] no-underline hover:bg-[#e8f0d6] transition-colors"
                           >
-                            <FilledIcon name="call" size={17} className="text-[#466109]" />
+                            <FilledIcon name="call" size={17} className="text-[#131512]" />
                             <span>Call {rawContact}</span>
                           </a>
                         ) : (
@@ -439,7 +439,7 @@ export default function RoomListingDetailPage() {
                             rel="noopener noreferrer"
                             className="inline-flex items-center gap-2 rounded-full border border-[rgba(19,21,18,0.14)] bg-[#eff4e4] px-5 py-3 text-[13.5px] font-extrabold text-[#131512] no-underline hover:bg-[#e8f0d6] transition-colors"
                           >
-                            <FilledIcon name="alternate_email" size={17} className="text-[#466109]" />
+                            <FilledIcon name="alternate_email" size={17} className="text-[#131512]" />
                             <span>@{igHandle}</span>
                           </a>
                         ))}

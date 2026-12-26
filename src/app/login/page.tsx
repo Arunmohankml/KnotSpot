@@ -258,7 +258,7 @@ export default function LoginPage() {
       </button>
 
       <div className="mt-4 flex items-center justify-center gap-2 text-[12px] font-semibold text-[#555d4e]">
-        <FilledIcon name="lock" size={15} className="text-[#466109]" />
+        <FilledIcon name="lock" size={15} className="text-[#131512]" />
         <span>You can use your personal mail to login.</span>
       </div>
     </div>
@@ -355,7 +355,7 @@ export default function LoginPage() {
                   <FilledIcon
                     name="check_circle"
                     size={18}
-                    className="text-[#466109] shrink-0 mt-0.5"
+                    className="text-[#131512] shrink-0 mt-0.5"
                   />
                   <span>{c}</span>
                 </li>
@@ -418,7 +418,7 @@ export default function LoginPage() {
                   <FilledIcon
                     name="expand_circle_down"
                     size={18}
-                    className="text-[#466109] shrink-0 transition-transform group-open:rotate-180"
+                    className="text-[#131512] shrink-0 transition-transform group-open:rotate-180"
                   />
                 </summary>
                 <p className="text-[12.5px] text-[#555d4e] leading-relaxed mt-2">

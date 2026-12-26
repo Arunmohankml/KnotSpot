@@ -38,10 +38,10 @@ const CAT_STYLES: Record<string, string> = {
   rants: "bg-[#fee2e2] text-[#991b1b]",
   lost_found: "bg-[#f3e8ff] text-[#6b21a8]",
   question: "bg-[#e8f0d6] text-[#131512]",
-  advice: "bg-[#eff4e4] text-[#466109]",
+  advice: "bg-[#eff4e4] text-[#131512]",
   information: "bg-[#eff4e4] text-[#131512]",
-  discussion: "bg-[#e8f0d6] text-[#466109]",
-  resources: "bg-[#eff4e4] text-[#466109]",
+  discussion: "bg-[#e8f0d6] text-[#131512]",
+  resources: "bg-[#eff4e4] text-[#131512]",
 };
 
 interface KnotPostCardProps {
@@ -74,7 +74,7 @@ export function KnotPostCard({ post, onVote, onDelete, onReport, onShare }: Knot
               {post.author_id && !post.is_anonymous ? (
                 <Link
                   href={`/profile/${post.author_id}`}
-                  className="truncate text-xs font-extrabold text-[#131512] hover:text-[#466109] no-underline"
+                  className="truncate text-xs font-extrabold text-[#131512] hover:text-[#131512] no-underline"
                 >
                   {post.display_name}
                 </Link>
@@ -95,7 +95,7 @@ export function KnotPostCard({ post, onVote, onDelete, onReport, onShare }: Knot
             <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
               {post.campus_display && (
                 <span className="inline-flex items-center gap-0.5 text-[11px] font-bold text-[#555d4e]">
-                  <FilledIcon name="school" size={12} className="text-[#466109]" />
+                  <FilledIcon name="school" size={12} className="text-[#131512]" />
                   {post.campus_display}
                 </span>
               )}
@@ -186,7 +186,7 @@ export function KnotPostCard({ post, onVote, onDelete, onReport, onShare }: Knot
 
       {/* Title & Body */}
       <Link href={postUrl} className="block flex-1 min-h-0 overflow-hidden no-underline">
-        <h2 className="line-clamp-2 text-[17px] font-extrabold leading-snug text-[#131512] hover:text-[#466109]">
+        <h2 className="line-clamp-2 text-[17px] font-extrabold leading-snug text-[#131512] hover:text-[#131512]">
           {post.title}
         </h2>
         <div
@@ -200,7 +200,7 @@ export function KnotPostCard({ post, onVote, onDelete, onReport, onShare }: Knot
           href={post.link}
           target="_blank"
           rel="noopener noreferrer"
-          className="mt-2.5 inline-flex max-w-full items-center gap-1.5 truncate rounded-xl border border-[rgba(19,21,18,0.12)] bg-[#f7f9f2] px-3 py-1.5 text-xs font-bold text-[#466109] hover:border-[#131512] no-underline"
+          className="mt-2.5 inline-flex max-w-full items-center gap-1.5 truncate rounded-xl border border-[rgba(19,21,18,0.12)] bg-[#f7f9f2] px-3 py-1.5 text-xs font-bold text-[#131512] hover:border-[#131512] no-underline"
         >
           <FilledIcon name="link" size={15} />
           <span className="truncate">{post.link}</span>

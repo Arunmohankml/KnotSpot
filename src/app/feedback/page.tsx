@@ -218,7 +218,7 @@ export default function FeedbackPage() {
 
           {tab === "bug" && (
             <label className="flex cursor-pointer items-center gap-2 rounded-2xl border border-dashed border-[rgba(19,21,18,0.22)] bg-[#f7f9f2] p-3.5 text-xs font-bold text-[#131512]">
-              <FilledIcon name="add_photo_alternate" size={18} className="text-[#466109]" />
+              <FilledIcon name="add_photo_alternate" size={18} className="text-[#131512]" />
               {screenshot ? screenshot.name : "Attach Screenshot (optional)"}
               <input
                 type="file"

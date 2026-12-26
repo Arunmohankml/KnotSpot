@@ -254,7 +254,7 @@ export default function KnotsFeedPage() {
                 title={SORT_OPTIONS.find((s) => s.code === sort)?.label || "Sort"}
                 className="inline-flex h-11 shrink-0 whitespace-nowrap items-center justify-center gap-1.5 rounded-2xl border border-[rgba(19,21,18,0.14)] bg-white px-3 text-xs font-extrabold text-[#131512] sm:px-3.5 cursor-pointer"
               >
-                <FilledIcon name="sort" size={19} className="text-[#466109]" />
+                <FilledIcon name="sort" size={19} className="text-[#131512]" />
                 <span className="hidden sm:inline">
                   {SORT_OPTIONS.find((s) => s.code === sort)?.label || "Newest"}
                 </span>
@@ -303,7 +303,7 @@ export default function KnotsFeedPage() {
                   : "border-[rgba(19,21,18,0.14)] bg-white text-[#131512]"
               }`}
             >
-              <FilledIcon name="tune" size={19} className="text-[#466109]" />
+              <FilledIcon name="tune" size={19} className="text-[#131512]" />
               <span className="hidden sm:inline">Filter</span>
               {activeFilterCount > 0 && (
                 <span className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#131512] px-1 text-[10px] text-[#c5eb52] sm:static sm:h-auto sm:min-w-0 sm:px-1.5 sm:py-0.5">

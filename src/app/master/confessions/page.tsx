@@ -287,7 +287,7 @@ export default function MasterConfessionsPage() {
           <MasterLoadingSkeleton label="Loading confessions..." variant="rows" />
         ) : items.length === 0 ? (
           <div className="mx-2.5 sm:mx-0 rounded-[22px] border border-[rgba(19,21,18,0.1)] bg-white p-10 text-center">
-            <FilledIcon name="check_circle" size={32} className="mx-auto text-[#466109]" />
+            <FilledIcon name="check_circle" size={32} className="mx-auto text-[#131512]" />
             <p className="mt-2 text-sm font-extrabold text-[#131512]">No confessions in this view</p>
             <p className="mt-1 text-xs text-[#555d4e]">Everything looks clean here.</p>
           </div>

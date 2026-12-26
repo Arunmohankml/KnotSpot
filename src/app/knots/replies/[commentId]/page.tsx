@@ -180,7 +180,7 @@ export default function KnotRepliesPage() {
                     </p>
                     <div className="mt-2 flex items-center gap-3">
                       <span className="inline-flex items-center gap-1 text-[11px] font-extrabold text-[#555d4e]">
-                        <FilledIcon name="favorite" size={13} className="text-[#466109]" />
+                        <FilledIcon name="favorite" size={13} className="text-[#131512]" />
                         {r.like_count ?? 0}
                       </span>
                       {(r.reply_count ?? 0) > 0 && (

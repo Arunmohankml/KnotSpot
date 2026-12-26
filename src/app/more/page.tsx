@@ -113,7 +113,7 @@ export default function MoreMenuPage() {
                 <FilledIcon name={item.icon} size={22} />
               </div>
               <div className="min-w-0 flex-1">
-                <h2 className="font-heading text-sm font-extrabold text-[#131512] group-hover:text-[#466109]">
+                <h2 className="font-heading text-sm font-extrabold text-[#131512] group-hover:text-[#131512]">
                   {item.title}
                 </h2>
                 <p className="mt-0.5 text-xs font-medium text-[#555d4e] truncate sm:whitespace-normal">
@@ -128,7 +128,7 @@ export default function MoreMenuPage() {
         {/* Admin Shortcut */}
         {user?.is_moderator && (
           <div className="mt-4">
-            <h2 className="mb-2 px-3 sm:px-0 flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#466109]">
+            <h2 className="mb-2 px-3 sm:px-0 flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#131512]">
               <FilledIcon name="admin_panel_settings" size={16} />
               Staff &amp; Admin Tools
             </h2>
@@ -168,7 +168,7 @@ export default function MoreMenuPage() {
                     <FilledIcon name={item.icon} size={21} />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <h3 className="font-heading text-sm font-extrabold text-[#131512] group-hover:text-[#466109]">
+                    <h3 className="font-heading text-sm font-extrabold text-[#131512] group-hover:text-[#131512]">
                       {item.title}
                     </h3>
                     <p className="mt-0.5 text-xs font-medium text-[#555d4e] truncate sm:whitespace-normal">
@@ -204,7 +204,7 @@ export default function MoreMenuPage() {
                   <FilledIcon name={item.icon} size={21} />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <h3 className="font-heading text-sm font-extrabold text-[#131512] group-hover:text-[#466109]">
+                  <h3 className="font-heading text-sm font-extrabold text-[#131512] group-hover:text-[#131512]">
                     {item.title}
                   </h3>
                   <p className="mt-0.5 text-xs font-medium text-[#555d4e] truncate sm:whitespace-normal">

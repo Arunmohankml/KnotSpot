@@ -170,7 +170,7 @@ export default function EventDetailPage() {
 
                 <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                   <div className="flex items-center gap-2.5 rounded-2xl bg-[#f7f9f2] border border-[rgba(19,21,18,0.08)] p-3">
-                    <FilledIcon name="event" size={20} className="text-[#466109]" />
+                    <FilledIcon name="event" size={20} className="text-[#131512]" />
                     <div>
                       <p className="text-[10px] font-extrabold uppercase text-[#555d4e]">
                         Event Date
@@ -179,7 +179,7 @@ export default function EventDetailPage() {
                     </div>
                   </div>
                   <div className="flex items-center gap-2.5 rounded-2xl bg-[#f7f9f2] border border-[rgba(19,21,18,0.08)] p-3">
-                    <FilledIcon name="location_on" size={20} className="text-[#466109]" />
+                    <FilledIcon name="location_on" size={20} className="text-[#131512]" />
                     <div className="min-w-0">
                       <p className="text-[10px] font-extrabold uppercase text-[#555d4e]">
                         Location
@@ -192,7 +192,7 @@ export default function EventDetailPage() {
                   </div>
                   {event.last_reg_date && (
                     <div className="flex items-center gap-2.5 rounded-2xl bg-[#f7f9f2] border border-[rgba(19,21,18,0.08)] p-3 sm:col-span-2">
-                      <FilledIcon name="timer" size={20} className="text-[#466109]" />
+                      <FilledIcon name="timer" size={20} className="text-[#131512]" />
                       <div>
                         <p className="text-[10px] font-extrabold uppercase text-[#555d4e]">
                           Registration Deadline

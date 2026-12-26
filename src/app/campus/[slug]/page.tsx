@@ -209,7 +209,7 @@ export default async function CampusSlugPage({
                   {card.desc}
                 </p>
               </div>
-              <span className="mt-3 inline-flex items-center gap-1 text-[11.5px] font-extrabold text-[#466109] group-hover:translate-x-0.5 transition-transform">
+              <span className="mt-3 inline-flex items-center gap-1 text-[11.5px] font-extrabold text-[#131512] group-hover:translate-x-0.5 transition-transform">
                 Explore <FilledIcon name="arrow_forward" size={13} />
               </span>
             </Link>
@@ -232,7 +232,7 @@ export default async function CampusSlugPage({
                 </div>
                 <Link
                   href="/confessions"
-                  className="text-xs font-extrabold text-[#466109] no-underline hover:underline"
+                  className="text-xs font-extrabold text-[#131512] no-underline hover:underline"
                 >
                   See all →
                 </Link>
@@ -269,7 +269,7 @@ export default async function CampusSlugPage({
                 </div>
                 <Link
                   href="/knots"
-                  className="text-xs font-extrabold text-[#466109] no-underline hover:underline"
+                  className="text-xs font-extrabold text-[#131512] no-underline hover:underline"
                 >
                   See all →
                 </Link>
@@ -282,7 +282,7 @@ export default async function CampusSlugPage({
                     className="block rounded-2xl border border-[rgba(19,21,18,0.08)] bg-[#f7f9f2] p-3.5 no-underline hover:border-[#131512]/25 transition"
                   >
                     <div className="flex items-center gap-2 mb-1">
-                      <span className="rounded-full bg-white px-2.5 py-0.5 text-[10.5px] font-extrabold text-[#466109] border border-[rgba(19,21,18,0.08)]">
+                      <span className="rounded-full bg-white px-2.5 py-0.5 text-[10.5px] font-extrabold text-[#131512] border border-[rgba(19,21,18,0.08)]">
                         {k.category}
                       </span>
                       <span className="text-[11px] font-semibold text-[#555d4e]">
@@ -362,7 +362,7 @@ export default async function CampusSlugPage({
                   <FilledIcon
                     name="expand_circle_down"
                     size={18}
-                    className="text-[#466109] shrink-0 transition-transform group-open:rotate-180"
+                    className="text-[#131512] shrink-0 transition-transform group-open:rotate-180"
                   />
                 </summary>
                 <p className="mt-2 text-xs leading-relaxed text-[#555d4e]">{f.answer}</p>

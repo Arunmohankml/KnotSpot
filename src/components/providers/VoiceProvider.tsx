@@ -1036,7 +1036,7 @@ export function VoiceProvider({ children }: { children: React.ReactNode }) {
                           className="mt-2.5 pt-2 flex items-center gap-3"
                           onClick={(e) => e.stopPropagation()}
                         >
-                          <FilledIcon name="volume_up" size={18} className="text-[#466109]" />
+                          <FilledIcon name="volume_up" size={18} className="text-[#131512]" />
                           <input
                             type="range"
                             min={0}
@@ -1062,7 +1062,7 @@ export function VoiceProvider({ children }: { children: React.ReactNode }) {
                 })
               ) : sheetRoom.avatars.length === 0 ? (
                 <div className="py-8 text-center">
-                  <div className="mx-auto mb-2.5 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#eff4e4] text-[#466109]">
+                  <div className="mx-auto mb-2.5 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#eff4e4] text-[#131512]">
                     <FilledIcon name="graphic_eq" size={24} />
                   </div>
                   <p className="text-[14px] font-extrabold text-[#131512]">
@@ -1092,7 +1092,7 @@ export function VoiceProvider({ children }: { children: React.ReactNode }) {
                       </div>
                     </div>
                     {a.is_friend && (
-                      <span className="px-2.5 py-0.5 rounded-full bg-[#e8f0d6] text-[#466109] text-[11px] font-extrabold">
+                      <span className="px-2.5 py-0.5 rounded-full bg-[#e8f0d6] text-[#131512] text-[11px] font-extrabold">
                         Friend
                       </span>
                     )}
@@ -1107,7 +1107,7 @@ export function VoiceProvider({ children }: { children: React.ReactNode }) {
                 {micMenuOpen && (
                   <div className="absolute bottom-[calc(100%+10px)] left-0 right-0 z-30 rounded-2xl border border-[rgba(19,21,18,0.14)] bg-white p-2.5 shadow-2xl animate-slide-up">
                     <div className="flex items-center gap-2 px-1.5 pb-2 mb-1.5 border-b border-[rgba(19,21,18,0.08)]">
-                      <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#e8f0d6] text-[#466109]">
+                      <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#e8f0d6] text-[#131512]">
                         <FilledIcon name="settings_voice" size={16} />
                       </span>
                       <span className="text-xs font-extrabold text-[#131512]">

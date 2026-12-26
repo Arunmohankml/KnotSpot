@@ -146,7 +146,7 @@ export function PersistentChrome({ children }: { children: React.ReactNode }) {
               <span className="text-[19px] font-extrabold tracking-[-0.04em] text-[#131512] leading-tight">
                 KnotSpot
               </span>
-              <span className="text-[10px] font-bold tracking-[0.06em] uppercase text-[#466109] mt-0.5">
+              <span className="text-[10px] font-bold tracking-[0.06em] uppercase text-[#131512] mt-0.5">
                 Campus Network
               </span>
             </div>
@@ -217,7 +217,7 @@ export function PersistentChrome({ children }: { children: React.ReactNode }) {
               <button
                 type="button"
                 onClick={triggerPwaInstall}
-                className="flex items-center gap-3 px-3.5 py-2.5 rounded-[12px] text-[14px] font-bold text-[#466109] hover:bg-[#eff4e4] transition-all cursor-pointer text-left"
+                className="flex items-center gap-3 px-3.5 py-2.5 rounded-[12px] text-[14px] font-bold text-[#131512] hover:bg-[#eff4e4] transition-all cursor-pointer text-left"
               >
                 <FilledIcon name="download" size={21} className="shrink-0" />
                 <span>Install App</span>
@@ -270,9 +270,9 @@ export function PersistentChrome({ children }: { children: React.ReactNode }) {
               <button
                 type="button"
                 onClick={triggerPwaInstall}
-                className="flex flex-col items-center justify-center flex-1 gap-[1px] text-[9.5px] leading-none font-bold tracking-[0.01em] py-0.5 px-0.5 text-[#466109] cursor-pointer active:scale-[0.94]"
+                className="flex flex-col items-center justify-center flex-1 gap-[1px] text-[9.5px] leading-none font-bold tracking-[0.01em] py-0.5 px-0.5 text-[#131512] cursor-pointer active:scale-[0.94]"
               >
-                <div className="w-[36px] h-[22px] rounded-full flex items-center justify-center text-[#466109]">
+                <div className="w-[36px] h-[22px] rounded-full flex items-center justify-center text-[#131512]">
                   <FilledIcon name="download" size={16} />
                 </div>
                 <span className="whitespace-nowrap">Install</span>

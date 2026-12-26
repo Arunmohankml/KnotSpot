@@ -212,7 +212,7 @@ export default function HomePage() {
             </span>
           </div>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-[#eff4e4] border border-[rgba(19,21,18,0.08)] px-3 py-1 text-[11.5px] font-extrabold text-[#131512]">
-            <FilledIcon name="group" size={14} className="text-[#466109]" />
+            <FilledIcon name="group" size={14} className="text-[#131512]" />
             {homeData?.total_users ?? "—"} students
           </span>
         </header>
@@ -334,7 +334,7 @@ export default function HomePage() {
         <section className="order-2 lg:order-none min-w-0 px-3 pt-3.5 border-t border-[rgba(19,21,18,0.09)] lg:border-t-0 lg:ks-card lg:p-5 flex flex-col justify-between">
           <div className="flex items-center justify-between gap-2.5 mb-3">
             <h2 className="inline-flex items-center gap-2 text-[17px] font-extrabold tracking-tight text-[#131512]">
-              <FilledIcon name="groups" size={20} className="text-[#466109]" />
+              <FilledIcon name="groups" size={20} className="text-[#131512]" />
               Communities
             </h2>
             <Link
@@ -405,7 +405,7 @@ export default function HomePage() {
         <section className="order-4 lg:order-none min-w-0 px-3 pt-3.5 border-t border-[rgba(19,21,18,0.09)] lg:border-t-0 lg:ks-card lg:p-5">
           <div className="flex items-center justify-between gap-2.5 mb-3">
             <h2 className="inline-flex items-center gap-2 text-[17px] font-extrabold tracking-tight text-[#131512]">
-              <FilledIcon name="event" size={20} className="text-[#466109]" />
+              <FilledIcon name="event" size={20} className="text-[#131512]" />
               Upcoming Events
             </h2>
             <Link
@@ -457,7 +457,7 @@ export default function HomePage() {
                         className="w-full h-full object-cover"
                       />
                     ) : (
-                      <FilledIcon name="event" size={26} className="text-[#466109]" />
+                      <FilledIcon name="event" size={26} className="text-[#131512]" />
                     )}
                     <span
                       className={`absolute top-1.5 right-1.5 px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
@@ -474,12 +474,12 @@ export default function HomePage() {
                       {ev.title}
                     </div>
                     <div className="mt-1 flex items-center gap-1 text-[11px] font-semibold text-[#555d4e]">
-                      <FilledIcon name="calendar_month" size={12} className="text-[#466109]" />
+                      <FilledIcon name="calendar_month" size={12} className="text-[#131512]" />
                       <span>{ev.event_date}</span>
                     </div>
                     {ev.campus_display && (
                       <div className="mt-0.5 flex items-center gap-1 text-[11px] font-semibold text-[#555d4e] truncate">
-                        <FilledIcon name="location_on" size={12} className="text-[#466109]" />
+                        <FilledIcon name="location_on" size={12} className="text-[#131512]" />
                         <span className="truncate">{ev.campus_display}</span>
                       </div>
                     )}
@@ -533,7 +533,7 @@ export default function HomePage() {
         >
           <div className="flex items-center justify-between gap-2.5 mb-3">
             <h2 className="inline-flex items-center gap-2 text-[17px] font-extrabold tracking-tight text-[#131512]">
-              <FilledIcon name="stars" size={20} className="text-[#466109]" />
+              <FilledIcon name="stars" size={20} className="text-[#131512]" />
               Campus Spotlights
             </h2>
             <Link
@@ -619,7 +619,7 @@ export default function HomePage() {
                           <div className="text-[13px] font-extrabold text-[#131512] truncate">
                             {sp.name}
                           </div>
-                          <div className="text-[11px] font-bold text-[#466109] truncate">
+                          <div className="text-[11px] font-bold text-[#131512] truncate">
                             @{sp.instagram_handle.replace(/^@/, "")}
                           </div>
                           {sp.note && (
@@ -671,7 +671,7 @@ export default function HomePage() {
         <section className="order-7 lg:order-none px-3 pt-3.5 border-t border-[rgba(19,21,18,0.09)] lg:border-t-0 lg:ks-card lg:p-5">
           <div className="flex items-center justify-between gap-2.5 mb-3">
             <h2 className="inline-flex items-center gap-2 text-[17px] font-extrabold tracking-tight text-[#131512]">
-              <FilledIcon name="record_voice_over" size={20} className="text-[#466109]" />
+              <FilledIcon name="record_voice_over" size={20} className="text-[#131512]" />
               Latest Confession
             </h2>
             <Link
@@ -730,7 +730,7 @@ export default function HomePage() {
         <section className="order-8 lg:order-none px-3 pt-3.5 border-t border-[rgba(19,21,18,0.09)] lg:border-t-0 lg:ks-card lg:p-5">
           <div className="flex items-center justify-between gap-2.5 mb-3">
             <h2 className="inline-flex items-center gap-2 text-[17px] font-extrabold tracking-tight text-[#131512]">
-              <FilledIcon name="campaign" size={20} className="text-[#466109]" />
+              <FilledIcon name="campaign" size={20} className="text-[#131512]" />
               Updates
             </h2>
             <Link

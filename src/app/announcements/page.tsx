@@ -117,7 +117,7 @@ export default function AnnouncementsPage() {
                 key={a.id}
                 className="bg-white p-4 sm:p-5 sm:rounded-2xl sm:border sm:border-[rgba(19,21,18,0.11)]"
               >
-                <div className="mb-1.5 flex items-center gap-2 text-xs font-extrabold text-[#466109]">
+                <div className="mb-1.5 flex items-center gap-2 text-xs font-extrabold text-[#131512]">
                   <FilledIcon name="campaign" size={17} />
                   <span>
                     {new Date(a.created_at).toLocaleDateString("en-IN", {

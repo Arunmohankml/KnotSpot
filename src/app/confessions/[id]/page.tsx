@@ -494,8 +494,8 @@ export default function ConfessionDetailPage() {
                         {confession.display_name}
                       </span>
                       {confession.campus_display && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-[#eff4e4] px-2.5 py-0.5 text-xs font-bold text-[#466109]">
-                          <FilledIcon name="location_on" size={13} className="text-[#466109]" />
+                        <span className="inline-flex items-center gap-1 rounded-full bg-[#eff4e4] px-2.5 py-0.5 text-xs font-bold text-[#131512]">
+                          <FilledIcon name="location_on" size={13} className="text-[#131512]" />
                           {confession.campus_display}
                         </span>
                       )}

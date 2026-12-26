@@ -160,7 +160,7 @@ export function QotdWidget({
               </button>
             )}
             <div className="min-w-0 flex-1">
-              <div className="text-[10.5px] font-extrabold uppercase tracking-[0.06em] text-[#466109]">
+              <div className="text-[10.5px] font-extrabold uppercase tracking-[0.06em] text-[#131512]">
                 {qotd.questioner.type === "knotspot"
                   ? "Question of the Day"
                   : `Asked by ${qotd.questioner.name}`}
@@ -181,7 +181,7 @@ export function QotdWidget({
             />
             <div className="hidden sm:block w-[1px] h-5 bg-[rgba(19,21,18,0.12)]" />
             <div className="hidden sm:inline-flex items-center gap-1.5 text-[12px] font-bold text-[#131512]">
-              <FilledIcon name="group" size={16} className="text-[#466109]" />
+              <FilledIcon name="group" size={16} className="text-[#131512]" />
               <span>{totalUsers}</span>
             </div>
           </div>
@@ -238,7 +238,7 @@ export function QotdWidget({
               <button
                 type="button"
                 onClick={() => setSuggestOpen(true)}
-                className="inline-flex items-center gap-1 text-[#466109] font-extrabold hover:text-[#131512] cursor-pointer"
+                className="inline-flex items-center gap-1 text-[#131512] font-extrabold hover:text-[#131512] cursor-pointer"
               >
                 <FilledIcon name="add_circle" size={16} />
                 Suggest tomorrow&apos;s question
@@ -315,7 +315,7 @@ export function QotdWidget({
                   <button
                     type="button"
                     onClick={() => setSuggOptions((prev) => [...prev, ""])}
-                    className="inline-flex items-center gap-1 text-[13px] font-bold text-[#466109] cursor-pointer"
+                    className="inline-flex items-center gap-1 text-[13px] font-bold text-[#131512] cursor-pointer"
                   >
                     <FilledIcon name="add_circle" size={18} />
                     Add option
@@ -324,7 +324,7 @@ export function QotdWidget({
               </div>
 
               <div className="flex items-start gap-2 bg-[#eff4e4] p-3 rounded-[12px] text-[12px] text-[#2b2e29]">
-                <FilledIcon name="visibility" size={16} className="text-[#466109] shrink-0 mt-0.5" />
+                <FilledIcon name="visibility" size={16} className="text-[#131512] shrink-0 mt-0.5" />
                 <span>
                   If approved by admins, your name and profile link will appear on the
                   Question of the Day!

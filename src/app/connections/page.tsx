@@ -207,11 +207,11 @@ export default function ConnectionsPage() {
                           <FilledIcon
                             name="verified"
                             size={16}
-                            className="text-[#466109] shrink-0"
+                            className="text-[#131512] shrink-0"
                           />
                         )}
                       </div>
-                      <div className="text-[12px] font-bold text-[#466109]">
+                      <div className="text-[12px] font-bold text-[#131512]">
                         Wants to connect
                       </div>
                       <div className="text-[11px] font-semibold text-[#555d4e] truncate">
@@ -244,7 +244,7 @@ export default function ConnectionsPage() {
           )
         ) : matches.length === 0 ? (
           <div className="ks-card p-10 text-center space-y-3">
-            <FilledIcon name="group_add" size={38} className="text-[#466109] mx-auto" />
+            <FilledIcon name="group_add" size={38} className="text-[#131512] mx-auto" />
             <h3 className="text-[17px] font-extrabold text-[#131512]">
               No matches yet
             </h3>
@@ -280,7 +280,7 @@ export default function ConnectionsPage() {
                         <FilledIcon
                           name="verified"
                           size={16}
-                          className="text-[#466109] shrink-0"
+                          className="text-[#131512] shrink-0"
                         />
                       )}
                     </div>
@@ -289,7 +289,7 @@ export default function ConnectionsPage() {
                     </div>
                     {m.streak > 0 && (
                       <span className="inline-flex items-center gap-0.5 mt-0.5 px-2 py-0.5 rounded-full bg-[#e8f0d6] text-[#131512] text-[11px] font-extrabold">
-                        <FilledIcon name="bolt" size={12} className="text-[#466109]" />
+                        <FilledIcon name="bolt" size={12} className="text-[#131512]" />
                         {m.streak} Day
                       </span>
                     )}

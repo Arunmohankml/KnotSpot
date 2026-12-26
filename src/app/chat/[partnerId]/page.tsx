@@ -790,7 +790,7 @@ export default function ChatDetailPage() {
                         partner.my_note ? "px-2 py-0.5" : "h-6 w-6 justify-center sm:h-auto sm:w-auto sm:px-2 sm:py-0.5"
                       }`}
                     >
-                      <FilledIcon name="edit" size={11} className="text-[#466109] shrink-0" />
+                      <FilledIcon name="edit" size={11} className="text-[#131512] shrink-0" />
                       {partner.my_note ? (
                         <span>
                           {partner.my_note.length > 15
@@ -823,12 +823,12 @@ export default function ChatDetailPage() {
                       {partner.name}
                     </span>
                     {partner.is_face_verified && (
-                      <FilledIcon name="verified" size={15} className="text-[#466109]" />
+                      <FilledIcon name="verified" size={15} className="text-[#131512]" />
                     )}
                   </div>
                   <div className="text-[11px] font-semibold text-[#555d4e] truncate">
                     {partnerTyping ? (
-                      <span className="text-[#466109] font-extrabold">typing...</span>
+                      <span className="text-[#131512] font-extrabold">typing...</span>
                     ) : (
                       partner.campus_display || "Connected"
                     )}
@@ -841,7 +841,7 @@ export default function ChatDetailPage() {
         <div className="flex items-center gap-2 shrink-0">
           {isAnonChat ? (
             partner?.i_revealed ? (
-              <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#e8f0d6] text-[#466109] text-[11.5px] font-extrabold">
+              <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#e8f0d6] text-[#131512] text-[11.5px] font-extrabold">
                 <FilledIcon name="verified" size={14} />
                 Revealed
               </span>
@@ -1096,7 +1096,7 @@ export default function ChatDetailPage() {
         )}
         {partnerTyping && (
           <div className="flex justify-start">
-            <div className="px-3.5 py-1.5 rounded-full bg-white border border-[rgba(19,21,18,0.1)] text-[12px] font-bold text-[#466109]">
+            <div className="px-3.5 py-1.5 rounded-full bg-white border border-[rgba(19,21,18,0.1)] text-[12px] font-bold text-[#131512]">
               typing...
             </div>
           </div>
@@ -1152,7 +1152,7 @@ export default function ChatDetailPage() {
               onClick={triggerSpinBottle}
               className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-[12px] hover:bg-[#eff4e4] text-[13.5px] font-bold text-[#131512] cursor-pointer"
             >
-              <FilledIcon name="sync_alt" size={18} className="text-[#466109]" />
+              <FilledIcon name="sync_alt" size={18} className="text-[#131512]" />
               Spin Bottle
             </button>
             <button
@@ -1160,7 +1160,7 @@ export default function ChatDetailPage() {
               onClick={startXox}
               className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-[12px] hover:bg-[#eff4e4] text-[13.5px] font-bold text-[#131512] cursor-pointer"
             >
-              <FilledIcon name="grid_3x3" size={18} className="text-[#466109]" />
+              <FilledIcon name="grid_3x3" size={18} className="text-[#131512]" />
               Start XOX
             </button>
             <button
@@ -1168,7 +1168,7 @@ export default function ChatDetailPage() {
               onClick={openTodDeck}
               className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-[12px] hover:bg-[#eff4e4] text-[13.5px] font-bold text-[#131512] cursor-pointer"
             >
-              <FilledIcon name="casino" size={18} className="text-[#466109]" />
+              <FilledIcon name="casino" size={18} className="text-[#131512]" />
               Truth or Dare
             </button>
             <button
@@ -1176,11 +1176,11 @@ export default function ChatDetailPage() {
               onClick={startWyr}
               className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-[12px] hover:bg-[#eff4e4] text-[13.5px] font-bold text-[#131512] cursor-pointer"
             >
-              <FilledIcon name="compare_arrows" size={18} className="text-[#466109]" />
+              <FilledIcon name="compare_arrows" size={18} className="text-[#131512]" />
               Would You Rather
             </button>
             <label className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-[12px] hover:bg-[#eff4e4] text-[13.5px] font-bold text-[#131512] cursor-pointer">
-              <FilledIcon name="image" size={18} className="text-[#466109]" />
+              <FilledIcon name="image" size={18} className="text-[#131512]" />
               Send Image
               <input
                 type="file"
@@ -1266,7 +1266,7 @@ export default function ChatDetailPage() {
               }}
               className="w-full flex items-center gap-2 px-3 py-2 rounded-[10px] hover:bg-[#eff4e4] text-[13px] font-bold text-[#131512] cursor-pointer"
             >
-              <FilledIcon name="reply" size={17} className="text-[#466109]" />
+              <FilledIcon name="reply" size={17} className="text-[#131512]" />
               Reply
             </button>
             {menuMsg.msg.is_mine && (
@@ -1342,7 +1342,7 @@ export default function ChatDetailPage() {
               </button>
             </div>
             <div className="rounded-2xl border border-[rgba(19,21,18,0.1)] bg-[#f7f9f2] p-4">
-              <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#466109]">
+              <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#131512]">
                 {todType} Card
               </span>
               <p className="mt-1.5 text-[15px] font-extrabold text-[#131512] leading-snug">
@@ -1403,7 +1403,7 @@ export default function ChatDetailPage() {
               </button>
             </div>
 
-            <p className="text-xs font-extrabold uppercase tracking-wider text-[#466109]">
+            <p className="text-xs font-extrabold uppercase tracking-wider text-[#131512]">
               {wyrRound.question}
             </p>
 
@@ -1479,7 +1479,7 @@ export default function ChatDetailPage() {
                 style={{ transform: `rotate(${bottleAngle}deg)` }}
               />
             </div>
-            <p className="text-[13.5px] font-bold text-[#466109] min-h-[20px]">
+            <p className="text-[13.5px] font-bold text-[#131512] min-h-[20px]">
               {bottleResult || "Spinning..."}
             </p>
             <div className="flex gap-2">
@@ -1517,7 +1517,7 @@ export default function ChatDetailPage() {
               )}
             </div>
 
-            <p className="text-[13.5px] font-extrabold text-[#466109]">
+            <p className="text-[13.5px] font-extrabold text-[#131512]">
               {xoxWinner === "draw"
                 ? "It's a Draw! Resetting..."
                 : xoxWinner

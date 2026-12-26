@@ -510,11 +510,11 @@ export default function CommunityChatPage() {
                     }`}
                   >
                     {showSenderHeader && (
-                      <div className="text-[11px] font-extrabold text-[#466109] mb-0.5">
+                      <div className="text-[11px] font-extrabold text-[#131512] mb-0.5">
                         {m.sender_id && !community?.is_anonymous ? (
                           <Link
                             href={`/profile/${m.sender_id}`}
-                            className="no-underline text-[#466109] hover:underline"
+                            className="no-underline text-[#131512] hover:underline"
                           >
                             {m.sender_name}
                           </Link>
@@ -625,7 +625,7 @@ export default function CommunityChatPage() {
               }}
               className="w-full flex items-center gap-2 px-3 py-2 rounded-[10px] hover:bg-[#eff4e4] text-[13px] font-bold text-[#131512] cursor-pointer"
             >
-              <FilledIcon name="reply" size={17} className="text-[#466109]" />
+              <FilledIcon name="reply" size={17} className="text-[#131512]" />
               Reply
             </button>
             {(menuMsg.msg.is_mine || user?.is_moderator) && (

@@ -186,10 +186,10 @@ export function SeoFeaturePage({
                             <li key={c.code}>
                               <Link
                                 href={slug ? `/campus/${slug}` : "/campuses"}
-                                className="flex items-center justify-between rounded-xl bg-[#f7f9f2] px-3 py-2.5 text-xs font-bold text-[#131512] hover:bg-[#e8f0d6] hover:text-[#466109] no-underline transition"
+                                className="flex items-center justify-between rounded-xl bg-[#f7f9f2] px-3 py-2.5 text-xs font-bold text-[#131512] hover:bg-[#e8f0d6] hover:text-[#131512] no-underline transition"
                               >
                                 <span className="truncate pr-2">{c.name}</span>
-                                <FilledIcon name="chevron_right" size={15} className="shrink-0 text-[#466109]" />
+                                <FilledIcon name="chevron_right" size={15} className="shrink-0 text-[#131512]" />
                               </Link>
                             </li>
                           );
@@ -209,10 +209,10 @@ export function SeoFeaturePage({
             <div className="rounded-[22px] border border-[rgba(19,21,18,0.1)] bg-white p-4 sm:p-6">
               <div className="flex items-center justify-between gap-2 mb-3">
                 <h2 className="text-base font-extrabold text-[#131512] flex items-center gap-2">
-                  <FilledIcon name="theater_comedy" size={19} className="text-[#466109]" />
+                  <FilledIcon name="theater_comedy" size={19} className="text-[#131512]" />
                   Live Campus Confessions
                 </h2>
-                <Link href="/confessions" className="text-xs font-extrabold text-[#466109] no-underline hover:underline">
+                <Link href="/confessions" className="text-xs font-extrabold text-[#131512] no-underline hover:underline">
                   Open Feed →
                 </Link>
               </div>
@@ -238,10 +238,10 @@ export function SeoFeaturePage({
             <div className="rounded-[22px] border border-[rgba(19,21,18,0.1)] bg-white p-4 sm:p-6">
               <div className="flex items-center justify-between gap-2 mb-3">
                 <h2 className="text-base font-extrabold text-[#131512] flex items-center gap-2">
-                  <FilledIcon name="hub" size={19} className="text-[#466109]" />
+                  <FilledIcon name="hub" size={19} className="text-[#131512]" />
                   Latest Knots Discussions
                 </h2>
-                <Link href="/knots" className="text-xs font-extrabold text-[#466109] no-underline hover:underline">
+                <Link href="/knots" className="text-xs font-extrabold text-[#131512] no-underline hover:underline">
                   Open Knots →
                 </Link>
               </div>
@@ -342,7 +342,7 @@ export function SeoFeaturePage({
                   <FilledIcon
                     name="expand_circle_down"
                     size={18}
-                    className="text-[#466109] shrink-0 transition-transform group-open:rotate-180"
+                    className="text-[#131512] shrink-0 transition-transform group-open:rotate-180"
                   />
                 </summary>
                 <p className="mt-2 text-xs leading-relaxed text-[#555d4e]">{faq.answer}</p>

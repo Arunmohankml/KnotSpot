@@ -79,7 +79,7 @@ export default function MasterSpotlightsPage() {
                 />
               )}
               <p className="text-sm font-extrabold text-[#131512]">{s.name}</p>
-              <p className="text-xs font-bold text-[#466109]">@{s.instagramHandle}</p>
+              <p className="text-xs font-bold text-[#131512]">@{s.instagramHandle}</p>
               <p className="mt-1 line-clamp-2 text-xs text-[#555d4e]">{s.note}</p>
               <button
                 type="button"

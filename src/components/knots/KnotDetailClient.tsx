@@ -506,7 +506,7 @@ export function KnotDetailClient({ postId }: { postId: string }) {
                       [node.id]: !isExpanded,
                     }))
                   }
-                  className="inline-flex items-center gap-1 rounded-full bg-[#e8f0d6] px-2.5 py-1 text-[11px] font-extrabold text-[#466109] hover:text-[#131512] cursor-pointer"
+                  className="inline-flex items-center gap-1 rounded-full bg-[#e8f0d6] px-2.5 py-1 text-[11px] font-extrabold text-[#131512] hover:text-[#131512] cursor-pointer"
                 >
                   <FilledIcon
                     name={isExpanded ? "expand_less" : "expand_more"}
@@ -714,7 +714,7 @@ export function KnotDetailClient({ postId }: { postId: string }) {
                   <div className="mt-0.5 flex flex-wrap items-center gap-2">
                     {post.campus_display && (
                       <span className="inline-flex items-center gap-1 text-xs font-bold text-[#555d4e]">
-                        <FilledIcon name="school" size={13} className="text-[#466109]" />
+                        <FilledIcon name="school" size={13} className="text-[#131512]" />
                         {post.campus_display}
                       </span>
                     )}
@@ -736,7 +736,7 @@ export function KnotDetailClient({ postId }: { postId: string }) {
                     setLightboxSrc((target as HTMLImageElement).src);
                   }
                 }}
-                className="mt-4 space-y-3 text-[15px] leading-relaxed text-[#131512] [&_.knot-inline-heading]:mt-3 [&_.knot-inline-heading]:block [&_.knot-inline-heading]:text-lg [&_.knot-inline-heading]:font-extrabold [&_a]:text-[#466109] [&_a]:underline [&_h2]:text-lg [&_h2]:font-extrabold [&_img]:my-3 [&_img]:max-h-[460px] [&_img]:w-full [&_img]:cursor-zoom-in [&_img]:rounded-2xl [&_img]:object-cover [&_li]:ml-5 [&_li]:list-disc"
+                className="mt-4 space-y-3 text-[15px] leading-relaxed text-[#131512] [&_.knot-inline-heading]:mt-3 [&_.knot-inline-heading]:block [&_.knot-inline-heading]:text-lg [&_.knot-inline-heading]:font-extrabold [&_a]:text-[#131512] [&_a]:underline [&_h2]:text-lg [&_h2]:font-extrabold [&_img]:my-3 [&_img]:max-h-[460px] [&_img]:w-full [&_img]:cursor-zoom-in [&_img]:rounded-2xl [&_img]:object-cover [&_li]:ml-5 [&_li]:list-disc"
                 dangerouslySetInnerHTML={{ __html: post.content }}
               />
 
@@ -745,7 +745,7 @@ export function KnotDetailClient({ postId }: { postId: string }) {
                   href={post.link}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="mt-4 inline-flex max-w-full items-center gap-2 rounded-2xl border border-[rgba(19,21,18,0.12)] bg-[#f7f9f2] px-4 py-2.5 text-xs font-extrabold text-[#466109] hover:border-[#131512] no-underline"
+                  className="mt-4 inline-flex max-w-full items-center gap-2 rounded-2xl border border-[rgba(19,21,18,0.12)] bg-[#f7f9f2] px-4 py-2.5 text-xs font-extrabold text-[#131512] hover:border-[#131512] no-underline"
                 >
                   <FilledIcon name="open_in_new" size={16} />
                   <span className="truncate">{post.link}</span>

@@ -108,7 +108,7 @@ export default function ConfessionStoryPage() {
 
             {/* Confession Speech Bubble */}
             <div className="my-auto rounded-[24px] bg-white border border-[rgba(19,21,18,0.1)] p-6">
-              <div className="mb-3 flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#466109]">
+              <div className="mb-3 flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#131512]">
                 <FilledIcon name="theater_comedy" size={17} />
                 Campus Confession
               </div>
@@ -117,7 +117,7 @@ export default function ConfessionStoryPage() {
               </p>
               {confession.campus_display && (
                 <div className="mt-4 inline-flex items-center gap-1 rounded-full bg-[#eff4e4] px-3 py-1 text-[11px] font-extrabold text-[#131512]">
-                  <FilledIcon name="location_on" size={13} className="text-[#466109]" />
+                  <FilledIcon name="location_on" size={13} className="text-[#131512]" />
                   {confession.campus_display}
                 </div>
               )}
@@ -127,7 +127,7 @@ export default function ConfessionStoryPage() {
             <div className="flex items-center justify-between text-xs font-extrabold text-[#131512]/80">
               <span>knotspot.in/confessions/{confession.id}</span>
               <span className="inline-flex items-center gap-1">
-                <FilledIcon name="favorite" size={14} className="text-[#466109]" />
+                <FilledIcon name="favorite" size={14} className="text-[#131512]" />
                 {confession.likes_count}
               </span>
             </div>

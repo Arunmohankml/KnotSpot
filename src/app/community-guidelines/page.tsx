@@ -36,7 +36,7 @@ export default function CommunityGuidelinesPage() {
           <div className="mt-6 space-y-3">
             {RULES.map((r) => (
               <div key={r.title} className="flex gap-3 rounded-2xl bg-[#f7f9f2] border border-[rgba(19,21,18,0.08)] p-4">
-                <FilledIcon name="verified_user" size={22} className="shrink-0 text-[#466109]" />
+                <FilledIcon name="verified_user" size={22} className="shrink-0 text-[#131512]" />
                 <div>
                   <h2 className="font-heading text-sm font-extrabold text-[#131512]">
                     {r.title}

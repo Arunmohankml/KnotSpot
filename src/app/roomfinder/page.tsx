@@ -469,7 +469,7 @@ export default function RoomFinderPage() {
               }}
               className="ks-tap inline-flex items-center gap-1.5 rounded-full border border-[rgba(19,21,18,0.14)] bg-white px-4 py-2.5 text-xs font-extrabold text-[#131512] hover:border-[#131512]/40 cursor-pointer"
             >
-              <FilledIcon name="person_search" size={17} className="text-[#466109]" />
+              <FilledIcon name="person_search" size={17} className="text-[#131512]" />
               Post Request
             </button>
             <button
@@ -541,7 +541,7 @@ export default function RoomFinderPage() {
               title="Filters"
               className="ks-tap inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-[rgba(19,21,18,0.14)] bg-white px-2.5 text-xs font-extrabold text-[#131512] hover:border-[#131512]/40 cursor-pointer shrink-0 sm:px-3.5"
             >
-              <FilledIcon name="tune" size={18} className="text-[#466109]" />
+              <FilledIcon name="tune" size={18} className="text-[#131512]" />
               <span className="hidden sm:inline">Filters</span>
             </button>
           </div>
@@ -649,11 +649,11 @@ export default function RoomFinderPage() {
                         <div className="flex items-start justify-between gap-2">
                           <Link
                             href={`/roomfinder/${item.id}`}
-                            className="line-clamp-1 text-[16px] font-extrabold text-[#131512] hover:text-[#466109] no-underline"
+                            className="line-clamp-1 text-[16px] font-extrabold text-[#131512] hover:text-[#131512] no-underline"
                           >
                             {item.location}
                           </Link>
-                          <span className="shrink-0 text-[11px] font-bold text-[#466109] capitalize">
+                          <span className="shrink-0 text-[11px] font-bold text-[#131512] capitalize">
                             Need {item.needed_occupants} · {item.gender_preference}
                           </span>
                         </div>
@@ -766,7 +766,7 @@ export default function RoomFinderPage() {
 
                   <Link
                     href={`/roomrequest/${req.id}`}
-                    className="mt-3 line-clamp-1 text-[15.5px] font-extrabold text-[#131512] hover:text-[#466109] no-underline"
+                    className="mt-3 line-clamp-1 text-[15.5px] font-extrabold text-[#131512] hover:text-[#131512] no-underline"
                   >
                     {req.title}
                   </Link>
@@ -1371,7 +1371,7 @@ export default function RoomFinderPage() {
 
                 {rfFiles.length === 0 ? (
                   <label className="flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl border-2 border-dashed border-[rgba(19,21,18,0.16)] bg-[#f7f9f2] py-5 text-center transition hover:border-[#466109] hover:bg-[#eff4e4]/60">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#e8f0d6] text-[#466109]">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#e8f0d6] text-[#131512]">
                       <FilledIcon name="add_photo_alternate" size={22} />
                     </div>
                     <span className="text-xs font-extrabold text-[#131512]">
@@ -1426,7 +1426,7 @@ export default function RoomFinderPage() {
                     ))}
 
                     {rfFiles.length < 5 && (
-                      <label className="flex aspect-square cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed border-[rgba(19,21,18,0.18)] bg-[#f7f9f2] text-[#466109] transition hover:border-[#466109] hover:bg-[#eff4e4]">
+                      <label className="flex aspect-square cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed border-[rgba(19,21,18,0.18)] bg-[#f7f9f2] text-[#131512] transition hover:border-[#466109] hover:bg-[#eff4e4]">
                         <FilledIcon name="add_photo_alternate" size={22} />
                         <span className="text-[10.5px] font-extrabold text-[#131512]">
                           Add

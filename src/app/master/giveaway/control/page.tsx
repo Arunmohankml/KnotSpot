@@ -261,7 +261,7 @@ export default function MasterGiveawayControlPage() {
                 />
                 <div className="min-w-0">
                   <p className="truncate font-extrabold text-[#131512]">{p.name}</p>
-                  <p className="truncate text-[11px] font-bold text-[#466109]">
+                  <p className="truncate text-[11px] font-bold text-[#131512]">
                     @{p.instagram_username}
                   </p>
                 </div>

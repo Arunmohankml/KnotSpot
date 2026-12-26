@@ -195,7 +195,7 @@ export default function EventsPage() {
               }}
               className="inline-flex h-11 items-center gap-1.5 rounded-2xl border border-[rgba(19,21,18,0.14)] bg-white px-3.5 text-xs font-extrabold text-[#131512] cursor-pointer"
             >
-              <FilledIcon name="swap_vert" size={18} className="text-[#466109]" />
+              <FilledIcon name="swap_vert" size={18} className="text-[#131512]" />
               {sort === "latest" ? "Latest Added" : "Soonest Date"}
             </button>
             <button
@@ -207,7 +207,7 @@ export default function EventsPage() {
                   : "border-[rgba(19,21,18,0.14)] bg-white text-[#131512]"
               }`}
             >
-              <FilledIcon name="filter_list" size={18} className="text-[#466109]" />
+              <FilledIcon name="filter_list" size={18} className="text-[#131512]" />
               Filters
               {activeFilters > 0 && (
                 <span className="rounded-full bg-[#131512] px-1.5 py-0.5 text-[10px] text-[#c5eb52]">
@@ -222,7 +222,7 @@ export default function EventsPage() {
         {myPending.length > 0 && (
           <section className="mb-4 border-y border-x-0 sm:border sm:rounded-[20px] border-[rgba(19,21,18,0.12)] bg-[#e8f0d6] px-3 py-3.5 sm:p-4">
             <h2 className="mb-3 flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#131512]">
-              <FilledIcon name="hourglass_top" size={17} className="text-[#466109]" />
+              <FilledIcon name="hourglass_top" size={17} className="text-[#131512]" />
               Your Pending Submissions ({myPending.length})
             </h2>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -238,7 +238,7 @@ export default function EventsPage() {
                     >
                       {ev.title}
                     </Link>
-                    <p className="text-[11px] font-bold text-[#466109]">
+                    <p className="text-[11px] font-bold text-[#131512]">
                       Pending Admin Review • {ev.event_date}
                     </p>
                   </div>
@@ -335,14 +335,14 @@ export default function EventsPage() {
                 </div>
 
                 <div className="flex flex-1 flex-col p-4">
-                  <div className="mb-1.5 flex items-center gap-1.5 text-[11px] font-extrabold text-[#466109]">
+                  <div className="mb-1.5 flex items-center gap-1.5 text-[11px] font-extrabold text-[#131512]">
                     <FilledIcon name="calendar_today" size={14} />
                     <span>{ev.event_date}</span>
                   </div>
 
                   <Link
                     href={`/events/${ev.slug || ev.id}`}
-                    className="line-clamp-2 font-heading text-base font-extrabold leading-snug text-[#131512] hover:text-[#466109] no-underline"
+                    className="line-clamp-2 font-heading text-base font-extrabold leading-snug text-[#131512] hover:text-[#131512] no-underline"
                   >
                     {ev.title}
                   </Link>

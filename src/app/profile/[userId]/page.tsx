@@ -81,7 +81,7 @@ function ShelfCover({
 
   if (!resolved || failed) {
     return (
-      <div className="flex h-40 w-28 items-center justify-center rounded-2xl border border-[rgba(19,21,18,0.08)] bg-[#e8f0d6] text-[#466109]">
+      <div className="flex h-40 w-28 items-center justify-center rounded-2xl border border-[rgba(19,21,18,0.08)] bg-[#e8f0d6] text-[#131512]">
         <FilledIcon name={kind === "movie" ? "movie" : "music_note"} size={34} />
       </div>
     );
@@ -513,7 +513,7 @@ export default function UserProfileViewPage() {
                       Edit My Profile
                     </Link>
                     <div className="inline-flex items-center gap-1.5 rounded-full border border-[rgba(19,21,18,0.12)] bg-white px-4 py-3 text-xs font-extrabold text-[#131512]">
-                      <FilledIcon name="bolt" size={16} className="text-[#466109]" />
+                      <FilledIcon name="bolt" size={16} className="text-[#131512]" />
                       {data.profile.total_sparks}
                     </div>
                   </div>
@@ -528,7 +528,7 @@ export default function UserProfileViewPage() {
                           : "border-[rgba(19,21,18,0.14)] bg-white text-[#131512] hover:bg-[#f7f9f2]"
                       }`}
                     >
-                      <FilledIcon name="bolt" size={17} className="text-[#466109]" />
+                      <FilledIcon name="bolt" size={17} className="text-[#131512]" />
                       {data.profile.total_sparks} Sparks
                     </button>
 
@@ -591,7 +591,7 @@ export default function UserProfileViewPage() {
               {/* Bio Quote Card */}
               {data.profile.bio && (
                 <section className="border-y border-x-0 sm:border border-[rgba(19,21,18,0.11)] sm:rounded-[24px] bg-white px-4 py-4 sm:p-6">
-                  <div className="mb-2 flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-[0.08em] text-[#466109]">
+                  <div className="mb-2 flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-[0.08em] text-[#131512]">
                     <FilledIcon name="format_quote" size={16} />
                     About {data.profile.name}
                   </div>
@@ -609,7 +609,7 @@ export default function UserProfileViewPage() {
                     return (
                       <div key={idx} className="px-4 py-4 sm:px-6 sm:py-5 flex items-start justify-between gap-3">
                         <div className="min-w-0 flex-1">
-                          <p className="text-[11px] font-extrabold uppercase tracking-[0.08em] text-[#466109]">
+                          <p className="text-[11px] font-extrabold uppercase tracking-[0.08em] text-[#131512]">
                             {pr.prompt}
                           </p>
                           <p className="mt-1.5 font-heading text-[18px] font-extrabold leading-snug text-[#131512]">
@@ -682,7 +682,7 @@ export default function UserProfileViewPage() {
                 <section className="border-y border-x-0 sm:border border-[rgba(19,21,18,0.11)] sm:rounded-[24px] bg-white px-4 py-4 sm:p-6 space-y-4">
                   {infoFacts.length > 0 && (
                     <div>
-                      <h2 className="mb-1 text-[11px] font-extrabold uppercase tracking-[0.08em] text-[#466109]">
+                      <h2 className="mb-1 text-[11px] font-extrabold uppercase tracking-[0.08em] text-[#131512]">
                         The Essentials
                       </h2>
                       <div className="divide-y divide-[rgba(19,21,18,0.07)]">
@@ -694,7 +694,7 @@ export default function UserProfileViewPage() {
                             <FilledIcon
                               name={fact.icon}
                               size={20}
-                              className="mt-0.5 shrink-0 text-[#466109]"
+                              className="mt-0.5 shrink-0 text-[#131512]"
                             />
                             <div className="min-w-0 flex-1">
                               <p className="text-[11px] font-bold uppercase tracking-wide text-[#555d4e]">
@@ -718,7 +718,7 @@ export default function UserProfileViewPage() {
                           : undefined
                       }
                     >
-                      <h2 className="mb-2.5 text-[11px] font-extrabold uppercase tracking-[0.08em] text-[#466109]">
+                      <h2 className="mb-2.5 text-[11px] font-extrabold uppercase tracking-[0.08em] text-[#131512]">
                         Languages
                       </h2>
                       <div className="flex flex-wrap gap-2">
@@ -742,7 +742,7 @@ export default function UserProfileViewPage() {
                           : undefined
                       }
                     >
-                      <h2 className="mb-3 text-[11px] font-extrabold uppercase tracking-[0.08em] text-[#466109]">
+                      <h2 className="mb-3 text-[11px] font-extrabold uppercase tracking-[0.08em] text-[#131512]">
                         Interests &amp; Vibes
                       </h2>
                       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
@@ -775,7 +775,7 @@ export default function UserProfileViewPage() {
                 <section className="border-y border-x-0 sm:border border-[rgba(19,21,18,0.11)] sm:rounded-[24px] bg-white px-4 py-4 sm:p-6">
                   <div className="mb-3 flex items-center justify-between">
                     <h2 className="inline-flex items-center gap-2 font-heading text-base font-extrabold text-[#131512]">
-                      <FilledIcon name="movie" size={19} className="text-[#466109]" />
+                      <FilledIcon name="movie" size={19} className="text-[#131512]" />
                       Favorite Movies
                     </h2>
                     <span className="text-[11px] font-bold text-[#555d4e]">
@@ -800,7 +800,7 @@ export default function UserProfileViewPage() {
                 <section className="border-y border-x-0 sm:border border-[rgba(19,21,18,0.11)] sm:rounded-[24px] bg-white px-4 py-4 sm:p-6">
                   <div className="mb-3 flex items-center justify-between">
                     <h2 className="inline-flex items-center gap-2 font-heading text-base font-extrabold text-[#131512]">
-                      <FilledIcon name="music_note" size={19} className="text-[#466109]" />
+                      <FilledIcon name="music_note" size={19} className="text-[#131512]" />
                       On Repeat
                     </h2>
                     <span className="text-[11px] font-bold text-[#555d4e]">

@@ -108,7 +108,7 @@ export default function MasterAllUsersPage() {
                   : "border-[rgba(19,21,18,0.14)] bg-white text-[#131512]"
               }`}
             >
-              <FilledIcon name="tune" size={18} className="text-[#466109]" />
+              <FilledIcon name="tune" size={18} className="text-[#131512]" />
               <span className="hidden sm:inline">Filter</span>
               {activeFilterCount > 0 && (
                 <span className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#131512] px-1 text-[10px] text-[#c5eb52] sm:static sm:h-auto sm:min-w-0 sm:px-1.5 sm:py-0.5">
@@ -140,7 +140,7 @@ export default function MasterAllUsersPage() {
                   <p className="flex items-center gap-1 truncate text-sm font-extrabold text-[#131512]">
                     {u.name}
                     {u.is_face_verified && (
-                      <FilledIcon name="verified" size={15} className="text-[#466109]" />
+                      <FilledIcon name="verified" size={15} className="text-[#131512]" />
                     )}
                     {u.is_banned && (
                       <span className="rounded bg-[#fef2f2] px-1.5 text-[10px] text-[#dc2626]">
@@ -151,7 +151,7 @@ export default function MasterAllUsersPage() {
                   <p className="truncate text-[11px] font-medium text-[#555d4e]">
                     {u.email}
                   </p>
-                  <p className="truncate text-[11px] font-bold text-[#466109]">
+                  <p className="truncate text-[11px] font-bold text-[#131512]">
                     {u.campus_display} {u.course ? `• ${u.course}` : ""}
                   </p>
                 </div>

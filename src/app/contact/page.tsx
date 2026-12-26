@@ -18,7 +18,7 @@ export default function ContactPage() {
 
           <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="rounded-2xl bg-[#f7f9f2] border border-[rgba(19,21,18,0.08)] p-5">
-              <FilledIcon name="support_agent" size={26} className="text-[#466109]" />
+              <FilledIcon name="support_agent" size={26} className="text-[#131512]" />
               <h2 className="mt-2 font-heading text-base font-extrabold text-[#131512]">In-App Support Ticket</h2>
               <p className="mt-1 text-xs text-[#555d4e]">
                 Fastest response — get direct replies from our moderation &amp; engineering team.
@@ -32,7 +32,7 @@ export default function ContactPage() {
             </div>
 
             <div className="rounded-2xl bg-[#f7f9f2] border border-[rgba(19,21,18,0.08)] p-5">
-              <FilledIcon name="mail" size={26} className="text-[#466109]" />
+              <FilledIcon name="mail" size={26} className="text-[#131512]" />
               <h2 className="mt-2 font-heading text-base font-extrabold text-[#131512]">Direct Email &amp; IG</h2>
               <p className="mt-1 text-xs text-[#555d4e]">
                 Reach us via Instagram <span className="font-bold text-[#131512]">@knotspott</span>{" "}

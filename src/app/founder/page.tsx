@@ -19,7 +19,7 @@ export default function FounderPage() {
           <h1 className="font-heading text-3xl font-extrabold text-[#131512]">
             {FOUNDER_PAGE.h1}
           </h1>
-          <p className="mt-1 text-sm font-bold text-[#466109]">{FOUNDER_PAGE.subtitle}</p>
+          <p className="mt-1 text-sm font-bold text-[#131512]">{FOUNDER_PAGE.subtitle}</p>
           <p className="mt-4 text-sm leading-relaxed text-[#555d4e]">
             Arun Mohan K is a Computer Science and Engineering student at SRM Institute of Science
             and Technology, Ramapuram Campus, originally from Malappuram, Kerala. He created

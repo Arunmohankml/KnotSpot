@@ -74,7 +74,7 @@ export default function BlockedUsersPage() {
           <div className="h-44 animate-pulse rounded-[20px] border border-[rgba(19,21,18,0.08)] bg-white" />
         ) : users.length === 0 ? (
           <div className="ks-card p-10 text-center">
-            <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#e8f0d6] text-[#466109]">
+            <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#e8f0d6] text-[#131512]">
               <FilledIcon name="check_circle" size={26} />
             </div>
             <h2 className="font-heading text-base font-extrabold text-[#131512]">

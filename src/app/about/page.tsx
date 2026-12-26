@@ -37,7 +37,7 @@ export default function AboutPage() {
               },
             ].map((f) => (
               <div key={f.title} className="rounded-2xl bg-[#f7f9f2] border border-[rgba(19,21,18,0.08)] p-4">
-                <FilledIcon name={f.icon} size={24} className="text-[#466109]" />
+                <FilledIcon name={f.icon} size={24} className="text-[#131512]" />
                 <h2 className="mt-2 font-heading text-sm font-extrabold text-[#131512]">
                   {f.title}
                 </h2>

@@ -506,8 +506,8 @@ function ConfessionsInner() {
             {ComposerCard}
 
             <div className="rounded-[22px] border border-[rgba(19,21,18,0.1)] bg-white p-5">
-              <h3 className="mb-3 flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#466109]">
-                <FilledIcon name="tune" size={16} className="text-[#466109]" />
+              <h3 className="mb-3 flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#131512]">
+                <FilledIcon name="tune" size={16} className="text-[#131512]" />
                 Feed Controls
               </h3>
               <SegmentedTabs
@@ -627,8 +627,8 @@ function ConfessionsInner() {
                               {item.display_name}
                             </span>
                             {item.campus_display && (
-                              <span className="inline-flex items-center gap-1 rounded-full bg-[#eff4e4] px-2.5 py-0.5 text-[11px] font-bold text-[#466109]">
-                                <FilledIcon name="location_on" size={12} className="text-[#466109]" />
+                              <span className="inline-flex items-center gap-1 rounded-full bg-[#eff4e4] px-2.5 py-0.5 text-[11px] font-bold text-[#131512]">
+                                <FilledIcon name="location_on" size={12} className="text-[#131512]" />
                                 {item.campus_display}
                               </span>
                             )}
@@ -807,7 +807,7 @@ function ConfessionsInner() {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="mb-3 flex items-center justify-between">
-              <span className="text-xs font-extrabold uppercase tracking-wider text-[#466109]">
+              <span className="text-xs font-extrabold uppercase tracking-wider text-[#131512]">
                 New Confession
               </span>
               <button
@@ -918,7 +918,7 @@ function ConfessionsInner() {
             className="w-full max-w-md rounded-t-[24px] bg-white p-5 sm:rounded-[24px] sm:p-6 shadow-2xl"
           >
             <div className="flex items-start gap-3">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#e8f0d6] text-[#466109]">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#e8f0d6] text-[#131512]">
                 <FilledIcon name="hub" size={24} />
               </div>
               <div>

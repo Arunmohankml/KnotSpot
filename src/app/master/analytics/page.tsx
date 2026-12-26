@@ -359,7 +359,7 @@ export default function MasterAnalyticsPage() {
                       className="flex items-center justify-between rounded-xl bg-[#f7f9f2] px-3 py-2 font-bold text-[#131512]"
                     >
                       <span>{c.label}</span>
-                      <span className="text-[#466109]">{c.count}</span>
+                      <span className="text-[#131512]">{c.count}</span>
                     </div>
                   ))}
                 </div>

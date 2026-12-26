@@ -58,11 +58,11 @@ export function VoiceLounge({
     <section className="pt-3 border-t border-[rgba(19,21,18,0.09)] lg:border-t-0 lg:ks-card lg:p-5">
       <div className="px-2.5 sm:px-0 flex items-center justify-between gap-2.5 mb-3">
         <h2 className="inline-flex items-center gap-2 text-[17px] font-extrabold tracking-tight text-[#131512]">
-          <FilledIcon name="graphic_eq" size={20} className="text-[#466109]" />
+          <FilledIcon name="graphic_eq" size={20} className="text-[#131512]" />
           Voice Lounge
         </h2>
         {totalListening > 0 && (
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#e8f0d6] px-2.5 py-1 text-[11px] font-extrabold text-[#466109]">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#e8f0d6] px-2.5 py-1 text-[11px] font-extrabold text-[#131512]">
             <span className="h-2 w-2 rounded-full bg-[#22c55e] animate-pulse" />
             {totalListening} live
           </span>
@@ -180,7 +180,7 @@ export function VoiceLounge({
                   </div>
 
                   {r.friends && r.friends.length > 0 && !inRoom && (
-                    <div className="mt-1.5 pl-11 flex items-center gap-1.5 text-[11px] font-bold text-[#466109]">
+                    <div className="mt-1.5 pl-11 flex items-center gap-1.5 text-[11px] font-bold text-[#131512]">
                       <FilledIcon name="headset_mic" size={13} />
                       <span>{r.friends[0].name} is in here</span>
                     </div>

@@ -85,7 +85,7 @@ export default function MasterFeedbackPage() {
                       <span className="font-extrabold text-[#131512]">
                         #{String(t.id)} {String(t.subject)} — {String(t.user_name)}
                       </span>
-                      <span className="rounded-full bg-[#e8f0d6] px-2.5 py-0.5 font-extrabold text-[#466109]">
+                      <span className="rounded-full bg-[#e8f0d6] px-2.5 py-0.5 font-extrabold text-[#131512]">
                         {String(t.status)}
                       </span>
                     </div>

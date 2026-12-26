@@ -406,7 +406,7 @@ export default function MasterDashboardPage() {
                     key={c.label}
                     className="rounded-2xl border border-[rgba(19,21,18,0.1)] bg-white p-4"
                   >
-                    <FilledIcon name={c.icon} size={22} className="text-[#466109]" />
+                    <FilledIcon name={c.icon} size={22} className="text-[#131512]" />
                     <p className="mt-2 text-2xl font-extrabold text-[#131512]">
                       {c.val}
                     </p>
@@ -444,7 +444,7 @@ export default function MasterDashboardPage() {
                             <div className="min-w-0">
                               <Link
                                 href={`/master/user/${r.user_id}`}
-                                className="block truncate text-xs font-extrabold text-[#131512] hover:text-[#466109] no-underline"
+                                className="block truncate text-xs font-extrabold text-[#131512] hover:text-[#131512] no-underline"
                               >
                                 {r.name}
                               </Link>
@@ -677,7 +677,7 @@ export default function MasterDashboardPage() {
                             <p className="text-sm font-extrabold text-[#131512]">
                               <Link
                                 href={`/master/user/${rep.reported_user_id}`}
-                                className="text-[#466109] hover:underline no-underline"
+                                className="text-[#131512] hover:underline no-underline"
                               >
                                 {rep.reported_name}
                               </Link>{" "}
@@ -803,7 +803,7 @@ export default function MasterDashboardPage() {
                                   className="inline-flex items-center gap-1.5 rounded-full border border-[rgba(19,21,18,0.1)] bg-white px-2.5 py-0.5 text-[11px] font-bold text-[#131512]"
                                 >
                                   <span>{opt.text}</span>
-                                  <span className="rounded-full bg-[#e8f0d6] px-1.5 py-0.5 text-[10px] font-extrabold text-[#466109]">
+                                  <span className="rounded-full bg-[#e8f0d6] px-1.5 py-0.5 text-[10px] font-extrabold text-[#131512]">
                                     {opt.votes}
                                   </span>
                                 </span>
@@ -901,7 +901,7 @@ export default function MasterDashboardPage() {
                         <div>
                           <Link
                             href={`/master/user/${u.id}`}
-                            className="text-xs font-extrabold text-[#131512] hover:text-[#466109] no-underline"
+                            className="text-xs font-extrabold text-[#131512] hover:text-[#131512] no-underline"
                           >
                             {u.name}
                           </Link>
@@ -1000,7 +1000,7 @@ export default function MasterDashboardPage() {
                       >
                         <div>
                           <span className="font-mono font-bold text-[#131512]">{b.fingerprint}</span>
-                          <span className="ml-2 rounded-full bg-[#e8f0d6] px-2 py-0.5 text-[10px] font-extrabold text-[#466109]">
+                          <span className="ml-2 rounded-full bg-[#e8f0d6] px-2 py-0.5 text-[10px] font-extrabold text-[#131512]">
                             {b.is_shadow_ban ? "Shadow" : "Hard"}
                           </span>
                           <p className="text-[11px] text-[#555d4e]">{b.reason}</p>

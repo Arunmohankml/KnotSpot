@@ -154,7 +154,7 @@ export default function CommunityInfoPage() {
               )}
               <div className="flex items-center justify-center gap-2 pt-1">
                 <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#e8f0d6] text-[#131512] text-[12px] font-extrabold">
-                  <FilledIcon name="group" size={15} className="text-[#466109]" />
+                  <FilledIcon name="group" size={15} className="text-[#131512]" />
                   {data.community.member_count} members
                 </span>
                 {data.community.is_anonymous && (

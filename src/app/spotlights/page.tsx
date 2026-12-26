@@ -162,7 +162,7 @@ export default function SpotlightsPage() {
                   : "border-[rgba(19,21,18,0.12)] bg-white text-[#131512]"
               }`}
             >
-              <FilledIcon name="tune" size={19} className="text-[#466109]" />
+              <FilledIcon name="tune" size={19} className="text-[#131512]" />
               <span className="hidden sm:inline">
                 {selectedType
                   ? CONTENT_TYPES.find((c) => c.value === selectedType)?.label || "Filter"
@@ -286,10 +286,10 @@ export default function SpotlightsPage() {
                         className="h-11 w-11 shrink-0 rounded-full border-2 border-[#e8f0d6] object-cover"
                       />
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-[15px] font-extrabold text-[#131512] group-hover:text-[#466109]">
+                        <p className="truncate text-[15px] font-extrabold text-[#131512] group-hover:text-[#131512]">
                           {item.name}
                         </p>
-                        <p className="truncate text-xs font-bold text-[#466109]">
+                        <p className="truncate text-xs font-bold text-[#131512]">
                           {isUrl ? "Website / Portfolio" : `@${cleanHandle}`}
                         </p>
                       </div>

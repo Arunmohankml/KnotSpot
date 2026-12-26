@@ -268,7 +268,7 @@ export default function VerifyPage() {
       <div className="min-h-[84vh] flex items-center justify-center px-1">
         <div className="ks-card w-full max-w-[440px] md:max-w-[500px] p-6 sm:p-7 text-center">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#e8f0d6] text-[#131512] text-[12px] font-extrabold mb-3">
-            <FilledIcon name="verified_user" size={18} className="text-[#466109]" />
+            <FilledIcon name="verified_user" size={18} className="text-[#131512]" />
             Verify Identity
           </div>
 
@@ -313,7 +313,7 @@ export default function VerifyPage() {
                   />
                   <div className="absolute inset-6 rounded-full border-2 border-dashed border-[#c5eb52]/85 pointer-events-none" />
                 </div>
-                <p className="text-[13px] font-bold text-[#466109]">{hint}</p>
+                <p className="text-[13px] font-bold text-[#131512]">{hint}</p>
               </div>
             )}
 

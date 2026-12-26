@@ -179,7 +179,7 @@ export default function MasterVerificationPage() {
                 <div className="mb-3 flex items-center justify-between gap-2">
                   <Link
                     href={`/master/user/${v.user_id}`}
-                    className="min-w-0 text-sm font-extrabold text-[#131512] hover:text-[#466109] no-underline"
+                    className="min-w-0 text-sm font-extrabold text-[#131512] hover:text-[#131512] no-underline"
                   >
                     <p className="truncate">{v.name}</p>
                     <p className="truncate text-[11px] font-normal text-[#555d4e]">

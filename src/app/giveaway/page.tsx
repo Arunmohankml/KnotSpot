@@ -228,7 +228,7 @@ export default function GiveawayPage() {
                 className="h-14 w-14 rounded-full border-2 border-[#131512] object-cover"
               />
               <div>
-                <p className="text-xs font-extrabold uppercase tracking-wider text-[#466109]">
+                <p className="text-xs font-extrabold uppercase tracking-wider text-[#131512]">
                   {revealedWinner.rolling ? "Drawing Winner..." : "Congratulations!"}
                 </p>
                 <p className="text-xl font-extrabold text-[#131512]">
@@ -236,7 +236,7 @@ export default function GiveawayPage() {
                 </p>
               </div>
             </div>
-            <FilledIcon name="emoji_events" size={34} className="text-[#466109]" />
+            <FilledIcon name="emoji_events" size={34} className="text-[#131512]" />
           </div>
         )}
 
@@ -251,7 +251,7 @@ export default function GiveawayPage() {
                 <FilledIcon name={p.icon} size={28} />
               </div>
               <div>
-                <span className="rounded-full bg-[#eff4e4] px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#466109]">
+                <span className="rounded-full bg-[#eff4e4] px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#131512]">
                   {p.badge}
                 </span>
                 <h3 className="mt-1 text-base font-extrabold text-[#131512]">
@@ -288,7 +288,7 @@ export default function GiveawayPage() {
           ) : data.has_entered ? (
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div className="flex items-center gap-3">
-                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#e8f0d6] text-[#466109]">
+                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#e8f0d6] text-[#131512]">
                   <FilledIcon name="verified" size={26} />
                 </div>
                 <div>
@@ -342,7 +342,7 @@ export default function GiveawayPage() {
         {data && data.winners.length > 0 && (
           <section className="mt-3 sm:mt-5 border-y border-x-0 sm:border sm:rounded-[22px] border-[rgba(19,21,18,0.1)] bg-white px-3.5 py-4 sm:p-6">
             <h2 className="mb-4 flex items-center gap-2 font-heading text-lg font-extrabold text-[#131512]">
-              <FilledIcon name="emoji_events" size={22} className="text-[#466109]" />
+              <FilledIcon name="emoji_events" size={22} className="text-[#131512]" />
               Previous &amp; Live Winners
             </h2>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -360,7 +360,7 @@ export default function GiveawayPage() {
                   />
                   <div>
                     <p className="text-sm font-extrabold text-[#131512]">{w.name}</p>
-                    <p className="text-[11px] font-bold text-[#466109]">
+                    <p className="text-[11px] font-bold text-[#131512]">
                       {w.winner_type} •{" "}
                       {new Date(w.won_at).toLocaleDateString("en-IN", {
                         day: "numeric",
@@ -411,7 +411,7 @@ export default function GiveawayPage() {
                   className="flex items-center justify-between rounded-2xl border border-[rgba(19,21,18,0.12)] bg-[#f7f9f2] p-3.5 text-xs font-extrabold text-[#131512] hover:border-[#131512]/40 no-underline"
                 >
                   <span>Follow @knotspott on Instagram</span>
-                  <FilledIcon name="open_in_new" size={17} className="text-[#466109]" />
+                  <FilledIcon name="open_in_new" size={17} className="text-[#131512]" />
                 </a>
 
                 <label className="flex cursor-pointer items-center gap-3 rounded-2xl border border-[rgba(19,21,18,0.12)] p-3 text-xs font-bold text-[#131512]">

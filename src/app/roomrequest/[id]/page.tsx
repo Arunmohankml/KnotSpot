@@ -205,10 +205,10 @@ export default function RoomRequestDetailPage() {
                   className="h-12 w-12 rounded-full border border-[rgba(19,21,18,0.14)] object-cover shrink-0"
                 />
                 <div className="min-w-0">
-                  <p className="flex items-center gap-1 text-[15px] font-extrabold text-[#131512] group-hover:text-[#466109] truncate">
+                  <p className="flex items-center gap-1 text-[15px] font-extrabold text-[#131512] group-hover:text-[#131512] truncate">
                     {reqItem.requester.name}
                     {reqItem.requester.is_face_verified && (
-                      <FilledIcon name="verified" size={15} className="text-[#466109] shrink-0" />
+                      <FilledIcon name="verified" size={15} className="text-[#131512] shrink-0" />
                     )}
                   </p>
                   <p className="text-[12px] font-semibold text-[#555d4e] truncate">
@@ -234,12 +234,12 @@ export default function RoomRequestDetailPage() {
                 </h1>
                 <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] font-semibold text-[#555d4e]">
                   <span className="inline-flex items-center gap-1">
-                    <FilledIcon name="location_on" size={15} className="text-[#466109]" />
+                    <FilledIcon name="location_on" size={15} className="text-[#131512]" />
                     Near {reqItem.looking_near}
                   </span>
                   <span>·</span>
                   <span className="inline-flex items-center gap-1">
-                    <FilledIcon name="calendar_month" size={15} className="text-[#466109]" />
+                    <FilledIcon name="calendar_month" size={15} className="text-[#131512]" />
                     Move-in{" "}
                     {new Date(reqItem.move_in_date).toString() !== "Invalid Date"
                       ? new Date(reqItem.move_in_date).toLocaleDateString("en-IN", {
@@ -298,7 +298,7 @@ export default function RoomRequestDetailPage() {
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-y-2 gap-x-4">
                     {reqItem.needed_amenities.map((a) => (
                       <div key={a} className="flex items-center gap-1.5 text-[13px] font-bold text-[#131512]">
-                        <FilledIcon name="check_circle" size={16} className="text-[#466109] shrink-0" />
+                        <FilledIcon name="check_circle" size={16} className="text-[#131512] shrink-0" />
                         <span className="truncate">{a}</span>
                       </div>
                     ))}

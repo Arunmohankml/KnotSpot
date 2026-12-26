@@ -319,7 +319,7 @@ export default function MasterUserDetailPage() {
                     {detail.quiz_answers.map((qa, i) => (
                       <div key={i} className="rounded-xl bg-[#f7f9f2] p-2.5">
                         <p className="font-bold text-[#131512]">{qa.question}</p>
-                        <p className="font-bold text-[#466109]">{qa.option}</p>
+                        <p className="font-bold text-[#131512]">{qa.option}</p>
                       </div>
                     ))}
                   </div>

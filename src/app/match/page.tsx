@@ -348,7 +348,7 @@ export default function MatchPage() {
               className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full bg-white border border-[rgba(19,21,18,0.12)] text-[12px] sm:text-[13px] font-extrabold text-[#131512] hover:bg-[#e8f0d6] transition cursor-pointer"
               title="Match Preferences"
             >
-              <FilledIcon name="tune" size={17} className="text-[#466109]" />
+              <FilledIcon name="tune" size={17} className="text-[#131512]" />
               <span className="hidden sm:inline">Preferences</span>
             </button>
 
@@ -356,7 +356,7 @@ export default function MatchPage() {
               href="/connections"
               className="relative inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white border border-[rgba(19,21,18,0.12)] text-[12.5px] sm:text-[13px] font-extrabold text-[#131512] no-underline hover:bg-[#e8f0d6]"
             >
-              <FilledIcon name="group" size={18} className="text-[#466109]" />
+              <FilledIcon name="group" size={18} className="text-[#131512]" />
               <span>Connections</span>
               {(data?.pending_count || 0) > 0 && (
                 <span className="px-1.5 py-0.5 min-w-[20px] text-center rounded-full bg-[#c5eb52] text-[#131512] text-[11px] font-extrabold">
@@ -423,7 +423,7 @@ export default function MatchPage() {
               </div>
             ) : (
               <div className="p-4 rounded-[16px] bg-[#e8f0d6] border border-[#c5eb52] flex items-center gap-2.5 text-[13.5px] font-bold text-[#131512]">
-                <FilledIcon name="check_circle" size={20} className="text-[#466109]" />
+                <FilledIcon name="check_circle" size={20} className="text-[#131512]" />
                 <span>Your profile is ready! Turn on discovery to start matching.</span>
               </div>
             )}
@@ -501,7 +501,7 @@ export default function MatchPage() {
                     className="w-9 h-9 sm:w-11 sm:h-11 rounded-full object-cover ring-2 ring-[#c5eb52]"
                   />
                   <div className="min-w-0 flex-1">
-                    <div className="text-[10.5px] sm:text-[11px] font-extrabold uppercase tracking-[0.06em] text-[#466109]">
+                    <div className="text-[10.5px] sm:text-[11px] font-extrabold uppercase tracking-[0.06em] text-[#131512]">
                       {currentItem.type === "quiz"
                         ? "Personality Quiz"
                         : currentItem.pair.kind === "movie"
@@ -671,7 +671,7 @@ export default function MatchPage() {
                 <FilledIcon
                   name="auto_awesome"
                   size={34}
-                  className="text-[#466109] mx-auto"
+                  className="text-[#131512] mx-auto"
                 />
                 <h2 className="text-[18px] font-extrabold text-[#131512]">
                   All quiz questions answered!
@@ -699,7 +699,7 @@ export default function MatchPage() {
                   <div className="flex items-center justify-between gap-2 px-0.5">
                     <div>
                       <div className="flex items-center gap-1.5">
-                        <FilledIcon name="auto_awesome" size={16} className="text-[#466109]" />
+                        <FilledIcon name="auto_awesome" size={16} className="text-[#131512]" />
                         <h2 className="text-[14.5px] sm:text-[15.5px] font-extrabold text-[#131512]">
                           Suggested Best Matches
                         </h2>
@@ -712,7 +712,7 @@ export default function MatchPage() {
                       <button
                         type="button"
                         onClick={() => setShowAllSuggested((v) => !v)}
-                        className="hidden sm:inline-flex items-center gap-1 text-[12px] font-extrabold text-[#466109] hover:underline cursor-pointer"
+                        className="hidden sm:inline-flex items-center gap-1 text-[12px] font-extrabold text-[#131512] hover:underline cursor-pointer"
                       >
                         {showAllSuggested ? "Show less" : "See more"}
                       </button>
@@ -773,7 +773,7 @@ export default function MatchPage() {
                                       <FilledIcon
                                         name="verified"
                                         size={13}
-                                        className="shrink-0 text-[#466109]"
+                                        className="shrink-0 text-[#131512]"
                                       />
                                     )}
                                   </div>
@@ -788,7 +788,7 @@ export default function MatchPage() {
                                   onClick={(e) => handleQuickConnect(e, c.user_id)}
                                   className={`mt-2.5 w-full rounded-full py-1.5 text-[11.5px] font-extrabold transition cursor-pointer ${
                                     isSent
-                                      ? "bg-[#e8f0d6] text-[#466109] cursor-default"
+                                      ? "bg-[#e8f0d6] text-[#131512] cursor-default"
                                       : "bg-[#131512] text-[#c5eb52] hover:bg-[#232721]"
                                   }`}
                                 >
@@ -878,7 +878,7 @@ export default function MatchPage() {
                           <FilledIcon
                             name={mode.icon}
                             size={18}
-                            className={active ? "text-[#466109]" : "text-[#7a8272]"}
+                            className={active ? "text-[#131512]" : "text-[#7a8272]"}
                           />
                           <span
                             className={`flex h-4 w-4 items-center justify-center rounded-md border ${
