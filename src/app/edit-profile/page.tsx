@@ -1374,9 +1374,9 @@ export default function EditProfilePage() {
 
   return (
     <AppShell requireAuth>
-      <div className="mx-auto w-full max-w-[980px] pb-28 pt-0 sm:pt-1">
+      <div className="min-h-screen bg-white mx-auto w-full max-w-[980px] pb-28 pt-0 sm:pt-3">
         {/* Top Profile Header (Stroke-Only Centered Layout) */}
-        <div className="mb-2 sm:mb-4 flex flex-col items-center text-center border-b border-[rgba(19,21,18,0.12)] sm:border-[1.5px] sm:border-[rgba(19,21,18,0.16)] sm:rounded-[22px] bg-transparent px-4 py-5 sm:p-6">
+        <div className="mb-2 sm:mb-4 flex flex-col items-center text-center border-b border-[rgba(19,21,18,0.12)] sm:border-[1.5px] sm:border-[rgba(19,21,18,0.16)] sm:rounded-[22px] bg-white px-4 py-5 sm:p-6">
           <label className="group relative cursor-pointer">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
@@ -1450,9 +1450,9 @@ export default function EditProfilePage() {
         </div>
 
         {loading ? (
-          <div className="h-80 animate-pulse sm:border-[1.5px] sm:rounded-[22px] border-[rgba(19,21,18,0.12)] bg-transparent" />
+          <div className="h-80 animate-pulse sm:border-[1.5px] sm:rounded-[22px] border-[rgba(19,21,18,0.12)] bg-white" />
         ) : (
-          <div className="sm:border-[1.5px] sm:rounded-[22px] sm:border-[rgba(19,21,18,0.16)] bg-transparent px-3 py-3 sm:p-6">
+          <div className="sm:border-[1.5px] sm:rounded-[22px] sm:border-[rgba(19,21,18,0.16)] bg-white px-3 py-3 sm:p-6">
             {tab === "basic" && (
               <div className="space-y-5">
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
