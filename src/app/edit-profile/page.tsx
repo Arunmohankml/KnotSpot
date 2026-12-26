@@ -501,11 +501,11 @@ function VisualLanguagePicker({
       </div>
 
       {tags.length > 0 && (
-        <div className={`mb-2 flex flex-wrap gap-1.5 ${locked ? "opacity-80" : ""}`}>
+        <div className={`mb-2.5 flex flex-wrap gap-2 ${locked ? "opacity-80" : ""}`}>
           {tags.map((lang) => (
             <span
               key={lang}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#9dc236] bg-[#c5eb52] px-3 py-1 text-xs font-extrabold text-[#131512]"
+              className="inline-flex items-center gap-2 rounded-full border border-[#9dc236] bg-[#c5eb52] px-3.5 py-1.5 text-[13px] sm:text-sm font-extrabold text-[#131512]"
             >
               {lang}
               {!locked && (
@@ -513,9 +513,9 @@ function VisualLanguagePicker({
                   type="button"
                   onClick={() => removeLang(lang)}
                   aria-label={`Remove ${lang}`}
-                  className="flex h-4 w-4 items-center justify-center rounded-full hover:bg-[#131512]/15 cursor-pointer"
+                  className="flex h-5 w-5 items-center justify-center rounded-full hover:bg-[#131512]/15 cursor-pointer"
                 >
-                  <FilledIcon name="close" size={12} />
+                  <FilledIcon name="close" size={14} />
                 </button>
               )}
             </span>
@@ -527,8 +527,8 @@ function VisualLanguagePicker({
         <div className="relative">
           <FilledIcon
             name="search"
-            size={17}
-            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#7a8272]"
+            size={18}
+            className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#7a8272]"
           />
           <input
             value={query}
@@ -539,7 +539,7 @@ function VisualLanguagePicker({
               setOpen(true);
             }}
             placeholder={`Search & choose ${label.toLowerCase()}...`}
-            className="h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] pl-9 pr-3 text-xs font-semibold outline-none focus:border-[#131512]"
+            className="h-12 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] pl-10 pr-3.5 text-sm font-semibold outline-none focus:border-[#131512]"
           />
           {open && unselected.length > 0 && (
             <div className="absolute left-0 right-0 z-30 mt-1 max-h-48 overflow-y-auto rounded-2xl border border-[rgba(19,21,18,0.12)] bg-white p-1.5 shadow-xl">
@@ -604,7 +604,7 @@ function SearchableLocationSelect({
             setOpen(true);
           }}
           placeholder={value || placeholder}
-          className="h-11 w-full rounded-2xl border border-[var(--border)] bg-[var(--bg)] pl-9 pr-9 text-sm font-bold text-[#131512] placeholder-[#7a8272] outline-none focus:border-[#131512]"
+          className="h-[52px] w-full rounded-2xl border border-[var(--border)] bg-[var(--bg)] pl-10 pr-10 text-sm font-bold text-[#131512] placeholder-[#7a8272] outline-none focus:border-[#131512]"
         />
         <FilledIcon
           name={open ? "search" : "expand_more"}
@@ -1620,7 +1620,7 @@ export default function EditProfilePage() {
                     )}
                   </div>
 
-                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-5">
+                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
                     {gallery.map((img) => (
                       <div
                         key={img.id}
@@ -1654,7 +1654,7 @@ export default function EditProfilePage() {
                       value={movieQuery}
                       onChange={(e) => setMovieQuery(e.target.value)}
                       placeholder="Search TMDb movies..."
-                      className="h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3.5 text-xs font-semibold outline-none"
+                      className="h-12 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3.5 text-sm font-semibold outline-none focus:border-[#131512]"
                     />
                     {movieResults.length > 0 && (
                       <div className="absolute left-0 right-0 z-30 mt-1 max-h-56 overflow-y-auto rounded-2xl border border-[var(--border)] bg-white p-1.5 shadow-xl">
@@ -1686,7 +1686,7 @@ export default function EditProfilePage() {
                     )}
                   </div>
                   {movies.length > 0 && (
-                    <div className="mt-3 grid grid-cols-3 gap-2.5">
+                    <div className="mt-3 grid grid-cols-3 gap-2.5 sm:grid-cols-4 md:grid-cols-5">
                       {movies.map((m) => (
                         <div key={m.id} title={m.title} className="relative">
                           <button
@@ -1725,7 +1725,7 @@ export default function EditProfilePage() {
                       value={songQuery}
                       onChange={(e) => setSongQuery(e.target.value)}
                       placeholder="Search songs via iTunes..."
-                      className="h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3.5 text-xs font-semibold outline-none"
+                      className="h-12 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3.5 text-sm font-semibold outline-none focus:border-[#131512]"
                     />
                     {songResults.length > 0 && (
                       <div className="absolute left-0 right-0 z-30 mt-1 max-h-56 overflow-y-auto rounded-2xl border border-[var(--border)] bg-white p-1.5 shadow-xl">
@@ -1757,7 +1757,7 @@ export default function EditProfilePage() {
                     )}
                   </div>
                   {songs.length > 0 && (
-                    <div className="mt-3 grid grid-cols-3 gap-2.5">
+                    <div className="mt-3 grid grid-cols-3 gap-2.5 sm:grid-cols-4 md:grid-cols-5">
                       {songs.map((s) => (
                         <div
                           key={s.id}
@@ -1906,6 +1906,7 @@ export default function EditProfilePage() {
                       ...Object.keys(getOrgGroups()).map((code) => ({ value: code, label: code })),
                     ]}
                     placeholder="All Campuses"
+                    className="[&>button]:min-h-[54px] [&>button]:text-[15px]"
                   />
                 </div>
               </div>
@@ -2020,6 +2021,7 @@ export default function EditProfilePage() {
                       { value: "", label: "Any Campus" },
                       ...CAMPUS_CHOICES.map((c) => ({ value: c, label: c })),
                     ]}
+                    className="[&>button]:min-h-[54px] [&>button]:text-[15px]"
                   />
                 </div>
 
