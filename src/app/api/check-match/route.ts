@@ -190,7 +190,12 @@ export async function GET(req: NextRequest) {
   ]);
 
   const userEmail = allUsers.find((u) => u.id === chosen.userId)?.email;
-  const displayName = getDisplayName(chosen.name, userEmail, chosen.hideName);
+  const isBlurred = Boolean(chosen.privacyMode);
+  const displayName = getDisplayName(
+    chosen.name,
+    userEmail,
+    Boolean(chosen.hideName || isBlurred)
+  );
   const pfp = getProfilePicUrl(chosen.profilePic, displayName);
   const allPhotos = [pfp, ...gallery.map((g) => getGalleryImageUrl(g.image))].filter(Boolean);
 
@@ -204,6 +209,7 @@ export async function GET(req: NextRequest) {
     candidate: {
       user_id: chosen.userId,
       name: displayName,
+      is_blurred: isBlurred,
       age: chosen.age,
       gender: chosen.gender,
       campus: chosen.campus,

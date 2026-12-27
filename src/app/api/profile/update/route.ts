@@ -129,6 +129,21 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: true, hide_name: nextHide });
     }
 
+    if (action === "toggle_privacy_mode") {
+      if (prof.gender?.toLowerCase() !== "female") {
+        return NextResponse.json(
+          { success: false, error: "This option is only available for female profiles." },
+          { status: 403 }
+        );
+      }
+      const nextPrivacy = !prof.privacyMode;
+      await db
+        .update(homeProfile)
+        .set({ privacyMode: nextPrivacy, updatedAt: now })
+        .where(eq(homeProfile.userId, user.id));
+      return NextResponse.json({ success: true, privacy_mode: nextPrivacy });
+    }
+
     if (action === "college_pref") {
       const collegePref = String(body?.college_preference || "");
       await updateSessionPayload({ collegePreference: collegePref });

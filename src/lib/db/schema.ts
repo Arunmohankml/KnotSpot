@@ -60,6 +60,7 @@ export const homeProfile = pgTable("home_profile", {
   isBanned: boolean("is_banned").notNull().default(false),
   isDiscoverable: boolean("is_discoverable").notNull().default(false),
   hideName: boolean("hide_name").notNull().default(false),
+  privacyMode: boolean("privacy_mode").notNull().default(false),
   isFaceVerified: boolean("is_face_verified").notNull().default(false),
   verificationImage: varchar("verification_image", { length: 500 }),
   verificationStatus: varchar("verification_status", { length: 20 }).notNull().default("pending"),
@@ -72,6 +73,13 @@ export const homeProfileImage = pgTable("home_profileimage", {
   image: varchar("image", { length: 500 }).notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   profileId: bigint("profile_id", { mode: "number" }).notNull(),
+});
+
+export const homeProfileReveal = pgTable("home_profile_reveal", {
+  id: bigserial("id", { mode: "number" }).primaryKey(),
+  userId: integer("user_id").notNull(),
+  viewerId: integer("viewer_id").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
 export const homeQuestion = pgTable("home_question", {

@@ -330,7 +330,11 @@ export default function UserProfileViewPage() {
                   <img
                     src={activePhoto}
                     alt={data.profile.name}
-                    className="h-full w-full object-cover transition-opacity duration-200"
+                    className={`h-full w-full object-cover transition-opacity duration-200 ${
+                      (data.profile as { is_blurred?: boolean }).is_blurred
+                        ? "blur-xl scale-110"
+                        : ""
+                    }`}
                   />
 
                   {/* Top Story Progress Bars */}

@@ -177,7 +177,7 @@ export async function checkDuplicateConfession(
   return false;
 }
 
-export const RATE_LIMIT_MINUTES = 5;
+export const RATE_LIMIT_SECONDS = 20;
 export const RATE_LIMIT_COUNT = 1;
 
 export async function checkConfessionRateLimit(
@@ -187,7 +187,7 @@ export async function checkConfessionRateLimit(
   const identifier = fingerprint || ip;
   if (!identifier) return { allowed: true, retryAfterSeconds: 0 };
 
-  const since = new Date(Date.now() - RATE_LIMIT_MINUTES * 60 * 1000);
+  const since = new Date(Date.now() - RATE_LIMIT_SECONDS * 1000);
   const recent = await db
     .select({ submittedAt: homeConfessionRateLimit.submittedAt })
     .from(homeConfessionRateLimit)
@@ -201,7 +201,7 @@ export async function checkConfessionRateLimit(
 
   if (recent.length >= RATE_LIMIT_COUNT) {
     const oldest = recent[0].submittedAt;
-    const retryAt = oldest.getTime() + RATE_LIMIT_MINUTES * 60 * 1000;
+    const retryAt = oldest.getTime() + RATE_LIMIT_SECONDS * 1000;
     return {
       allowed: false,
       retryAfterSeconds: Math.max(0, Math.floor((retryAt - Date.now()) / 1000)),

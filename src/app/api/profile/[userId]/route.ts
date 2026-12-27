@@ -17,6 +17,7 @@ import {
   homeMatchRequest,
   homeProfile,
   homeProfileImage,
+  homeProfileReveal,
   homeSpark,
   homeSparkStreak,
   homeUserAnswer,
@@ -165,6 +166,22 @@ export async function GET(
     } else if (skipped) matchStatus = "skipped";
   }
 
+  let revealAllowed = user.id === targetId;
+  if (!revealAllowed && targetProfile.privacyMode) {
+    const [rev] = await db
+      .select({ id: homeProfileReveal.id })
+      .from(homeProfileReveal)
+      .where(
+        and(
+          eq(homeProfileReveal.userId, targetId),
+          eq(homeProfileReveal.viewerId, user.id)
+        )
+      )
+      .limit(1);
+    revealAllowed = Boolean(rev);
+  }
+  const isBlurred = Boolean(targetProfile.privacyMode && !revealAllowed);
+
   return NextResponse.json({
     success: true,
     score,
@@ -176,7 +193,12 @@ export async function GET(
     streak: streakRow[0]?.streak ?? 0,
     profile: {
       user_id: targetUser.id,
-      name: getDisplayName(targetProfile.name, targetUser.email, targetProfile.hideName),
+      name: getDisplayName(
+        targetProfile.name,
+        targetUser.email,
+        Boolean(targetProfile.hideName || isBlurred)
+      ),
+      is_blurred: isBlurred,
       profile_pic: getProfilePicUrl(targetProfile.profilePic, targetProfile.name),
       age: targetProfile.age,
       gender: targetProfile.gender,

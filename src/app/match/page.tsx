@@ -33,6 +33,7 @@ interface Candidate {
   course: string;
   profile_pic: string;
   is_face_verified: boolean;
+  is_blurred?: boolean;
   score: number;
   total_sparks?: number;
   is_new?: boolean;
@@ -885,7 +886,9 @@ export default function MatchPage() {
                                 <img
                                   src={c.profile_pic}
                                   alt={c.name}
-                                  className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                                  className={`h-full w-full object-cover transition-transform duration-300 group-hover:scale-105 ${
+                                    c.is_blurred ? "blur-lg scale-110" : ""
+                                  }`}
                                 />
                                 <div className="absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-black/55 to-transparent" />
                                 <div className="absolute top-2 left-2 flex items-center gap-1">

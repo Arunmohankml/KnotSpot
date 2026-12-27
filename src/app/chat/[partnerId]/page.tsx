@@ -27,6 +27,7 @@ interface PartnerInfo {
   profile_pic: string;
   campus_display: string;
   is_face_verified: boolean;
+  is_blurred?: boolean;
   is_revealed?: boolean;
   i_revealed?: boolean;
   my_note?: string;
@@ -70,6 +71,8 @@ export default function ChatDetailPage() {
   const [loading, setLoading] = useState(true);
   const [hasMore, setHasMore] = useState(false);
   const [loadingOlder, setLoadingOlder] = useState(false);
+  const [myPrivacyMode, setMyPrivacyMode] = useState(false);
+  const [iRevealedToPartner, setIRevealedToPartner] = useState(false);
 
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
@@ -180,6 +183,8 @@ export default function ChatDetailPage() {
         return;
       }
       setPartner(data.partner);
+      setMyPrivacyMode(Boolean(data.my_privacy_mode));
+      setIRevealedToPartner(Boolean(data.i_revealed_to_partner));
       setMessages(data.messages || []);
       setHasMore(Boolean(data.has_more));
       setStreak(data.streak || 0);
@@ -772,7 +777,9 @@ export default function ChatDetailPage() {
                 <img
                   src={partner.profile_pic}
                   alt={partner.name}
-                  className="w-10 h-10 rounded-full object-cover shrink-0 border border-[rgba(19,21,18,0.12)]"
+                  className={`w-10 h-10 rounded-full object-cover shrink-0 border border-[rgba(19,21,18,0.12)] ${
+                    partner.is_blurred ? "blur-[5px]" : ""
+                  }`}
                 />
                 <div className="min-w-0">
                   <div className="flex items-center gap-1.5 flex-wrap">
@@ -815,7 +822,9 @@ export default function ChatDetailPage() {
                 <img
                   src={partner.profile_pic}
                   alt={partner.name}
-                  className="w-10 h-10 rounded-full object-cover shrink-0 border border-[rgba(19,21,18,0.12)]"
+                  className={`w-10 h-10 rounded-full object-cover shrink-0 border border-[rgba(19,21,18,0.12)] ${
+                    partner.is_blurred ? "blur-[5px]" : ""
+                  }`}
                 />
                 <div className="min-w-0">
                   <div className="flex items-center gap-1">
@@ -874,6 +883,35 @@ export default function ChatDetailPage() {
             )
           ) : (
             <>
+              {myPrivacyMode && !iRevealedToPartner && (
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const ok = await showConfirm(
+                      "Once you reveal yourself, they will see your real name and unblurred photo.",
+                      "Reveal Yourself?",
+                      "Reveal"
+                    );
+                    if (!ok) return;
+                    const res = await fetch("/api/profile/reveal", {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({ target_user_id: partnerId }),
+                    });
+                    const d = await res.json();
+                    if (d.success) {
+                      setIRevealedToPartner(true);
+                      showToast("You revealed yourself in this chat!");
+                    } else {
+                      showToast(d.error || "Could not reveal");
+                    }
+                  }}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full bg-[#c5eb52] text-[#131512] text-[10.5px] sm:text-[11.5px] font-extrabold cursor-pointer active:scale-95 transition"
+                >
+                  <FilledIcon name="visibility" size={13} />
+                  Reveal Yourself
+                </button>
+              )}
               <button
                 type="button"
                 onClick={handleDailySpark}

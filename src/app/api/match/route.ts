@@ -12,6 +12,7 @@ import {
   homeBlockedUser,
   homeMatchRequest,
   homeProfile,
+  homeProfileReveal,
   homeUserAnswer,
 } from "@/lib/db/schema";
 import { and, eq, inArray, or } from "drizzle-orm";
@@ -152,7 +153,12 @@ export async function GET() {
       userAnswers: userAnsMap,
       candAnswers: cMap,
     });
-    const displayName = getDisplayName(c.name, userEmailMap.get(c.userId), c.hideName);
+    const isBlurred = Boolean(c.privacyMode);
+    const displayName = getDisplayName(
+      c.name,
+      userEmailMap.get(c.userId),
+      Boolean(c.hideName || isBlurred)
+    );
     const ageDays = Math.max(0, (nowMs - c.createdAt.getTime()) / (1000 * 60 * 60 * 24));
     const newAccountBoost = ageDays <= 14 ? (14 - ageDays) * 1.2 : 0;
     const sparks = c.totalSparks ?? 0;
@@ -166,6 +172,7 @@ export async function GET() {
       course: c.course,
       profile_pic: getProfilePicThumbUrl(c.profilePic, displayName),
       is_face_verified: c.isFaceVerified,
+      is_blurred: isBlurred,
       score,
       total_sparks: sparks,
       is_new: ageDays <= 14,

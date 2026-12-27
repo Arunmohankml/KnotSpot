@@ -14,6 +14,7 @@ import {
   homeMatchRequest,
   homeMessage,
   homeProfile,
+  homeProfileReveal,
   homeSparkStreak,
 } from "@/lib/db/schema";
 import { and, asc, desc, eq, gt, inArray, lt, or } from "drizzle-orm";
@@ -150,11 +151,10 @@ export async function GET(
     .from(homeProfile)
     .where(eq(homeProfile.userId, partnerId))
     .limit(1);
-  const partnerName = getDisplayName(partnerProf?.name, partnerUser?.email);
 
   const todayStr = getTodayISTDateString();
   const [u1, u2] = user.id < partnerId ? [user.id, partnerId] : [partnerId, user.id];
-  const [streakRow, dailySparkRow] = await Promise.all([
+  const [streakRow, dailySparkRow, revealRows] = await Promise.all([
     db
       .select()
       .from(homeSparkStreak)
@@ -171,7 +171,29 @@ export async function GET(
         )
       )
       .limit(1),
+    db
+      .select()
+      .from(homeProfileReveal)
+      .where(
+        or(
+          and(eq(homeProfileReveal.userId, partnerId), eq(homeProfileReveal.viewerId, user.id)),
+          and(eq(homeProfileReveal.userId, user.id), eq(homeProfileReveal.viewerId, partnerId))
+        )
+      ),
   ]);
+
+  const partnerRevealedToMe = revealRows.some(
+    (r) => r.userId === partnerId && r.viewerId === user.id
+  );
+  const iRevealedToPartner = revealRows.some(
+    (r) => r.userId === user.id && r.viewerId === partnerId
+  );
+  const partnerBlurred = Boolean(partnerProf?.privacyMode && !partnerRevealedToMe);
+  const partnerName = getDisplayName(
+    partnerProf?.name,
+    partnerUser?.email,
+    Boolean(partnerProf?.hideName || partnerBlurred)
+  );
 
   const serialized = msgs.map((m) => {
     const parent = m.replyToId ? replyMap.get(m.replyToId) : null;
@@ -205,12 +227,15 @@ export async function GET(
 
   return NextResponse.json({
     success: true,
+    my_privacy_mode: Boolean(user.profile?.privacyMode),
+    i_revealed_to_partner: iRevealedToPartner,
     partner: {
       id: partnerId,
       name: partnerName,
       profile_pic: getProfilePicThumbUrl(partnerProf?.profilePic, partnerName),
       campus_display: formatCampusDisplay(partnerProf?.campus),
       is_face_verified: Boolean(partnerProf?.isFaceVerified),
+      is_blurred: partnerBlurred,
     },
     streak: streakRow[0]?.streak ?? 0,
     sparked_today: dailySparkRow.length > 0,

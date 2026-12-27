@@ -1168,6 +1168,7 @@ export default function EditProfilePage() {
   const [gallery, setGallery] = useState<Array<{ id: number; get_image_url: string }>>([]);
   const [discoverable, setDiscoverable] = useState(false);
   const [hideName, setHideName] = useState(false);
+  const [privacyMode, setPrivacyMode] = useState(false);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
 
   const [dirty, setDirty] = useState(false);
@@ -1272,6 +1273,7 @@ export default function EditProfilePage() {
     setGallery(p.images || []);
     setDiscoverable(Boolean(p.is_discoverable));
     setHideName(Boolean(p.hide_name));
+    setPrivacyMode(Boolean(p.privacy_mode));
     setMovies(initMovies);
     setSongs(initSongs);
     setSavedSnapshot(
@@ -1483,6 +1485,34 @@ export default function EditProfilePage() {
     } catch {
       setHideName(!nextVal);
       showAlert("Could not update setting.");
+    }
+  };
+
+  const handleTogglePrivacyMode = async () => {
+    const nextVal = !privacyMode;
+    setPrivacyMode(nextVal);
+    try {
+      const res = await fetch("/api/profile/update", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "toggle_privacy_mode" }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setPrivacyMode(Boolean(data.privacy_mode));
+        await refreshMe();
+        showToast(
+          data.privacy_mode
+            ? "Privacy Mode ON — your name is hidden and photo is blurred."
+            : "Privacy Mode OFF."
+        );
+      } else {
+        setPrivacyMode(!nextVal);
+        showAlert(data.error || "Could not update Privacy Mode.");
+      }
+    } catch {
+      setPrivacyMode(!nextVal);
+      showAlert("Could not update Privacy Mode.");
     }
   };
 
@@ -2167,6 +2197,46 @@ export default function EditProfilePage() {
                     When ON, your real name is hidden and shown as Anonymous across Match, Profiles, Knots, and Chats.
                   </p>
                 </div>
+
+                {/* Girls-Only Privacy Mode Toggle */}
+                {user?.profile?.gender?.toLowerCase() === "female" && (
+                  <div className="rounded-2xl border-[1.5px] border-[rgba(19,21,18,0.16)] bg-transparent p-4">
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-2">
+                        <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#e8f0d6] text-[#131512]">
+                          <FilledIcon name="shield" size={18} />
+                        </span>
+                        <div>
+                          <p className="text-sm font-extrabold text-[#131512]">
+                            Privacy Mode
+                          </p>
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={privacyMode}
+                        onClick={handleTogglePrivacyMode}
+                        className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-extrabold transition cursor-pointer ${
+                          privacyMode
+                            ? "bg-[#c5eb52] text-[#131512] border border-[rgba(19,21,18,0.14)]"
+                            : "bg-white text-[#555d4e] border border-[rgba(19,21,18,0.16)]"
+                        }`}
+                      >
+                        <span
+                          className={`h-2 w-2 rounded-full ${
+                            privacyMode ? "bg-[#131512]" : "bg-[#9ca3af]"
+                          }`}
+                        />
+                        {privacyMode ? "ON" : "OFF"}
+                      </button>
+                    </div>
+                    <p className="mt-2 text-xs font-medium leading-relaxed text-[#555d4e]">
+                      Hides your name and blurs your photo
+                    </p>
+                  </div>
+                )}
 
                 <div>
                   <label className="mb-2 block text-xs font-extrabold uppercase tracking-wider text-[var(--muted)]">

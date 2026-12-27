@@ -23,6 +23,7 @@ interface MatchPopupCandidate {
   bio: string;
   prompts?: Array<{ prompt: string; answer: string }>;
   is_face_verified: boolean;
+  is_blurred?: boolean;
   photos: string[];
   interest_tags_list: string[];
   languages_list: string[];
@@ -296,7 +297,9 @@ export default function CheckMatchPage() {
                   <img
                     src={activePhoto}
                     alt={candidate.name}
-                    className="h-full w-full object-cover transition-opacity duration-200"
+                    className={`h-full w-full object-cover transition-opacity duration-200 ${
+                      candidate.is_blurred ? "blur-xl scale-110" : ""
+                    }`}
                   />
 
                   {/* Smooth bottom gradient overlay for frosted text readability */}
