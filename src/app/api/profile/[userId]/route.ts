@@ -199,7 +199,7 @@ export async function GET(
         Boolean(targetProfile.hideName || isBlurred)
       ),
       is_blurred: isBlurred,
-      profile_pic: getProfilePicUrl(targetProfile.profilePic, targetProfile.name),
+      profile_pic: getProfilePicUrl(isBlurred ? null : targetProfile.profilePic, targetProfile.name),
       age: targetProfile.age,
       gender: targetProfile.gender,
       campus: targetProfile.campus,
@@ -216,10 +216,12 @@ export async function GET(
       interest_tags_list: parseTags(targetProfile.interestTags),
       languages_list: parseTags(targetProfile.languages),
       mother_tongues_list: parseTags(targetProfile.motherTongues),
-      images: gallery.map((i) => ({
-        id: i.id,
-        url: getGalleryImageUrl(i.image),
-      })),
+      images: isBlurred
+        ? []
+        : gallery.map((i) => ({
+            id: i.id,
+            url: getGalleryImageUrl(i.image),
+          })),
       favorite_movies: movies.map((m) => ({
         id: m.tmdbId,
         title: m.title,

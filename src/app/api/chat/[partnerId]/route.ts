@@ -232,7 +232,10 @@ export async function GET(
     partner: {
       id: partnerId,
       name: partnerName,
-      profile_pic: getProfilePicThumbUrl(partnerProf?.profilePic, partnerName),
+      profile_pic: getProfilePicThumbUrl(
+        partnerBlurred ? null : partnerProf?.profilePic,
+        partnerName
+      ),
       campus_display: formatCampusDisplay(partnerProf?.campus),
       is_face_verified: Boolean(partnerProf?.isFaceVerified),
       is_blurred: partnerBlurred,

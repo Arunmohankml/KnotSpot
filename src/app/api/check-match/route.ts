@@ -196,8 +196,10 @@ export async function GET(req: NextRequest) {
     userEmail,
     Boolean(chosen.hideName || isBlurred)
   );
-  const pfp = getProfilePicUrl(chosen.profilePic, displayName);
-  const allPhotos = [pfp, ...gallery.map((g) => getGalleryImageUrl(g.image))].filter(Boolean);
+  const pfp = getProfilePicUrl(isBlurred ? null : chosen.profilePic, displayName);
+  const allPhotos = isBlurred
+    ? [pfp]
+    : [pfp, ...gallery.map((g) => getGalleryImageUrl(g.image))].filter(Boolean);
 
   return NextResponse.json({
     success: true,

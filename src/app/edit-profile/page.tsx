@@ -1475,7 +1475,7 @@ export default function EditProfilePage() {
         await refreshMe();
         showToast(
           data.hide_name
-            ? "Your name is now hidden (shown as Anonymous)."
+            ? "Your name is now hidden (shown as first letter + ***)."
             : "Your name is now visible on your profile."
         );
       } else {
@@ -2194,7 +2194,7 @@ export default function EditProfilePage() {
                     </button>
                   </div>
                   <p className="mt-2 text-xs font-medium leading-relaxed text-[#555d4e]">
-                    When ON, your real name is hidden and shown as Anonymous across Match, Profiles, Knots, and Chats.
+                    When ON, your name is masked (e.g. A***) across Match, Profiles, Knots, and Chats.
                   </p>
                 </div>
 

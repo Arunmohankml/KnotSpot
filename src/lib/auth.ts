@@ -200,16 +200,17 @@ export function getDisplayName(
   email?: string | null,
   hideName?: boolean | null
 ): string {
+  const base =
+    name && name.trim() && name.trim().toLowerCase() !== "no name"
+      ? name.trim()
+      : email && email.includes("@")
+      ? email.split("@")[0] || "User"
+      : "No Name";
   if (hideName) {
-    return "Anonymous";
+    const first = base.charAt(0).toUpperCase() || "A";
+    return `${first}***`;
   }
-  if (name && name.trim() && name.trim().toLowerCase() !== "no name") {
-    return name.trim();
-  }
-  if (email && email.includes("@")) {
-    return email.split("@")[0] || "No Name";
-  }
-  return "No Name";
+  return base;
 }
 
 export function isBasicProfileComplete(
@@ -319,7 +320,11 @@ export async function getCurrentUser(): Promise<AuthContextUser | null> {
   const hydratedProfile = rawProfile
     ? {
         ...rawProfile,
-        displayName: getDisplayName(rawProfile.name, user.email, rawProfile.hideName),
+        displayName: getDisplayName(
+          rawProfile.name,
+          user.email,
+          Boolean(rawProfile.hideName || rawProfile.privacyMode)
+        ),
         campusDisplay: formatCampusDisplay(rawProfile.campus),
         profilePicUrl: getProfilePicUrl(rawProfile.profilePic, rawProfile.name),
         profilePicThumbUrl: getProfilePicThumbUrl(rawProfile.profilePic, rawProfile.name),

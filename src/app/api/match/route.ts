@@ -170,7 +170,7 @@ export async function GET() {
       campus: c.campus,
       campus_display: formatCampusDisplay(c.campus),
       course: c.course,
-      profile_pic: getProfilePicThumbUrl(c.profilePic, displayName),
+      profile_pic: getProfilePicThumbUrl(isBlurred ? null : c.profilePic, displayName),
       is_face_verified: c.isFaceVerified,
       is_blurred: isBlurred,
       score,
