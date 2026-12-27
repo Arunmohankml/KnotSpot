@@ -197,8 +197,12 @@ export function getGalleryImageUrl(image?: string | null): string {
 
 export function getDisplayName(
   name?: string | null,
-  email?: string | null
+  email?: string | null,
+  hideName?: boolean | null
 ): string {
+  if (hideName) {
+    return "Anonymous";
+  }
   if (name && name.trim() && name.trim().toLowerCase() !== "no name") {
     return name.trim();
   }
@@ -315,7 +319,7 @@ export async function getCurrentUser(): Promise<AuthContextUser | null> {
   const hydratedProfile = rawProfile
     ? {
         ...rawProfile,
-        displayName: getDisplayName(rawProfile.name, user.email),
+        displayName: getDisplayName(rawProfile.name, user.email, rawProfile.hideName),
         campusDisplay: formatCampusDisplay(rawProfile.campus),
         profilePicUrl: getProfilePicUrl(rawProfile.profilePic, rawProfile.name),
         profilePicThumbUrl: getProfilePicThumbUrl(rawProfile.profilePic, rawProfile.name),

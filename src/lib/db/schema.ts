@@ -59,6 +59,7 @@ export const homeProfile = pgTable("home_profile", {
   userId: integer("user_id").notNull(),
   isBanned: boolean("is_banned").notNull().default(false),
   isDiscoverable: boolean("is_discoverable").notNull().default(false),
+  hideName: boolean("hide_name").notNull().default(false),
   isFaceVerified: boolean("is_face_verified").notNull().default(false),
   verificationImage: varchar("verification_image", { length: 500 }),
   verificationStatus: varchar("verification_status", { length: 20 }).notNull().default("pending"),

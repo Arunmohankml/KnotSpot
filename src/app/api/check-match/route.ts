@@ -190,7 +190,7 @@ export async function GET(req: NextRequest) {
   ]);
 
   const userEmail = allUsers.find((u) => u.id === chosen.userId)?.email;
-  const displayName = getDisplayName(chosen.name, userEmail);
+  const displayName = getDisplayName(chosen.name, userEmail, chosen.hideName);
   const pfp = getProfilePicUrl(chosen.profilePic, displayName);
   const allPhotos = [pfp, ...gallery.map((g) => getGalleryImageUrl(g.image))].filter(Boolean);
 

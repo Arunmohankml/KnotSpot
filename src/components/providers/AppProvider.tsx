@@ -50,6 +50,7 @@ export interface MeUser {
     is_face_verified: boolean;
     verification_status: string;
     is_discoverable: boolean;
+    hide_name?: boolean;
     age: number | null;
     gender: string;
     bio: string;

@@ -197,6 +197,7 @@ export async function GET(req: NextRequest) {
           .select({
             userId: homeProfile.userId,
             name: homeProfile.name,
+            hideName: homeProfile.hideName,
             profilePic: homeProfile.profilePic,
           })
           .from(homeProfile)
@@ -245,7 +246,7 @@ export async function GET(req: NextRequest) {
     const isAnon = Boolean(p.is_anonymous);
     const displayName = isAnon
       ? "Anonymous"
-      : getDisplayName(prof?.name, usr?.email);
+      : getDisplayName(prof?.name, usr?.email, prof?.hideName);
     const displayPic = isAnon
       ? "https://ui-avatars.com/api/?name=K&background=2b2e29&color=c5eb52&size=128"
       : getProfilePicThumbUrl(prof?.profilePic, displayName);

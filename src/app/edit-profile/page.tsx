@@ -1167,6 +1167,7 @@ export default function EditProfilePage() {
   const [pfpPreview, setPfpPreview] = useState("");
   const [gallery, setGallery] = useState<Array<{ id: number; get_image_url: string }>>([]);
   const [discoverable, setDiscoverable] = useState(false);
+  const [hideName, setHideName] = useState(false);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
 
   const [dirty, setDirty] = useState(false);
@@ -1270,6 +1271,7 @@ export default function EditProfilePage() {
     setPfpPreview(p.profile_pic_url || "");
     setGallery(p.images || []);
     setDiscoverable(Boolean(p.is_discoverable));
+    setHideName(Boolean(p.hide_name));
     setMovies(initMovies);
     setSongs(initSongs);
     setSavedSnapshot(
@@ -1453,6 +1455,34 @@ export default function EditProfilePage() {
         missing: data.missing || [],
         errorCode: data.error_code || "need_profile",
       });
+    }
+  };
+
+  const handleToggleHideName = async () => {
+    const nextVal = !hideName;
+    setHideName(nextVal);
+    try {
+      const res = await fetch("/api/profile/update", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "toggle_hide_name" }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setHideName(Boolean(data.hide_name));
+        await refreshMe();
+        showToast(
+          data.hide_name
+            ? "Your name is now hidden (shown as Anonymous)."
+            : "Your name is now visible on your profile."
+        );
+      } else {
+        setHideName(!nextVal);
+        showAlert(data.error || "Could not update setting.");
+      }
+    } catch {
+      setHideName(!nextVal);
+      showAlert("Could not update setting.");
     }
   };
 
@@ -2094,6 +2124,47 @@ export default function EditProfilePage() {
                   </div>
                   <p className="mt-2 text-xs font-medium leading-relaxed text-[#555d4e]">
                     When ON, your profile appears in campus Match discovery so others can find and connect with you. Turn OFF anytime to pause.
+                  </p>
+                </div>
+
+                {/* Hide My Name Toggle */}
+                <div className="rounded-2xl border-[1.5px] border-[rgba(19,21,18,0.16)] bg-transparent p-4">
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-2">
+                      <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#e8f0d6] text-[#131512]">
+                        <FilledIcon
+                          name={hideName ? "badge" : "person"}
+                          size={18}
+                        />
+                      </span>
+                      <div>
+                        <p className="text-sm font-extrabold text-[#131512]">
+                          Hide My Name
+                        </p>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={hideName}
+                      onClick={handleToggleHideName}
+                      className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-extrabold transition cursor-pointer ${
+                        hideName
+                          ? "bg-[#c5eb52] text-[#131512] border border-[rgba(19,21,18,0.14)]"
+                          : "bg-white text-[#555d4e] border border-[rgba(19,21,18,0.16)]"
+                      }`}
+                    >
+                      <span
+                        className={`h-2 w-2 rounded-full ${
+                          hideName ? "bg-[#131512]" : "bg-[#9ca3af]"
+                        }`}
+                      />
+                      {hideName ? "ON" : "OFF"}
+                    </button>
+                  </div>
+                  <p className="mt-2 text-xs font-medium leading-relaxed text-[#555d4e]">
+                    When ON, your real name is hidden and shown as Anonymous across Match, Profiles, Knots, and Chats.
                   </p>
                 </div>
 

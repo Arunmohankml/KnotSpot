@@ -123,6 +123,7 @@ export async function GET() {
             is_face_verified: user.profile.isFaceVerified,
             verification_status: user.profile.verificationStatus,
             is_discoverable: user.profile.isDiscoverable,
+            hide_name: Boolean(user.profile.hideName),
             age: user.profile.age,
             gender: user.profile.gender,
             bio: user.profile.bio,

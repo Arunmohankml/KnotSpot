@@ -120,6 +120,15 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: true, is_discoverable: nextState });
     }
 
+    if (action === "toggle_hide_name") {
+      const nextHide = !prof.hideName;
+      await db
+        .update(homeProfile)
+        .set({ hideName: nextHide, updatedAt: now })
+        .where(eq(homeProfile.userId, user.id));
+      return NextResponse.json({ success: true, hide_name: nextHide });
+    }
+
     if (action === "college_pref") {
       const collegePref = String(body?.college_preference || "");
       await updateSessionPayload({ collegePreference: collegePref });

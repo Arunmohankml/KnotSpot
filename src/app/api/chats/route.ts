@@ -94,6 +94,7 @@ export async function GET(req: NextRequest) {
             .select({
               userId: homeProfile.userId,
               name: homeProfile.name,
+              hideName: homeProfile.hideName,
               profilePic: homeProfile.profilePic,
               isFaceVerified: homeProfile.isFaceVerified,
             })
@@ -243,7 +244,7 @@ export async function GET(req: NextRequest) {
   const normalChats = partnerIds.map((pid) => {
     const u = uMap.get(pid);
     const p = pMap.get(pid);
-    const name = getDisplayName(p?.name, u?.email);
+    const name = getDisplayName(p?.name, u?.email, p?.hideName);
     const last = lastMsgMap.get(pid);
     const lastTs = last ? new Date(last.timestamp) : null;
     return {

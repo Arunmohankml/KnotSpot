@@ -176,7 +176,7 @@ export async function GET(
     streak: streakRow[0]?.streak ?? 0,
     profile: {
       user_id: targetUser.id,
-      name: getDisplayName(targetProfile.name, targetUser.email),
+      name: getDisplayName(targetProfile.name, targetUser.email, targetProfile.hideName),
       profile_pic: getProfilePicUrl(targetProfile.profilePic, targetProfile.name),
       age: targetProfile.age,
       gender: targetProfile.gender,

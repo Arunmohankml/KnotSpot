@@ -76,7 +76,7 @@ export async function GET() {
     .map((r) => {
       const p = pMap.get(r.senderId);
       const u = uMap.get(r.senderId);
-      const name = getDisplayName(p?.name, u?.email);
+      const name = getDisplayName(p?.name, u?.email, p?.hideName);
       return {
         req_id: r.id,
         user_id: r.senderId,

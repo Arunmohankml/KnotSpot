@@ -152,7 +152,7 @@ export async function GET() {
       userAnswers: userAnsMap,
       candAnswers: cMap,
     });
-    const displayName = getDisplayName(c.name, userEmailMap.get(c.userId));
+    const displayName = getDisplayName(c.name, userEmailMap.get(c.userId), c.hideName);
     const ageDays = Math.max(0, (nowMs - c.createdAt.getTime()) / (1000 * 60 * 60 * 24));
     const newAccountBoost = ageDays <= 14 ? (14 - ageDays) * 1.2 : 0;
     const sparks = c.totalSparks ?? 0;
