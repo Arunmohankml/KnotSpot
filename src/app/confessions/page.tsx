@@ -30,6 +30,7 @@ interface ConfessionItem {
   reactions?: { heart: number; skull: number; eyes: number; cry: number };
   created_at: string;
   author_email?: string;
+  is_bot?: boolean;
   is_owner?: boolean;
   has_account?: boolean;
   can_edit: boolean;
@@ -626,6 +627,11 @@ function ConfessionsInner() {
                             <span className="text-sm font-extrabold text-[#131512]">
                               {item.display_name}
                             </span>
+                            {item.is_bot && (
+                              <span className="rounded-full bg-[#131512] px-2 py-0.5 text-[9.5px] font-black text-[#c5eb52]">
+                                BOT
+                              </span>
+                            )}
                             {item.campus_display && (
                               <span className="inline-flex items-center gap-1 rounded-full bg-[#eff4e4] px-2.5 py-0.5 text-[11px] font-bold text-[#131512]">
                                 <FilledIcon name="location_on" size={12} className="text-[#131512]" />

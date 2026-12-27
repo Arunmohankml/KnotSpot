@@ -155,6 +155,7 @@ export const homeConfession = pgTable("home_confession", {
   posterFingerprint: varchar("poster_fingerprint", { length: 100 }),
   moderationReason: varchar("moderation_reason", { length: 200 }).notNull().default(""),
   moderationStatus: varchar("moderation_status", { length: 20 }).notNull().default("approved"),
+  isBot: boolean("is_bot").notNull().default(false),
 });
 
 export const homeConfessionComment = pgTable("home_confessioncomment", {
@@ -662,4 +663,22 @@ export const homeAnonMessage = pgTable("home_anon_message", {
   image: varchar("image", { length: 500 }),
   isRead: boolean("is_read").notNull().default(false),
   timestamp: timestamp("timestamp", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const homeAutoConfessionQueue = pgTable("home_auto_confession_queue", {
+  id: bigserial("id", { mode: "number" }).primaryKey(),
+  campus: varchar("campus", { length: 100 }).notNull(),
+  content: text("content").notNull(),
+  status: varchar("status", { length: 20 }).notNull().default("pending"),
+  postedConfessionId: bigint("posted_confession_id", { mode: "number" }),
+  postedAt: timestamp("posted_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const homeAutoConfessionState = pgTable("home_auto_confession_state", {
+  id: integer("id").primaryKey().default(1),
+  isRunning: boolean("is_running").notNull().default(false),
+  nextPostAt: timestamp("next_post_at", { withTimezone: true }),
+  lastPostAt: timestamp("last_post_at", { withTimezone: true }),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });

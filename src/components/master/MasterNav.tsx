@@ -8,6 +8,7 @@ import { FilledIcon } from "@/components/ui/FilledIcon";
 const LINKS = [
   { href: "/master/dashboard", label: "Dashboard", icon: "dashboard" },
   { href: "/master/confessions", label: "Confessions", icon: "theater_comedy" },
+  { href: "/master/automated-confessions", label: "Auto Bot", icon: "smart_toy" },
   { href: "/master/qotd", label: "Daily QOTD", icon: "quiz" },
   { href: "/master/analytics", label: "Analytics", icon: "analytics" },
   { href: "/master/allusers", label: "Users", icon: "group" },

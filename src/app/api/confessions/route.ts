@@ -15,8 +15,10 @@ import {
 } from "@/lib/db/schema";
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { formatCampusDisplay, getCampusNamesByOrg } from "@/lib/campus-config";
+import { tickAutomatedConfessions } from "@/lib/auto-confessions";
 
 export async function GET(req: NextRequest) {
+  void tickAutomatedConfessions();
   const [user, anonKey] = await Promise.all([
     getCurrentUser(),
     getOrCreateAnonSessionKey(),
@@ -174,6 +176,7 @@ export async function GET(req: NextRequest) {
         reactions,
         created_at: c.createdAt.toISOString(),
         author_email: user?.isAdmin && u ? u.email : undefined,
+        is_bot: user?.isAdmin ? Boolean(c.isBot) : undefined,
         is_owner: Boolean(user && c.userId === user.id),
         has_account: Boolean(c.userId),
         can_edit: Boolean(user && (c.userId === user.id || user.isModerator)),

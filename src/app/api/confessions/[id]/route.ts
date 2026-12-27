@@ -119,6 +119,7 @@ export async function GET(
       moderation_status: confession.moderationStatus,
       created_at: confession.createdAt.toISOString(),
       author_email: user?.isAdmin && cUser ? cUser.email : undefined,
+      is_bot: user?.isAdmin ? Boolean(confession.isBot) : undefined,
       is_owner: Boolean(user && confession.userId === user.id),
       has_account: Boolean(confession.userId),
       can_delete: Boolean(user && (confession.userId === user.id || user.isModerator)),
